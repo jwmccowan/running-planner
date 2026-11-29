@@ -1,8 +1,8 @@
 import type { Page } from "@playwright/test";
 import { day, dialog, expect, header, run, test, week, type TestUser } from "./support/fixtures";
 
-// Baselines are Linux renders (fonts differ on macOS). CI compares them; the
-// "Update screenshots" workflow regenerates them. See the README.
+// Baselines are Linux renders (fonts differ on macOS). CI compares them;
+// `pnpm screenshots:accept` copies CI's new images over them. See the README.
 test.skip(process.platform !== "linux", "Screenshot baselines are Linux-only; CI runs these");
 
 test.use({ timezoneId: "UTC", locale: "en-US" });
