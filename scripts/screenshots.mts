@@ -1,0 +1,80 @@
+// Works with the screenshot tests' results from the latest failed CI run on this branch.
+// Usage: pnpm screenshots:review               open the Playwright report (expected, actual and diff images)
+//        pnpm screenshots:accept [name ...]    copy CI's images over the baselines (no names = all of them)
+// Push first, and let CI fail on the screenshots.
+import { execFileSync } from "child_process";
+import { copyFileSync, mkdtempSync, readdirSync } from "fs";
+import { tmpdir } from "os";
+import { basename, join } from "path";
+
+const BASELINES = "e2e/screenshots.e2e.ts-snapshots";
+const SUFFIX = "-chromium-linux.png";
+
+const run = (cmd: string, args: string[]) => execFileSync(cmd, args, { encoding: "utf8" }).trim();
+
+function fail(message: string): never {
+  console.error(message);
+  process.exit(1);
+}
+
+function latestFailedRunId(): number {
+  const branch = run("git", ["rev-parse", "--abbrev-ref", "HEAD"]);
+  const head = run("git", ["rev-parse", "HEAD"]);
+  const [latest] = JSON.parse(
+    run("gh", ["run", "list", "--workflow", "ci.yml", "--branch", branch, "--limit", "1", "--json", "databaseId,headSha,conclusion"])
+  ) as { databaseId: number; headSha: string; conclusion: string }[];
+
+  if (!latest) fail(`No CI runs on ${branch}. Push your branch and let CI run first.`);
+  if (latest.headSha !== head) {
+    fail(`The latest CI run on ${branch} is for ${latest.headSha.slice(0, 7)}, not your HEAD ${head.slice(0, 7)}. Push and wait for CI.`);
+  }
+  if (latest.conclusion !== "failure") {
+    fail(`The latest CI run on ${branch} didn't fail (${latest.conclusion || "still running"}), so there's nothing to review.`);
+  }
+  return latest.databaseId;
+}
+
+function download(runId: number, artifact: string): string {
+  const dir = mkdtempSync(join(tmpdir(), `${artifact}-`));
+  try {
+    run("gh", ["run", "download", String(runId), "--name", artifact, "--dir", dir]);
+  } catch {
+    fail(`That run has no ${artifact}: it failed, but not on screenshots.`);
+  }
+  return dir;
+}
+
+function review() {
+  const report = download(latestFailedRunId(), "playwright-report");
+  console.log("Opening the report. Press Ctrl+C when you're done.");
+  execFileSync("pnpm", ["exec", "playwright", "show-report", report], { stdio: "inherit" });
+}
+
+function accept(names: string[]) {
+  const downloaded = download(latestFailedRunId(), "screenshots");
+  const actuals = new Map(
+    readdirSync(downloaded, { recursive: true, encoding: "utf8" })
+      .filter((path) => path.endsWith("-actual.png"))
+      .map((path) => [basename(path).replace(/-actual\.png$/, ""), join(downloaded, path)])
+  );
+
+  const unknown = names.filter((name) => !actuals.has(name));
+  if (unknown.length > 0) {
+    fail(`No new screenshot for ${unknown.join(", ")}. Changed in CI: ${[...actuals.keys()].join(", ")}`);
+  }
+
+  const chosen = [...actuals].filter(([name]) => names.length === 0 || names.includes(name));
+  for (const [name, actual] of chosen) {
+    const baseline = join(BASELINES, name + SUFFIX);
+    copyFileSync(actual, baseline);
+    console.log(`Updated ${baseline}`);
+  }
+  const skipped = [...actuals.keys()].filter((name) => !names.includes(name) && names.length > 0);
+  if (skipped.length > 0) console.log(`\nNot accepted (still failing): ${skipped.join(", ")}`);
+  console.log("\nCommit and push the updated images.");
+}
+
+const [command, ...args] = process.argv.slice(2);
+if (command === "review") review();
+else if (command === "accept") accept(args);
+else fail("Usage: tsx scripts/screenshots.mts review | accept [name ...]");
