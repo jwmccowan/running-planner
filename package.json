@@ -12,7 +12,8 @@
     "db:migrate": "drizzle-kit migrate",
     "db:import": "tsx scripts/import-plans.mts",
     "db:claim": "tsx scripts/claim-plans.mts",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "screenshots:accept": "tsx scripts/accept-screenshots.mts"
   },
   "dependencies": {
     "better-auth": "1.7.23",

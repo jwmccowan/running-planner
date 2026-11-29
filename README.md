@@ -38,7 +38,9 @@ CI runs the same tests in an `e2e` job with a Postgres service and uploads the P
 When CI fails on a screenshot, open the Playwright report artifact to see the expected, actual and diff images.
 
 - **Unintended change:** fix the code.
-- **Intended change:** add the `update-screenshots` label to the PR, or run **Update screenshots** from the Actions tab on your branch. It regenerates the changed baselines on Linux, commits them to the branch, re-runs CI and removes the label. Review the updated images in the PR diff.
+- **Intended change:** run `pnpm screenshots:accept`. It downloads the images CI rendered in the latest failed run on your branch (needs the GitHub CLI, signed in) and copies them over the baselines. Check them, then commit and push. CI runs again and should pass.
+
+New screenshot tests work the same way: push, let CI fail on the missing baseline, then accept it.
 
 ## Deployment
 
