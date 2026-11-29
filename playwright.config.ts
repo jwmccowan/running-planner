@@ -13,6 +13,7 @@ export default defineConfig({
   use: {
     baseURL: e2e.baseURL,
     trace: "retain-on-failure",
+    screenshot: "only-on-failure",
   },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   webServer: {

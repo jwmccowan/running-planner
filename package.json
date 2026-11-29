@@ -12,7 +12,8 @@
     "db:migrate": "drizzle-kit migrate",
     "db:import": "tsx scripts/import-plans.mts",
     "db:claim": "tsx scripts/claim-plans.mts",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "test:e2e:update-snapshots": "docker run --rm -v \"$PWD:/work\" -w /work mcr.microsoft.com/playwright:v1.65.0-noble pnpm exec playwright test --update-snapshots"
   },
   "dependencies": {
     "better-auth": "1.7.23",

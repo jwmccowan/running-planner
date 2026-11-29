@@ -31,6 +31,13 @@ This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-
 
 CI runs the same tests in an `e2e` job with a Postgres service and uploads the Playwright report when they fail.
 
+### Screenshot baselines
+
+Visual baselines are generated and compared on Linux only; macOS font rendering differs.
+Run `pnpm test:e2e:update-snapshots` to update baselines through the pinned Playwright Docker
+image matching `@playwright/test`. Commit the resulting `e2e/**/*.png` diffs with intentional UI
+changes and review the Playwright report for anti-aliasing differences.
+
 ## Deployment
 
 Hosted on Vercel with Neon Postgres (Sydney, `syd1`). `vercel.json` runs `pnpm db:migrate && pnpm build`, so each deploy migrates its own database first: production for `main`, and a Neon branch per preview deploy.
