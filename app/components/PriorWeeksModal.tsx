@@ -2,18 +2,9 @@
 
 import { useState } from "react";
 import { config } from "@/lib/config";
+import { addDays } from "@/lib/dates";
+import { DISTANCE_UNIT, formatShortDate } from "@/lib/format";
 import { limits } from "@/lib/limits";
-
-function weekLabel(planStartDate: string, weeksBefore: number): string {
-  const d = new Date(planStartDate + "T00:00:00Z");
-  d.setUTCDate(d.getUTCDate() - weeksBefore * 7);
-  return d.toLocaleDateString("en-US", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-    timeZone: "UTC",
-  });
-}
 
 function toDrafts(distances: number[]): string[] {
   const recent = distances.slice(-config.chronicWeeks);
@@ -70,7 +61,7 @@ export default function PriorWeeksModal({
           {drafts.map((draft, i) => (
             <div key={i} className="flex gap-3 items-center text-sm">
               <label className="text-zinc-500 w-36">
-                Week of {weekLabel(planStartDate, config.chronicWeeks - i)}
+                Week of {formatShortDate(addDays(planStartDate, -7 * (config.chronicWeeks - i)))}
               </label>
               <input
                 type="number"
@@ -80,7 +71,7 @@ export default function PriorWeeksModal({
                 onChange={(e) => updateDraft(i, e.target.value)}
                 className="w-20 border border-zinc-300 rounded px-2 py-0.5 text-sm"
               />
-              <span className="text-zinc-400">km</span>
+              <span className="text-zinc-400">{DISTANCE_UNIT}</span>
             </div>
           ))}
         </div>
@@ -92,7 +83,7 @@ export default function PriorWeeksModal({
         )}
         {outOfRange && (
           <p className="text-sm text-red-600 mt-3">
-            Weekly distances must be 0–{limits.maxPriorWeekDistanceKm} km.
+            Weekly distances must be 0–{limits.maxPriorWeekDistanceKm} {DISTANCE_UNIT}.
           </p>
         )}
 

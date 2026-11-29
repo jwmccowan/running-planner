@@ -1,18 +1,11 @@
 "use client";
 
+import { WEEKDAY_LETTERS, WEEKDAYS, weekDates } from "@/lib/dates";
+import { formatDistance, formatWeekRange } from "@/lib/format";
 import type { Activity, WeekSummary as WeekSummaryType } from "@/lib/types";
 import { chipColor, nextStatus, statusIcon } from "./DayCell";
-import { acuteColor, AddPriorWeeksPrompt, formatNum, formatRange, WeekStats } from "./WeekSummary";
+import { acuteColor, AddPriorWeeksPrompt, WeekStats } from "./WeekSummary";
 import type { WeekActions } from "./week-actions";
-
-const DAY_LETTERS = ["M", "T", "W", "T", "F", "S", "S"];
-const DAY_NAMES = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-
-function addDays(iso: string, days: number): string {
-  const d = new Date(iso + "T00:00:00Z");
-  d.setUTCDate(d.getUTCDate() + days);
-  return d.toISOString().slice(0, 10);
-}
 
 // Phone layout for one week: activities as rows, plus a strip for opening any day
 export default function MobileWeekCard({
@@ -26,7 +19,7 @@ export default function MobileWeekCard({
   expanded: boolean;
   actions: WeekActions;
 }) {
-  const dates = DAY_NAMES.map((_, i) => addDays(summary.startDate, i));
+  const dates = weekDates(summary.startDate);
   const sorted = [...activities].sort((a, b) => a.date.localeCompare(b.date));
 
   return (
@@ -36,8 +29,8 @@ export default function MobileWeekCard({
         aria-expanded={expanded}
         className="w-full flex items-baseline gap-2 text-left text-sm"
       >
-        <span className="font-semibold text-zinc-900">{formatRange(summary.startDate, summary.endDate)}</span>
-        <span className={`ml-auto ${acuteColor(summary)}`}>{formatNum(summary.acuteDistance)} km</span>
+        <span className="font-semibold text-zinc-900">{formatWeekRange(summary.startDate, summary.endDate)}</span>
+        <span className={`ml-auto ${acuteColor(summary)}`}>{formatDistance(summary.acuteDistance)}</span>
         <span className="text-zinc-400 w-3">{expanded ? "▾" : "▸"}</span>
       </button>
 
@@ -59,9 +52,9 @@ export default function MobileWeekCard({
                   a.status === "missed" ? "line-through" : ""
                 }`}
               >
-                <span className="w-8 shrink-0 opacity-70">{DAY_NAMES[dates.indexOf(a.date)]}</span>
+                <span className="w-8 shrink-0 opacity-70">{WEEKDAYS[dates.indexOf(a.date)]}</span>
                 <span className="flex-1 truncate">{a.name}</span>
-                {a.distance > 0 && <span className="shrink-0">{formatNum(a.distance)} km</span>}
+                {a.distance > 0 && <span className="shrink-0">{formatDistance(a.distance)}</span>}
               </button>
               <button
                 onClick={() => onStatusChange(a.id, nextStatus(a.status))}
@@ -84,10 +77,10 @@ export default function MobileWeekCard({
               key={date}
               data-mobile-date={date}
               onClick={() => onDayEdit(date)}
-              aria-label={`Edit ${DAY_NAMES[i]} ${date}`}
+              aria-label={`Edit ${WEEKDAYS[i]} ${date}`}
               className="relative flex-1 h-9 rounded border border-zinc-200 text-xs text-zinc-600 active:bg-zinc-100"
             >
-              {DAY_LETTERS[i]}
+              {WEEKDAY_LETTERS[i]}
               {hasActivities && (
                 <span className="absolute bottom-1 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full bg-zinc-400" />
               )}

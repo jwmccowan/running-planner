@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { DISTANCE_UNIT, formatLongDate } from "@/lib/format";
 import { limits } from "@/lib/limits";
 import type { Activity, ActivityStatus, RunType } from "@/lib/types";
 
@@ -54,7 +55,7 @@ function draftProblem(d: DraftActivity): string | null {
   const distance = parseFloat(d.distance) || 0;
   const intense = parseFloat(d.intenseDistance) || 0;
   if (distance < 0 || distance > limits.maxActivityDistanceKm) {
-    return `Distance must be 0–${limits.maxActivityDistanceKm} km`;
+    return `Distance must be 0–${limits.maxActivityDistanceKm} ${DISTANCE_UNIT}`;
   }
   if (intense < 0 || intense > distance) return "Intense distance can't be more than the distance";
   return null;
@@ -69,17 +70,6 @@ function newDraft(): DraftActivity {
     distance: "0",
     intenseDistance: "0",
   };
-}
-
-function formatDate(iso: string): string {
-  const d = new Date(iso + "T00:00:00Z");
-  return d.toLocaleDateString("en-US", {
-    weekday: "long",
-    month: "long",
-    day: "numeric",
-    year: "numeric",
-    timeZone: "UTC",
-  });
 }
 
 export default function DayEditorModal({
@@ -119,7 +109,7 @@ export default function DayEditorModal({
         className="bg-white rounded-lg shadow-xl p-4 md:p-6 w-full max-w-md max-h-full overflow-y-auto"
         onClick={(e) => e.stopPropagation()}
       >
-        <h2 className="text-base font-semibold mb-4">{formatDate(date)}</h2>
+        <h2 className="text-base font-semibold mb-4">{formatLongDate(date)}</h2>
 
         <div className="flex flex-col gap-3">
           {drafts.length === 0 && (
@@ -170,7 +160,7 @@ export default function DayEditorModal({
 
               {draft.type !== "gym" && (
                 <div className="flex gap-3 items-center text-sm">
-                  <label className="text-zinc-500 w-24">Distance (km)</label>
+                  <label className="text-zinc-500 w-24">Distance ({DISTANCE_UNIT})</label>
                   <input
                     type="number"
                     min={0}
@@ -185,7 +175,7 @@ export default function DayEditorModal({
 
               {draft.type !== "gym" && (
                 <div className="flex gap-3 items-center text-sm">
-                  <label className="text-zinc-500 w-24">Intense (km)</label>
+                  <label className="text-zinc-500 w-24">Intense ({DISTANCE_UNIT})</label>
                   <input
                     type="number"
                     min={0}

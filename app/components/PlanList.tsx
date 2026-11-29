@@ -2,6 +2,8 @@
 
 import { useSyncExternalStore } from "react";
 import Link from "next/link";
+import { todayIso } from "@/lib/dates";
+import { formatDistance, formatPlanRange } from "@/lib/format";
 import { planStatus, sortPlanSummaries, type PlanStatus, type PlanSummary } from "@/lib/plan-summary";
 
 const STATUS_LABEL: Record<PlanStatus, string> = {
@@ -16,28 +18,11 @@ const STATUS_STYLE: Record<PlanStatus, string> = {
   past: "bg-zinc-100 text-zinc-600",
 };
 
-function formatRange(start: string, end: string): string {
-  const fmt = (iso: string, withYear: boolean) =>
-    new Date(iso + "T00:00:00Z").toLocaleDateString("en-US", {
-      month: "short",
-      day: "numeric",
-      year: withYear ? "numeric" : undefined,
-      timeZone: "UTC",
-    });
-  const sameYear = start.slice(0, 4) === end.slice(0, 4);
-  return `${fmt(start, !sameYear)} – ${fmt(end, true)}`;
-}
-
-function formatKm(km: number): string {
-  return Number.isInteger(km) ? `${km} km` : `${km.toFixed(1)} km`;
-}
-
 const subscribeNever = () => () => {};
-const browserToday = () => new Date().toLocaleDateString("en-CA");
 
 // The server only knows its own (UTC) date, so it renders with that and the browser re-renders with the user's local date
 export default function PlanList({ summaries, serverToday }: { summaries: PlanSummary[]; serverToday: string }) {
-  const today = useSyncExternalStore(subscribeNever, browserToday, () => serverToday);
+  const today = useSyncExternalStore(subscribeNever, todayIso, () => serverToday);
 
   return (
     <ul className="flex flex-col gap-2">
@@ -56,8 +41,8 @@ export default function PlanList({ summaries, serverToday }: { summaries: PlanSu
                 </span>
               </div>
               <div className="text-sm text-zinc-500 mt-0.5">
-                {formatRange(s.startDate, s.endDate)} · {s.weekCount}{" "}
-                {s.weekCount === 1 ? "week" : "weeks"} · {formatKm(s.totalDistance)}
+                {formatPlanRange(s.startDate, s.endDate)} · {s.weekCount}{" "}
+                {s.weekCount === 1 ? "week" : "weeks"} · {formatDistance(s.totalDistance)}
               </div>
             </Link>
           </li>

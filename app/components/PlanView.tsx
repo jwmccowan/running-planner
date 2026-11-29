@@ -18,6 +18,7 @@ import {
 } from "@/lib/plan-edits";
 import type { PlanSettingsFields } from "@/lib/plan-settings";
 import { computeWeekSummaries, groupActivitiesByWeek } from "@/lib/calculations";
+import { WEEKDAYS } from "@/lib/dates";
 import { useUndoHistory } from "@/lib/use-undo-history";
 import { deletePlanAction, savePlanAction } from "@/app/actions";
 import WeekRow from "./WeekRow";
@@ -27,8 +28,6 @@ import PriorWeeksModal from "./PriorWeeksModal";
 import PlanSettingsModal from "./PlanSettingsModal";
 import { AddBlockGap, BlockBar, BLOCK_MIME } from "./BlockBar";
 import type { WeekActions } from "./week-actions";
-
-const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
 type SaveState = { version: number; conflict: boolean; failed: boolean };
 
@@ -296,7 +295,7 @@ export default function PlanView({ plan }: { plan: Plan }) {
       )}
       <div className="hidden md:grid gap-px mb-1" style={{ gridTemplateColumns: 'minmax(0, 1.5fr) repeat(7, minmax(0, 1fr))' }}>
         <div />
-        {DAYS.map((day) => (
+        {WEEKDAYS.map((day) => (
           <div
             key={day}
             className="text-xs font-semibold text-zinc-500 px-1 pb-1"

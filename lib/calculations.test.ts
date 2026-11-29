@@ -32,7 +32,7 @@ describe("computeWeekStats", () => {
       run("2025-03-05", 4), // Wednesday
       run("2025-03-08", 8), // Saturday
     ];
-    const stats = computeWeekStats(activities, new Date("2025-03-03T00:00:00Z"));
+    const stats = computeWeekStats(activities, "2025-03-03");
     expect(stats.acuteDistance).toBe(18);
     expect(stats.longestRun).toBe(8);
   });
@@ -42,7 +42,7 @@ describe("computeWeekStats", () => {
       run("2025-03-03", 6),
       gym("2025-03-04"),
     ];
-    const stats = computeWeekStats(activities, new Date("2025-03-03T00:00:00Z"));
+    const stats = computeWeekStats(activities, "2025-03-03");
     expect(stats.acuteDistance).toBe(6);
   });
 
@@ -51,14 +51,14 @@ describe("computeWeekStats", () => {
       run("2025-03-03", 8, 4), // 8km with 4km intense
       run("2025-03-05", 5, 0), // 5km easy
     ];
-    const stats = computeWeekStats(activities, new Date("2025-03-03T00:00:00Z"));
+    const stats = computeWeekStats(activities, "2025-03-03");
     expect(stats.intenseDistance).toBe(4);
     expect(stats.easyDistance).toBe(9);
     expect(stats.percentEasy).toBeCloseTo(69.23, 1);
   });
 
   it("returns 100% easy when no runs exist", () => {
-    const stats = computeWeekStats([], new Date("2025-03-03T00:00:00Z"));
+    const stats = computeWeekStats([], "2025-03-03");
     expect(stats.percentEasy).toBe(100);
     expect(stats.longestRun).toBe(0);
   });
@@ -69,7 +69,7 @@ describe("computeWeekStats", () => {
       run("2025-03-03", 6),  // Monday (in week)
       run("2025-03-10", 10), // Monday after
     ];
-    const stats = computeWeekStats(activities, new Date("2025-03-03T00:00:00Z"));
+    const stats = computeWeekStats(activities, "2025-03-03");
     expect(stats.acuteDistance).toBe(6);
   });
 });

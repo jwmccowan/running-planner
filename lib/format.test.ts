@@ -1,0 +1,43 @@
+import { describe, expect, it } from "vitest";
+import {
+  formatDistance,
+  formatLongDate,
+  formatNumber,
+  formatPlanRange,
+  formatShortDate,
+  formatWeekRange,
+} from "./format";
+
+describe("numbers and distances", () => {
+  it("shows whole numbers as they are and others to one decimal place", () => {
+    expect(formatNumber(12)).toBe("12");
+    expect(formatNumber(0)).toBe("0");
+    expect(formatNumber(12.25)).toBe("12.3");
+    expect(formatNumber(9.96)).toBe("10.0");
+  });
+
+  it("shows distances in km", () => {
+    expect(formatDistance(8)).toBe("8 km");
+    expect(formatDistance(21.1)).toBe("21.1 km");
+  });
+});
+
+describe("dates", () => {
+  it("formats a long date with the weekday", () => {
+    expect(formatLongDate("2026-12-08")).toBe("Tuesday, December 8, 2026");
+  });
+
+  it("formats a short date, optionally with the weekday", () => {
+    expect(formatShortDate("2026-12-08")).toBe("Dec 8, 2026");
+    expect(formatShortDate("2026-12-08", { withWeekday: true })).toBe("Tue, Dec 8, 2026");
+  });
+
+  it("formats a week's range without years", () => {
+    expect(formatWeekRange("2026-12-28", "2027-01-03")).toBe("Dec 28 – Jan 3");
+  });
+
+  it("formats a plan's range, with the start year only when it differs", () => {
+    expect(formatPlanRange("2027-03-01", "2027-06-20")).toBe("Mar 1 – Jun 20, 2027");
+    expect(formatPlanRange("2026-12-07", "2027-03-28")).toBe("Dec 7, 2026 – Mar 28, 2027");
+  });
+});

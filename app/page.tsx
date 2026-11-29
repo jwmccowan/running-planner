@@ -6,6 +6,7 @@ import { requireUser } from "@/lib/session";
 import NewPlanButton from "@/app/components/NewPlanButton";
 import SignOutButton from "@/app/components/SignOutButton";
 import PlanList from "@/app/components/PlanList";
+import { todayIso } from "@/lib/dates";
 import { summarizePlan } from "@/lib/plan-summary";
 
 export default async function Home() {
@@ -60,7 +61,7 @@ export default async function Home() {
         </div>
       )}
 
-      <PlanList summaries={summaries} serverToday={new Date().toLocaleDateString("en-CA")} />
+      <PlanList summaries={summaries} serverToday={todayIso()} />
     </div>
   );
 }

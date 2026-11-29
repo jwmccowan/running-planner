@@ -1,16 +1,9 @@
+import { weekDates } from "@/lib/dates";
 import type { Activity } from "@/lib/types";
 import type { WeekSummary as WeekSummaryType } from "@/lib/types";
 import WeekSummary from "./WeekSummary";
 import DayCell from "./DayCell";
 import type { WeekActions } from "./week-actions";
-
-const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-
-function addDays(iso: string, days: number): string {
-  const d = new Date(iso + "T00:00:00Z");
-  d.setUTCDate(d.getUTCDate() + days);
-  return d.toISOString().slice(0, 10);
-}
 
 export default function WeekRow({
   summary,
@@ -44,8 +37,7 @@ export default function WeekRow({
       >
         <WeekSummary summary={summary} expanded={expanded} onAddPriorWeeks={onAddPriorWeeks} />
       </div>
-      {DAYS.map((_, i) => {
-        const date = addDays(summary.startDate, i);
+      {weekDates(summary.startDate).map((date, i) => {
         const dayActivities = actsByDate.get(date) ?? [];
         return (
           <DayCell
