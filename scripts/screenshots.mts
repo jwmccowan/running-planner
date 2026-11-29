@@ -70,7 +70,7 @@ function accept(names: string[]) {
     console.log(`Updated ${baseline}`);
   }
   const skipped = [...actuals.keys()].filter((name) => !names.includes(name) && names.length > 0);
-  if (skipped.length > 0) console.log(`\nNot accepted (still failing): ${skipped.join(", ")}`);
+  if (skipped.length > 0) console.log(`\nAlso changed in CI, not accepted this time: ${skipped.join(", ")}`);
   console.log("\nCommit and push the updated images.");
 }
 
