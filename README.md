@@ -31,6 +31,20 @@ This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-
 
 CI runs the same tests in an `e2e` job with a Postgres service and uploads the Playwright report when they fail.
 
+### Screenshot tests
+
+`e2e/screenshots.e2e.ts` compares a few key screens (home, the plan page on desktop and phone, the dialogs, sign-in) against baseline images in `e2e/screenshots.e2e.ts-snapshots/`. Fonts render differently on macOS, so the baselines are Linux renders: these tests only run in CI and are skipped locally.
+
+When CI fails on a screenshot (both commands need the GitHub CLI, signed in):
+
+1. **Review:** `pnpm screenshots:review` downloads the Playwright report from the latest failed run on your branch and opens it. Each failing screenshot shows the expected and actual images, a diff, and a slider to compare them.
+   It first lists which screenshots changed and which are new. A new screenshot (no baseline yet) still appears in the report as an "Image mismatch", but with the same image as both expected and actual, because Playwright saves the missing baseline from that run. Accept it as normal.
+2. **Accept the intended changes:** `pnpm screenshots:accept home plan-desktop` copies CI's images for just those screenshots over the baselines. With no names it accepts all of them. Names are the screenshot file names without `.png`, and the command lists them if you get one wrong.
+3. **Fix the unintended ones** in the code.
+4. **Commit and push.** CI runs again, and the PR's file view shows the new images (2-up, swipe or onion skin).
+
+New screenshot tests work the same way: push, let CI fail on the missing baseline, then accept it.
+
 ## Deployment
 
 Hosted on Vercel with Neon Postgres (Sydney, `syd1`). `vercel.json` runs `pnpm db:migrate && pnpm build`, so each deploy migrates its own database first: production for `main`, and a Neon branch per preview deploy.

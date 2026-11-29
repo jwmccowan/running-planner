@@ -67,3 +67,13 @@ jobs:
           name: playwright-report
           path: playwright-report/
           retention-days: 14
+
+      # What the failing screenshot tests rendered, for pnpm screenshots:accept
+      - name: Upload new screenshots
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: screenshots
+          path: test-results/**/*-actual.png
+          if-no-files-found: ignore
+          retention-days: 14
