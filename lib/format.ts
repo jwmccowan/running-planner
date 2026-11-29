@@ -6,7 +6,7 @@ const LOCALE = "en-US";
 export const DISTANCE_UNIT = "km";
 
 export function formatNumber(n: number): string {
-  return Number.isInteger(n) ? String(n) : n.toFixed(1);
+  return String(Math.round(n * 10) / 10);
 }
 
 export function formatDistance(km: number): string {

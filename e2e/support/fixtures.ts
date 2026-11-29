@@ -87,7 +87,7 @@ export const run = (id: string, date: string, distance: number, extra: Partial<A
 
 export const week = (page: Page, startDate: string) => page.locator(`[data-week-start="${startDate}"]`);
 export const day = (page: Page, date: string) => page.locator(`[data-date="${date}"]`);
-export const dialog = (page: Page) => page.locator("div.fixed.inset-0");
+export const dialog = (page: Page) => page.getByRole("dialog");
 // The plan page header (the row with the plan name) holds Undo, Redo, the dialogs' buttons and Save
 export const header = (page: Page) => page.locator("h1").locator("..");
 export const mainSaveButton = (page: Page) => header(page).getByRole("button", { name: /^(Save|Saved|Saving…)$/ });

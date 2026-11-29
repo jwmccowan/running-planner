@@ -1,10 +1,9 @@
-import { expect, run, savePlanAndWait, test, type TestUser } from "./support/fixtures";
+import { dialog, expect, run, savePlanAndWait, test, type TestUser } from "./support/fixtures";
 import type { Page } from "@playwright/test";
 
 test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
 
 const mobileWeek = (page: Page, startDate: string) => page.locator(`[data-mobile-week="${startDate}"]`);
-const dialog = (page: Page) => page.locator("div.fixed.inset-0");
 
 async function expectNoSidewaysScroll(page: Page) {
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);

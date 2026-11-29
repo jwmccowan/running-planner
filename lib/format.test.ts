@@ -9,11 +9,12 @@ import {
 } from "./format";
 
 describe("numbers and distances", () => {
-  it("shows whole numbers as they are and others to one decimal place", () => {
+  it("rounds to one decimal place, dropping a trailing .0", () => {
     expect(formatNumber(12)).toBe("12");
     expect(formatNumber(0)).toBe("0");
     expect(formatNumber(12.25)).toBe("12.3");
-    expect(formatNumber(9.96)).toBe("10.0");
+    expect(formatNumber(9.96)).toBe("10");
+    expect(formatNumber(-0.04)).toBe("0");
   });
 
   it("shows distances in km", () => {
