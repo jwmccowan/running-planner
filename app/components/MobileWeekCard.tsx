@@ -1,8 +1,9 @@
 "use client";
 
-import type { Activity, ActivityStatus, WeekSummary as WeekSummaryType } from "@/lib/types";
+import type { Activity, WeekSummary as WeekSummaryType } from "@/lib/types";
 import { chipColor, nextStatus, statusIcon } from "./DayCell";
 import { acuteColor, AddPriorWeeksPrompt, formatNum, formatRange, WeekStats } from "./WeekSummary";
+import type { WeekActions } from "./week-actions";
 
 const DAY_LETTERS = ["M", "T", "W", "T", "F", "S", "S"];
 const DAY_NAMES = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -18,18 +19,12 @@ export default function MobileWeekCard({
   summary,
   activities,
   expanded,
-  onToggle,
-  onAddPriorWeeks,
-  onDayEdit,
-  onStatusChange,
+  actions: { onToggle, onAddPriorWeeks, onDayEdit, onStatusChange },
 }: {
   summary: WeekSummaryType;
   activities: Activity[];
   expanded: boolean;
-  onToggle: () => void;
-  onAddPriorWeeks?: () => void;
-  onDayEdit: (date: string) => void;
-  onStatusChange: (activityId: string, status: ActivityStatus | undefined) => void;
+  actions: WeekActions;
 }) {
   const dates = DAY_NAMES.map((_, i) => addDays(summary.startDate, i));
   const sorted = [...activities].sort((a, b) => a.date.localeCompare(b.date));

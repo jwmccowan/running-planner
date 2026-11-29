@@ -1,7 +1,8 @@
-import type { Activity, ActivityStatus } from "@/lib/types";
+import type { Activity } from "@/lib/types";
 import type { WeekSummary as WeekSummaryType } from "@/lib/types";
 import WeekSummary from "./WeekSummary";
 import DayCell from "./DayCell";
+import type { WeekActions } from "./week-actions";
 
 const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
@@ -16,21 +17,13 @@ export default function WeekRow({
   activities,
   dayOffset,
   expanded,
-  onToggle,
-  onAddPriorWeeks,
-  onDayEdit,
-  onStatusChange,
-  onActivityMove,
+  actions: { onToggle, onAddPriorWeeks, onDayEdit, onStatusChange, onActivityMove },
 }: {
   summary: WeekSummaryType;
   activities: Activity[];
   dayOffset: number;
   expanded: boolean;
-  onToggle: () => void;
-  onAddPriorWeeks?: () => void;
-  onDayEdit: (date: string) => void;
-  onStatusChange: (activityId: string, status: ActivityStatus | undefined) => void;
-  onActivityMove: (activityId: string, date: string) => void;
+  actions: WeekActions;
 }) {
   const actsByDate = new Map<string, Activity[]>();
   for (const a of activities) {

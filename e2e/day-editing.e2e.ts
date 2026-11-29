@@ -69,3 +69,20 @@ test("drag an activity to another day, but not onto a full day", async ({ page, 
   const saved = await dbPlan(plan.id, me);
   expect(saved.activities.find((a) => a.id === "mover")?.date).toBe("2026-12-10");
 });
+
+test("the status button cycles without opening the day editor", async ({ page, signIn, seedPlan, dbPlan }) => {
+  const me = await signIn();
+  const plan = await seedPlan(me, { activities: [run("easy", "2026-12-08", 6)] });
+  await page.goto(`/plans/${plan.id}`);
+
+  const status = day(page, "2026-12-08").getByTitle("Toggle status");
+  await expect(status).toHaveText("○");
+  await status.click();
+  await expect(status).toHaveText("✓");
+  await status.click();
+  await expect(status).toHaveText("✗");
+  await expect(dialog(page)).toHaveCount(0);
+
+  await savePlanAndWait(page);
+  expect((await dbPlan(plan.id, me)).activities[0].status).toBe("missed");
+});
