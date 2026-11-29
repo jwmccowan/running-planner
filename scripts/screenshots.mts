@@ -4,6 +4,7 @@
 // Push first, and let CI fail on the screenshots.
 import { execFileSync } from "child_process";
 import { copyFileSync, existsSync, mkdtempSync, readdirSync } from "fs";
+import { createServer, type AddressInfo } from "net";
 import { tmpdir } from "os";
 import { basename, join } from "path";
 
@@ -34,12 +35,15 @@ function latestFailedRunId(): number {
   return latest.databaseId;
 }
 
+// null when the run has no such artifact; a failed download stops the script
 function download(runId: number, artifact: string): string | null {
   const dir = mkdtempSync(join(tmpdir(), `${artifact}-`));
   try {
-    run("gh", ["run", "download", String(runId), "--name", artifact, "--dir", dir]);
-  } catch {
-    return null;
+    execFileSync("gh", ["run", "download", String(runId), "--name", artifact, "--dir", dir], { stdio: "pipe" });
+  } catch (error) {
+    const stderr = String((error as { stderr?: Buffer }).stderr ?? "");
+    if (stderr.includes("no artifact matches")) return null;
+    fail(`Couldn't download ${artifact} from CI. Try again.\n${stderr.trim()}`);
   }
   return dir;
 }
@@ -57,7 +61,17 @@ function downloadScreenshots(runId: number): Map<string, string> | null {
 
 const baselinePath = (name: string) => join(BASELINES, name + SUFFIX);
 
-function review() {
+// Playwright's report server always defaults to port 9323, which may already be serving another report
+function freePort(): Promise<number> {
+  return new Promise((resolve) => {
+    const server = createServer().listen(0, () => {
+      const { port } = server.address() as AddressInfo;
+      server.close(() => resolve(port));
+    });
+  });
+}
+
+async function review() {
   const runId = latestFailedRunId();
   const report = download(runId, "playwright-report") ?? fail("That run has no Playwright report.");
   const names = [...(downloadScreenshots(runId)?.keys() ?? [])];
@@ -70,7 +84,8 @@ function review() {
   }
   if (names.length === 0) console.log("No screenshots changed: the run failed on other tests.");
   console.log("\nOpening the report. Press Ctrl+C when you're done.");
-  execFileSync("pnpm", ["exec", "playwright", "show-report", report], { stdio: "inherit" });
+  const port = String(await freePort());
+  execFileSync("pnpm", ["exec", "playwright", "show-report", report, "--port", port], { stdio: "inherit" });
 }
 
 function accept(names: string[]) {
@@ -94,6 +109,6 @@ function accept(names: string[]) {
 }
 
 const [command, ...args] = process.argv.slice(2);
-if (command === "review") review();
+if (command === "review") await review();
 else if (command === "accept") accept(args);
 else fail("Usage: tsx scripts/screenshots.mts review | accept [name ...]");
