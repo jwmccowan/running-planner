@@ -3,7 +3,7 @@
 //        pnpm screenshots:accept [name ...]    copy CI's images over the baselines (no names = all of them)
 // Push first, and let CI fail on the screenshots.
 import { execFileSync } from "child_process";
-import { copyFileSync, mkdtempSync, readdirSync } from "fs";
+import { copyFileSync, existsSync, mkdtempSync, readdirSync } from "fs";
 import { tmpdir } from "os";
 import { basename, join } from "path";
 
@@ -34,29 +34,48 @@ function latestFailedRunId(): number {
   return latest.databaseId;
 }
 
-function download(runId: number, artifact: string): string {
+function download(runId: number, artifact: string): string | null {
   const dir = mkdtempSync(join(tmpdir(), `${artifact}-`));
   try {
     run("gh", ["run", "download", String(runId), "--name", artifact, "--dir", dir]);
   } catch {
-    fail(`That run has no ${artifact}: it failed, but not on screenshots.`);
+    return null;
   }
   return dir;
 }
 
+// What CI rendered for each failing screenshot, by screenshot name
+function downloadScreenshots(runId: number): Map<string, string> | null {
+  const dir = download(runId, "screenshots");
+  if (!dir) return null;
+  return new Map(
+    readdirSync(dir, { recursive: true, encoding: "utf8" })
+      .filter((path) => path.endsWith("-actual.png"))
+      .map((path) => [basename(path).replace(/-actual\.png$/, ""), join(dir, path)])
+  );
+}
+
+const baselinePath = (name: string) => join(BASELINES, name + SUFFIX);
+
 function review() {
-  const report = download(latestFailedRunId(), "playwright-report");
-  console.log("Opening the report. Press Ctrl+C when you're done.");
+  const runId = latestFailedRunId();
+  const report = download(runId, "playwright-report") ?? fail("That run has no Playwright report.");
+  const names = [...(downloadScreenshots(runId)?.keys() ?? [])];
+  const changed = names.filter((name) => existsSync(baselinePath(name)));
+  const added = names.filter((name) => !existsSync(baselinePath(name)));
+  if (changed.length > 0) console.log(`Changed: ${changed.join(", ")}`);
+  if (added.length > 0) {
+    console.log(`New, no baseline yet: ${added.join(", ")}`);
+    console.log("  (the report shows these as a mismatch with the same image as expected and actual)");
+  }
+  if (names.length === 0) console.log("No screenshots changed: the run failed on other tests.");
+  console.log("\nOpening the report. Press Ctrl+C when you're done.");
   execFileSync("pnpm", ["exec", "playwright", "show-report", report], { stdio: "inherit" });
 }
 
 function accept(names: string[]) {
-  const downloaded = download(latestFailedRunId(), "screenshots");
-  const actuals = new Map(
-    readdirSync(downloaded, { recursive: true, encoding: "utf8" })
-      .filter((path) => path.endsWith("-actual.png"))
-      .map((path) => [basename(path).replace(/-actual\.png$/, ""), join(downloaded, path)])
-  );
+  const actuals =
+    downloadScreenshots(latestFailedRunId()) ?? fail("That run failed, but not on screenshots: there's nothing to accept.");
 
   const unknown = names.filter((name) => !actuals.has(name));
   if (unknown.length > 0) {
@@ -65,7 +84,7 @@ function accept(names: string[]) {
 
   const chosen = [...actuals].filter(([name]) => names.length === 0 || names.includes(name));
   for (const [name, actual] of chosen) {
-    const baseline = join(BASELINES, name + SUFFIX);
+    const baseline = baselinePath(name);
     copyFileSync(actual, baseline);
     console.log(`Updated ${baseline}`);
   }

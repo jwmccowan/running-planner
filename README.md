@@ -38,6 +38,7 @@ CI runs the same tests in an `e2e` job with a Postgres service and uploads the P
 When CI fails on a screenshot (both commands need the GitHub CLI, signed in):
 
 1. **Review:** `pnpm screenshots:review` downloads the Playwright report from the latest failed run on your branch and opens it. Each failing screenshot shows the expected and actual images, a diff, and a slider to compare them.
+   It first lists which screenshots changed and which are new. A new screenshot (no baseline yet) still appears in the report as an "Image mismatch", but with the same image as both expected and actual, because Playwright saves the missing baseline from that run. Accept it as normal.
 2. **Accept the intended changes:** `pnpm screenshots:accept home plan-desktop` copies CI's images for just those screenshots over the baselines. With no names it accepts all of them. Names are the screenshot file names without `.png`, and the command lists them if you get one wrong.
 3. **Fix the unintended ones** in the code.
 4. **Commit and push.** CI runs again, and the PR's file view shows the new images (2-up, swipe or onion skin).
