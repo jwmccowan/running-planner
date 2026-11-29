@@ -1,26 +1,7 @@
+import { addDays, weeksBetween } from "./dates";
 import type { Activity, Plan } from "./types";
 
 export type PlanSettingsFields = Pick<Plan, "startDate" | "weekCount" | "activities" | "blockStarts">;
-
-const DAY_MS = 24 * 60 * 60 * 1000;
-
-function parseDate(iso: string): Date {
-  return new Date(iso + "T00:00:00Z");
-}
-
-export function addDays(iso: string, days: number): string {
-  const d = parseDate(iso);
-  d.setUTCDate(d.getUTCDate() + days);
-  return d.toISOString().slice(0, 10);
-}
-
-export function weeksBetween(from: string, to: string): number {
-  return Math.round((parseDate(to).getTime() - parseDate(from).getTime()) / (7 * DAY_MS));
-}
-
-export function isMonday(iso: string): boolean {
-  return parseDate(iso).getUTCDay() === 1;
-}
 
 export function planEndDate(startDate: string, weekCount: number): string {
   return addDays(startDate, weekCount * 7 - 1);

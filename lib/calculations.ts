@@ -1,27 +1,6 @@
 import { config } from "./config";
+import { addDays, mondayOf } from "./dates";
 import type { Activity, WeekStats, WeekSummary } from "./types";
-
-function startOfWeek(date: Date): Date {
-  const d = new Date(date);
-  const day = d.getUTCDay();
-  const diff = day === 0 ? -6 : 1 - day; // Monday = start of week
-  d.setUTCDate(d.getUTCDate() + diff);
-  return d;
-}
-
-function formatDate(date: Date): string {
-  return date.toISOString().slice(0, 10);
-}
-
-function addDays(date: Date, days: number): Date {
-  const d = new Date(date);
-  d.setUTCDate(d.getUTCDate() + days);
-  return d;
-}
-
-function parseDate(iso: string): Date {
-  return new Date(iso + "T00:00:00Z");
-}
 
 function runsOnly(activities: Activity[]): Activity[] {
   return activities.filter((a) => a.type === "run");
@@ -29,10 +8,10 @@ function runsOnly(activities: Activity[]): Activity[] {
 
 export function computeWeekStats(
   activities: Activity[],
-  weekStart: Date
+  weekStart: string
 ): WeekStats {
-  const start = formatDate(weekStart);
-  const end = formatDate(addDays(weekStart, 6));
+  const start = weekStart;
+  const end = addDays(weekStart, 6);
 
   const runs = runsOnly(activities).filter(
     (a) => a.status !== "missed" && a.date >= start && a.date <= end
@@ -61,8 +40,7 @@ export function computeWeekSummaries(
   weekCount: number,
   priorWeeklyDistances: number[] = []
 ): WeekSummary[] {
-  const start = parseDate(startDate);
-  const weeks = Array.from({ length: weekCount }, (_, i) => addDays(start, i * 7));
+  const weeks = Array.from({ length: weekCount }, (_, i) => addDays(startDate, i * 7));
 
   const weekStats = weeks.map((w) => computeWeekStats(activities, w));
 
@@ -127,7 +105,7 @@ export function groupActivitiesByWeek(
 ): Map<string, Activity[]> {
   const groups = new Map<string, Activity[]>();
   for (const activity of activities) {
-    const weekStart = formatDate(startOfWeek(parseDate(activity.date)));
+    const weekStart = mondayOf(activity.date);
     const existing = groups.get(weekStart);
     if (existing) {
       existing.push(activity);

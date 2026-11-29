@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { formatDistance } from "@/lib/format";
 import { limits } from "@/lib/limits";
 import type { Activity, ActivityStatus } from "@/lib/types";
 
@@ -83,7 +84,7 @@ function CompactDayCell({
       {activities.map((a) => (
         <ActivityChip key={a.id} activity={a} onStatusChange={onStatusChange}>
           <span className="truncate block">
-            {a.distance > 0 ? `${a.name} (${a.distance}km)` : a.name}
+            {a.distance > 0 ? `${a.name} (${formatDistance(a.distance)})` : a.name}
           </span>
         </ActivityChip>
       ))}
@@ -111,9 +112,9 @@ function ExpandedDayCell({
             weekTotal > 0 ? Math.round((a.distance / weekTotal) * 100) : 0;
           return (
             <ActivityChip key={a.id} activity={a} onStatusChange={onStatusChange}>
-              <div>{a.distance > 0 ? `${a.name} (${a.distance}km · ${pct}%)` : a.name}</div>
+              <div>{a.distance > 0 ? `${a.name} (${formatDistance(a.distance)} · ${pct}%)` : a.name}</div>
               {a.intenseDistance > 0 && (
-                <div className="text-xs opacity-70">{a.intenseDistance}km intense</div>
+                <div className="text-xs opacity-70">{formatDistance(a.intenseDistance)} intense</div>
               )}
             </ActivityChip>
           );

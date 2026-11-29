@@ -1,22 +1,7 @@
 import Link from "next/link";
 import { config } from "@/lib/config";
+import { formatDistance, formatNumber, formatWeekRange } from "@/lib/format";
 import type { WeekSummary as WeekSummaryType } from "@/lib/types";
-
-export function formatRange(start: string, end: string): string {
-  const s = new Date(start + "T00:00:00Z");
-  const e = new Date(end + "T00:00:00Z");
-  const fmt = (d: Date) =>
-    d.toLocaleDateString("en-US", {
-      month: "short",
-      day: "numeric",
-      timeZone: "UTC",
-    });
-  return `${fmt(s)} – ${fmt(e)}`;
-}
-
-export function formatNum(n: number): string {
-  return Number.isInteger(n) ? String(n) : n.toFixed(1);
-}
 
 // Green inside the ideal range, red outside, neutral when there's no history to compare against
 export function acuteColor(summary: WeekSummaryType): string {
@@ -50,10 +35,10 @@ function CompactWeekSummary({
   return (
     <div className="text-sm py-1 pr-4">
       <span className="font-semibold text-zinc-900">
-        {formatRange(summary.startDate, summary.endDate)}
+        {formatWeekRange(summary.startDate, summary.endDate)}
       </span>
       <span className={`ml-2 ${acuteColor(summary)}`}>
-        {formatNum(summary.acuteDistance)}km
+        {formatDistance(summary.acuteDistance)}
       </span>
       {onAddPriorWeeks && (
         <div>
@@ -102,7 +87,7 @@ export function WeekStats({
     <>
       <div className="text-zinc-800">
         Chronic distance:{" "}
-        {summary.chronicDistance === null ? "—" : formatNum(summary.chronicDistance)}
+        {summary.chronicDistance === null ? "—" : formatNumber(summary.chronicDistance)}
         {partialHistory && <span className="text-zinc-500">{partialHistory}</span>}
         <HelpLink section="chronic" label="chronic distance" />
       </div>
@@ -111,11 +96,11 @@ export function WeekStats({
         Ideal acute range:{" "}
         {summary.idealAcuteRange === null
           ? "—"
-          : `(${formatNum(summary.idealAcuteRange[0])} – ${formatNum(summary.idealAcuteRange[1])})`}
+          : `(${formatNumber(summary.idealAcuteRange[0])} – ${formatNumber(summary.idealAcuteRange[1])})`}
         <HelpLink section="range" label="the ideal acute range" />
       </div>
       <div className={acuteColor(summary)}>
-        Acute distance: {formatNum(summary.acuteDistance)} {chronicChangeStr}
+        Acute distance: {formatNumber(summary.acuteDistance)} {chronicChangeStr}
         <HelpLink section="acute" label="acute distance" />
       </div>
       <div className={easyEnough ? "text-green-700" : "text-red-600"}>
@@ -136,7 +121,7 @@ function ExpandedWeekSummary({
   return (
     <div className="text-sm leading-relaxed py-2 pr-4">
       <div className="font-semibold text-zinc-900">
-        {formatRange(summary.startDate, summary.endDate)}
+        {formatWeekRange(summary.startDate, summary.endDate)}
       </div>
       <WeekStats summary={summary} onAddPriorWeeks={onAddPriorWeeks} />
     </div>

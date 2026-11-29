@@ -3,29 +3,15 @@
 import { useState } from "react";
 import { limits } from "@/lib/limits";
 import type { Activity, Plan } from "@/lib/types";
-import {
-  applyPlanSettings,
-  isMonday,
-  planEndDate,
-  weeksBetween,
-  type PlanSettingsFields,
-} from "@/lib/plan-settings";
+import { isMonday, weeksBetween } from "@/lib/dates";
+import { formatDistance, formatShortDate } from "@/lib/format";
+import { applyPlanSettings, planEndDate, type PlanSettingsFields } from "@/lib/plan-settings";
 
 const MAX_LISTED = 5;
 
-function formatDate(iso: string, withWeekday = false): string {
-  return new Date(iso + "T00:00:00Z").toLocaleDateString("en-US", {
-    weekday: withWeekday ? "short" : undefined,
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-    timeZone: "UTC",
-  });
-}
-
 function describeActivity(a: Activity): string {
-  const distance = a.type === "run" ? ` (${a.distance}km)` : "";
-  return `${formatDate(a.date)} · ${a.name}${distance}`;
+  const distance = a.type === "run" ? ` (${formatDistance(a.distance)})` : "";
+  return `${formatShortDate(a.date)} · ${a.name}${distance}`;
 }
 
 export default function PlanSettingsModal({
@@ -141,7 +127,7 @@ export default function PlanSettingsModal({
             />
             {startValid && weeksValid && (
               <span className="text-zinc-500">
-                Ends {formatDate(planEndDate(startDate, weekCount), true)}
+                Ends {formatShortDate(planEndDate(startDate, weekCount), { withWeekday: true })}
               </span>
             )}
           </div>

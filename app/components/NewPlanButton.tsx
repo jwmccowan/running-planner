@@ -2,16 +2,10 @@
 
 import { useState, useTransition } from "react";
 import { createPlanAction } from "@/app/actions";
-import { addDays } from "@/lib/plan-settings";
+import { nextMonday, todayIso } from "@/lib/dates";
 import PlanSettingsModal from "./PlanSettingsModal";
 
 const DEFAULT_WEEKS = 16;
-
-function nextMonday(): string {
-  const today = new Date().toLocaleDateString("en-CA");
-  const day = new Date(today + "T00:00:00Z").getUTCDay();
-  return addDays(today, ((8 - day) % 7) || 7);
-}
 
 export default function NewPlanButton({
   disabledReason,
@@ -38,7 +32,7 @@ export default function NewPlanButton({
           mode="create"
           current={{
             name: "",
-            startDate: nextMonday(),
+            startDate: nextMonday(todayIso()),
             weekCount: DEFAULT_WEEKS,
             activities: [],
             blockStarts: [],

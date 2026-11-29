@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyPlanSettings, isMonday, planEndDate, weeksBetween } from "./plan-settings";
+import { applyPlanSettings, planEndDate } from "./plan-settings";
 import type { PlanSettingsFields } from "./plan-settings";
 import type { Activity } from "./types";
 
@@ -22,19 +22,9 @@ const plan: PlanSettingsFields = {
 
 const dates = (activities: Activity[]) => activities.map((a) => a.date);
 
-describe("date helpers", () => {
-  it("checks for Mondays", () => {
-    expect(isMonday("2026-12-07")).toBe(true);
-    expect(isMonday("2026-12-08")).toBe(false);
-  });
-
+describe("planEndDate", () => {
   it("ends a plan on the Sunday of its last week", () => {
     expect(planEndDate("2026-12-07", 4)).toBe("2027-01-03");
-  });
-
-  it("counts whole weeks between Mondays", () => {
-    expect(weeksBetween("2026-12-07", "2026-11-23")).toBe(-2);
-    expect(weeksBetween("2026-12-07", "2026-12-21")).toBe(2);
   });
 });
 
