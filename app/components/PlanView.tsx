@@ -26,6 +26,7 @@ import DayEditorModal from "./DayEditorModal";
 import PriorWeeksModal from "./PriorWeeksModal";
 import PlanSettingsModal from "./PlanSettingsModal";
 import { AddBlockGap, BlockBar, BLOCK_MIME } from "./BlockBar";
+import type { WeekActions } from "./week-actions";
 
 const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
@@ -306,6 +307,14 @@ export default function PlanView({ plan }: { plan: Plan }) {
       </div>
       {summaries.map((summary, i) => {
         const weekActivities = byWeek.get(summary.startDate) ?? [];
+        const weekActions: WeekActions = {
+          onToggle: () => toggleWeek(summary.startDate),
+          onAddPriorWeeks:
+            i === 0 && priorWeeklyDistances.length === 0 ? () => setEditingPriorWeeks(true) : undefined,
+          onDayEdit: setEditingDate,
+          onStatusChange: handleStatusChange,
+          onActivityMove: handleActivityMove,
+        };
         return (
           <div
             key={summary.startDate}
@@ -335,24 +344,13 @@ export default function PlanView({ plan }: { plan: Plan }) {
               activities={weekActivities}
               dayOffset={i * 7}
               expanded={expandedWeeks.has(summary.startDate)}
-              onToggle={() => toggleWeek(summary.startDate)}
-              onAddPriorWeeks={
-                i === 0 && priorWeeklyDistances.length === 0 ? () => setEditingPriorWeeks(true) : undefined
-              }
-              onDayEdit={setEditingDate}
-              onStatusChange={handleStatusChange}
-              onActivityMove={handleActivityMove}
+              actions={weekActions}
             />
             <MobileWeekCard
               summary={summary}
               activities={weekActivities}
               expanded={expandedWeeks.has(summary.startDate)}
-              onToggle={() => toggleWeek(summary.startDate)}
-              onAddPriorWeeks={
-                i === 0 && priorWeeklyDistances.length === 0 ? () => setEditingPriorWeeks(true) : undefined
-              }
-              onDayEdit={setEditingDate}
-              onStatusChange={handleStatusChange}
+              actions={weekActions}
             />
           </div>
         );
