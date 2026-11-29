@@ -34,9 +34,10 @@ CI runs the same tests in an `e2e` job with a Postgres service and uploads the P
 ### Screenshot baselines
 
 Visual baselines are generated and compared on Linux only; macOS font rendering differs.
-Run `pnpm test:e2e:update-snapshots` to update baselines through the pinned Playwright Docker
-image matching `@playwright/test`. Commit the resulting `e2e/**/*.png` diffs with intentional UI
-changes and review the Playwright report for anti-aliasing differences.
+To update them, open **Actions → Update visual snapshots**, choose the PR branch, and run the
+workflow. It runs the Playwright suite and commits changed PNGs to that branch. You can also run
+`pnpm test:e2e:update-snapshots` locally through the pinned Playwright Docker image matching
+`@playwright/test`; review the resulting image diffs for intentional UI changes and anti-aliasing.
 
 ## Deployment
 

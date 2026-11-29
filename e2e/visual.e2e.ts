@@ -10,12 +10,14 @@ async function freezeAndMask(page: Page) {
 test.describe("visual baselines", () => {
   test("home", async ({ page, signIn, seedPlan }) => {
     await freezeAndMask(page);
-    const me = await signIn("visual.user@example.com");
+    const me = await signIn("visual.home@example.com");
     await seedPlan(me, {
       name: "Base build",
       weekCount: 3,
       activities: [run("easy", "2026-12-08", 6)],
     });
+    await seedPlan(me, { name: "Speed build", weekCount: 4 });
+    await seedPlan(me, { name: "Recovery plan", weekCount: 2 });
     await page.goto("/");
     await expect(page.getByRole("heading", { name: "Base build" })).toBeVisible();
     await expect(page).toHaveScreenshot("home.png", { maxDiffPixelRatio: 0.01 });
@@ -23,25 +25,27 @@ test.describe("visual baselines", () => {
 
   test("plan desktop", async ({ page, signIn, seedPlan }) => {
     await freezeAndMask(page);
-    const me = await signIn("visual.user@example.com");
+    const me = await signIn("visual.plan-desktop@example.com");
     const plan = await seedPlan(me, {
       name: "Base build",
       weekCount: 3,
+      blockStarts: ["2026-12-14"],
       activities: [
         run("easy", "2026-12-08", 6),
         run("long", "2026-12-13", 14, { runType: "long", name: "Long run" }),
       ],
     });
     await page.goto(`/plans/${plan.id}`);
-    await week(page, "2026-12-07").getByRole("button").first().click();
-    await expect(page.locator("[data-week-start]").first()).toBeVisible();
+    await week(page, "2026-12-07").getByText("Dec 7 – Dec 13", { exact: true }).click();
+    await expect(week(page, "2026-12-07")).toContainText("Chronic distance");
+    await expect(week(page, "2026-12-14")).not.toContainText("Chronic distance");
     await expect(page).toHaveScreenshot("plan-desktop.png", { maxDiffPixelRatio: 0.01 });
   });
 
   test("plan phone", async ({ page, signIn, seedPlan }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await freezeAndMask(page);
-    const me = await signIn("visual.user@example.com");
+    const me = await signIn("visual.plan-phone@example.com");
     const plan = await seedPlan(me, {
       name: "Base build",
       weekCount: 3,
@@ -58,7 +62,7 @@ test.describe("visual baselines", () => {
 
   test("day editor", async ({ page, signIn, seedPlan }) => {
     await freezeAndMask(page);
-    const me = await signIn("visual.user@example.com");
+    const me = await signIn("visual.day-editor@example.com");
     const plan = await seedPlan(me, { name: "Base build", activities: [run("easy", "2026-12-08", 6)] });
     await page.goto(`/plans/${plan.id}`);
     await week(page, "2026-12-07").getByText("Easy run").click();
@@ -66,15 +70,29 @@ test.describe("visual baselines", () => {
     await expect(dialog(page)).toHaveScreenshot("day-editor.png", { maxDiffPixelRatio: 0.01 });
   });
 
-  test("plan settings and prior weeks", async ({ page, signIn, seedPlan }) => {
+  test("plan settings", async ({ page, signIn, seedPlan }) => {
     await freezeAndMask(page);
-    const me = await signIn("visual.user@example.com");
+    const me = await signIn("visual.settings@example.com");
     const plan = await seedPlan(me, { name: "Base build", activities: [run("easy", "2026-12-08", 6)] });
     await page.goto(`/plans/${plan.id}`);
     await page.getByRole("button", { name: "More actions" }).click();
     await page.getByRole("button", { name: "Plan settings" }).click();
     await expect(dialog(page).getByRole("heading", { name: "Plan settings" })).toBeVisible();
     await expect(dialog(page)).toHaveScreenshot("plan-settings.png", { maxDiffPixelRatio: 0.01 });
+  });
+
+  test("prior weeks", async ({ page, signIn, seedPlan }) => {
+    await freezeAndMask(page);
+    const me = await signIn("visual.prior-weeks@example.com");
+    const plan = await seedPlan(me, {
+      name: "Base build",
+      priorWeeklyDistances: [18, 20, 22, 24],
+    });
+    await page.goto(`/plans/${plan.id}`);
+    await page.getByRole("button", { name: "More actions" }).click();
+    await page.getByRole("button", { name: "Prior weeks" }).click();
+    await expect(dialog(page).getByRole("heading", { name: "Prior weeks" })).toBeVisible();
+    await expect(dialog(page)).toHaveScreenshot("prior-weeks.png", { maxDiffPixelRatio: 0.01 });
   });
 
   test("sign in", async ({ page }) => {
