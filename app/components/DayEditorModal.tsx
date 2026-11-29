@@ -1,9 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { DISTANCE_UNIT, formatLongDate } from "@/lib/format";
 import { limits } from "@/lib/limits";
 import type { Activity, ActivityStatus, RunType } from "@/lib/types";
+import Button from "./Button";
+import Dialog from "./Dialog";
 
 type DraftActivity = {
   id: string;
@@ -84,6 +86,7 @@ export default function DayEditorModal({
   onClose: () => void;
 }) {
   const [drafts, setDrafts] = useState<DraftActivity[]>(activities.map(toDraft));
+  const idPrefix = useId();
 
   function updateDraft(id: string, patch: Partial<DraftActivity>) {
     setDrafts((prev) => prev.map((d) => (d.id === id ? { ...d, ...patch } : d)));
@@ -101,131 +104,122 @@ export default function DayEditorModal({
   }
 
   return (
-    <div
-      className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4"
-      onClick={onClose}
-    >
-      <div
-        className="bg-white rounded-lg shadow-xl p-4 md:p-6 w-full max-w-md max-h-full overflow-y-auto"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <h2 className="text-base font-semibold mb-4">{formatLongDate(date)}</h2>
-
-        <div className="flex flex-col gap-3">
-          {drafts.length === 0 && (
-            <p className="text-sm text-zinc-400 italic">No activities</p>
-          )}
-          {drafts.map((draft) => (
-            <div
-              key={draft.id}
-              className="flex flex-col gap-2 border border-zinc-200 rounded p-3"
-            >
-              <div className="flex gap-2 items-center">
-                <select
-                  value={draft.type === "gym" ? "gym" : draft.runType}
-                  onChange={(e) => {
-                    const val = e.target.value;
-                    const isDefault = Object.values(DEFAULT_NAMES).includes(draft.name);
-                    if (val === "gym") {
-                      updateDraft(draft.id, { type: "gym", ...(isDefault && { name: DEFAULT_NAMES.gym }) });
-                    } else {
-                      const runType = val as RunType;
-                      updateDraft(draft.id, { type: "run", runType, ...(isDefault && { name: DEFAULT_NAMES[runType] }) });
-                    }
-                  }}
-                  className="text-sm border border-zinc-300 rounded px-1 py-0.5"
-                >
-                  <option value="easy">Easy run</option>
-                  <option value="workout">Workout</option>
-                  <option value="long">Long run</option>
-                  <option value="race">Race</option>
-                  <option value="gym">Gym</option>
-                </select>
-                <input
-                  value={draft.name}
-                  maxLength={limits.maxNameLength}
-                  onChange={(e) => updateDraft(draft.id, { name: e.target.value })}
-                  placeholder="Name"
-                  className="flex-1 min-w-0 text-sm border border-zinc-300 rounded px-2 py-0.5"
-                />
-                <button
-                  onClick={() => removeDraft(draft.id)}
-                  aria-label="Remove activity"
-                  title="Remove activity"
-                  className="shrink-0 w-8 h-8 -mr-1 flex items-center justify-center rounded text-zinc-400 hover:text-red-600 hover:bg-zinc-100 text-sm"
-                >
-                  ✕
-                </button>
-              </div>
-
-              {draft.type !== "gym" && (
-                <div className="flex gap-3 items-center text-sm">
-                  <label className="text-zinc-500 w-24">Distance ({DISTANCE_UNIT})</label>
-                  <input
-                    type="number"
-                    min={0}
-                    max={limits.maxActivityDistanceKm}
-                    step={0.1}
-                    value={draft.distance}
-                    onChange={(e) => updateDraft(draft.id, { distance: e.target.value })}
-                    className="w-20 border border-zinc-300 rounded px-2 py-0.5 text-sm"
-                  />
-                </div>
-              )}
-
-              {draft.type !== "gym" && (
-                <div className="flex gap-3 items-center text-sm">
-                  <label className="text-zinc-500 w-24">Intense ({DISTANCE_UNIT})</label>
-                  <input
-                    type="number"
-                    min={0}
-                    step={0.1}
-                    value={draft.intenseDistance}
-                    onChange={(e) =>
-                      updateDraft(draft.id, { intenseDistance: e.target.value })
-                    }
-                    className="w-20 border border-zinc-300 rounded px-2 py-0.5 text-sm"
-                  />
-                </div>
-              )}
-
-              {draftProblem(draft) && (
-                <p className="text-xs text-red-600">{draftProblem(draft)}</p>
-              )}
-            </div>
-          ))}
-        </div>
-
-        <button
-          onClick={() => setDrafts((prev) => [...prev, newDraft()])}
-          disabled={atDayLimit}
-          title={atDayLimit ? `Up to ${limits.maxActivitiesPerDay} activities per day` : undefined}
-          className="mt-3 text-sm text-blue-600 hover:text-blue-800 disabled:text-zinc-400 disabled:cursor-not-allowed"
-        >
-          + Add activity
-        </button>
-        {atDayLimit && (
-          <span className="ml-2 text-xs text-zinc-500">
-            Up to {limits.maxActivitiesPerDay} activities per day
-          </span>
+    <Dialog title={formatLongDate(date)} onClose={onClose}>
+      <div className="flex flex-col gap-3">
+        {drafts.length === 0 && (
+          <p className="text-sm text-zinc-400 italic">No activities</p>
         )}
+        {drafts.map((draft) => (
+          <div
+            key={draft.id}
+            className="flex flex-col gap-2 border border-zinc-200 rounded p-3"
+          >
+            <div className="flex gap-2 items-center">
+              <select
+                aria-label="Type"
+                value={draft.type === "gym" ? "gym" : draft.runType}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  const isDefault = Object.values(DEFAULT_NAMES).includes(draft.name);
+                  if (val === "gym") {
+                    updateDraft(draft.id, { type: "gym", ...(isDefault && { name: DEFAULT_NAMES.gym }) });
+                  } else {
+                    const runType = val as RunType;
+                    updateDraft(draft.id, { type: "run", runType, ...(isDefault && { name: DEFAULT_NAMES[runType] }) });
+                  }
+                }}
+                className="text-sm border border-zinc-300 rounded px-1 py-0.5"
+              >
+                <option value="easy">Easy run</option>
+                <option value="workout">Workout</option>
+                <option value="long">Long run</option>
+                <option value="race">Race</option>
+                <option value="gym">Gym</option>
+              </select>
+              <input
+                value={draft.name}
+                maxLength={limits.maxNameLength}
+                onChange={(e) => updateDraft(draft.id, { name: e.target.value })}
+                placeholder="Name"
+                aria-label="Name"
+                className="flex-1 min-w-0 text-sm border border-zinc-300 rounded px-2 py-0.5"
+              />
+              <button
+                onClick={() => removeDraft(draft.id)}
+                aria-label="Remove activity"
+                title="Remove activity"
+                className="shrink-0 w-8 h-8 -mr-1 flex items-center justify-center rounded text-zinc-400 hover:text-red-600 hover:bg-zinc-100 text-sm"
+              >
+                ✕
+              </button>
+            </div>
 
-        <div className="flex justify-end gap-2 mt-6">
-          <button
-            onClick={onClose}
-            className="px-4 py-1.5 text-sm text-zinc-600 hover:text-zinc-900"
-          >
-            Cancel
-          </button>
-          <button
-            onClick={handleSave}
-            disabled={hasProblems}
-            className="px-4 py-1.5 text-sm bg-blue-600 text-white rounded hover:bg-blue-700 disabled:opacity-40 disabled:cursor-not-allowed"
-          >
-            Save
-          </button>
-        </div>
+            {draft.type !== "gym" && (
+              <div className="flex gap-3 items-center text-sm">
+                <label htmlFor={`${idPrefix}-${draft.id}-distance`} className="text-zinc-500 w-24">
+                  Distance ({DISTANCE_UNIT})
+                </label>
+                <input
+                  id={`${idPrefix}-${draft.id}-distance`}
+                  type="number"
+                  min={0}
+                  max={limits.maxActivityDistanceKm}
+                  step={0.1}
+                  value={draft.distance}
+                  onChange={(e) => updateDraft(draft.id, { distance: e.target.value })}
+                  className="w-20 border border-zinc-300 rounded px-2 py-0.5 text-sm"
+                />
+              </div>
+            )}
+
+            {draft.type !== "gym" && (
+              <div className="flex gap-3 items-center text-sm">
+                <label htmlFor={`${idPrefix}-${draft.id}-intense`} className="text-zinc-500 w-24">
+                  Intense ({DISTANCE_UNIT})
+                </label>
+                <input
+                  id={`${idPrefix}-${draft.id}-intense`}
+                  type="number"
+                  min={0}
+                  step={0.1}
+                  value={draft.intenseDistance}
+                  onChange={(e) =>
+                    updateDraft(draft.id, { intenseDistance: e.target.value })
+                  }
+                  className="w-20 border border-zinc-300 rounded px-2 py-0.5 text-sm"
+                />
+              </div>
+            )}
+
+            {draftProblem(draft) && (
+              <p className="text-xs text-red-600">{draftProblem(draft)}</p>
+            )}
+          </div>
+        ))}
       </div>
-    </div>
+
+      <button
+        onClick={() => setDrafts((prev) => [...prev, newDraft()])}
+        disabled={atDayLimit}
+        title={atDayLimit ? `Up to ${limits.maxActivitiesPerDay} activities per day` : undefined}
+        className="mt-3 text-sm text-blue-600 hover:text-blue-800 disabled:text-zinc-400 disabled:cursor-not-allowed"
+      >
+        + Add activity
+      </button>
+      {atDayLimit && (
+        <span className="ml-2 text-xs text-zinc-500">
+          Up to {limits.maxActivitiesPerDay} activities per day
+        </span>
+      )}
+
+      <div className="flex justify-end gap-2 mt-6">
+        <Button variant="quiet" onClick={onClose}>
+          Cancel
+        </Button>
+        <Button variant="primary" onClick={handleSave} disabled={hasProblems}>
+          Save
+        </Button>
+      </div>
+    </Dialog>
   );
 }
