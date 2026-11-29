@@ -4,6 +4,8 @@ on:
   pull_request:
   push:
     branches: [main]
+  # Lets "Update screenshots" re-run checks after it commits (pushes made with GITHUB_TOKEN don't trigger workflows)
+  workflow_dispatch:
 
 jobs:
   check:

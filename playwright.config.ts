@@ -10,6 +10,8 @@ export default defineConfig({
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? [["github"], ["html", { open: "never" }]] : [["list"]],
   globalSetup: "./e2e/support/global-setup.ts",
+  // Screenshot tests (e2e/screenshots.e2e.ts) allow a little anti-aliasing noise
+  expect: { toHaveScreenshot: { maxDiffPixelRatio: 0.002 } },
   use: {
     baseURL: e2e.baseURL,
     trace: "retain-on-failure",

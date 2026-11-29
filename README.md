@@ -31,6 +31,15 @@ This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-
 
 CI runs the same tests in an `e2e` job with a Postgres service and uploads the Playwright report when they fail.
 
+### Screenshot tests
+
+`e2e/screenshots.e2e.ts` compares a few key screens (home, the plan page on desktop and phone, the dialogs, sign-in) against baseline images in `e2e/screenshots.e2e.ts-snapshots/`. Fonts render differently on macOS, so the baselines are Linux renders: these tests only run in CI and are skipped locally.
+
+When CI fails on a screenshot, open the Playwright report artifact to see the expected, actual and diff images.
+
+- **Unintended change:** fix the code.
+- **Intended change:** add the `update-screenshots` label to the PR, or run **Update screenshots** from the Actions tab on your branch. It regenerates the changed baselines on Linux, commits them to the branch, re-runs CI and removes the label. Review the updated images in the PR diff.
+
 ## Deployment
 
 Hosted on Vercel with Neon Postgres (Sydney, `syd1`). `vercel.json` runs `pnpm db:migrate && pnpm build`, so each deploy migrates its own database first: production for `main`, and a Neon branch per preview deploy.
