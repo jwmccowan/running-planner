@@ -1,4 +1,4 @@
-import { dialog, expect, run, savePlanAndWait, test, type TestUser } from "./support/fixtures";
+import { accountMenuButton, dialog, expect, run, savePlanAndWait, test, type TestUser } from "./support/fixtures";
 import type { Page } from "@playwright/test";
 
 test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
@@ -23,6 +23,7 @@ test("pages fit the screen with no sideways scrolling", async ({ page, signIn, s
 
   await page.goto("/");
   await expectNoSidewaysScroll(page);
+  await accountMenuButton(page).click();
   await expect(page.getByRole("button", { name: "Sign out" })).toBeInViewport();
 
   await page.goto(`/plans/${plan.id}`);

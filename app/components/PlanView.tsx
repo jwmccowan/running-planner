@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState, useActionState, startTransition, useTransition } from "react";
-import Link from "next/link";
 import type { Activity, ActivityStatus, Plan } from "@/lib/types";
 import {
   addBlock,
@@ -19,6 +18,8 @@ import {
 import type { PlanSettingsFields } from "@/lib/plan-settings";
 import { computeWeekSummaries, groupActivitiesByWeek } from "@/lib/calculations";
 import { WEEKDAYS } from "@/lib/dates";
+import { formatPlanRange } from "@/lib/format";
+import { planEndDate } from "@/lib/plan-settings";
 import { useUndoHistory } from "@/lib/use-undo-history";
 import { deletePlanAction, savePlanAction } from "@/app/actions";
 import WeekRow from "./WeekRow";
@@ -28,10 +29,11 @@ import PriorWeeksModal from "./PriorWeeksModal";
 import PlanSettingsModal from "./PlanSettingsModal";
 import { AddBlockGap, BlockBar, BLOCK_MIME } from "./BlockBar";
 import type { WeekActions } from "./week-actions";
+import SiteHeader from "./SiteHeader";
 
 type SaveState = { version: number; conflict: boolean; failed: boolean };
 
-export default function PlanView({ plan }: { plan: Plan }) {
+export default function PlanView({ plan, email }: { plan: Plan; email: string }) {
   const {
     value: edits,
     set: setEdits,
@@ -83,6 +85,12 @@ export default function PlanView({ plan }: { plan: Plan }) {
     window.addEventListener("beforeunload", warnBeforeLeaving);
     return () => window.removeEventListener("beforeunload", warnBeforeLeaving);
   }, [hasUnsavedEdits]);
+
+  function confirmLeave(e: React.MouseEvent) {
+    if (hasUnsavedEdits && !window.confirm("You have unsaved changes. Leave without saving?")) {
+      e.preventDefault();
+    }
+  }
 
   const summaries = computeWeekSummaries(activities, startDate, weekCount, priorWeeklyDistances);
   const byWeek = groupActivitiesByWeek(activities);
@@ -167,221 +175,215 @@ export default function PlanView({ plan }: { plan: Plan }) {
 
 
   return (
-    <div className="p-4 md:p-6">
-      <div className="flex items-center justify-between text-sm text-zinc-500">
-        <Link
-          href="/"
-          onClick={(e) => {
-            if (hasUnsavedEdits && !window.confirm("You have unsaved changes. Leave without saving?")) {
-              e.preventDefault();
-            }
-          }}
-          className="hover:text-zinc-800"
-        >
-          ← All plans
-        </Link>
-        {/* New tab, so unsaved edits on this page aren't lost */}
-        <Link href="/help" target="_blank" rel="noopener" className="hover:text-zinc-800">
-          How it works
-        </Link>
-      </div>
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 mb-4 mt-1">
-        <h1 className="text-xl font-bold w-full md:w-auto">{name}</h1>
-        <div className="flex items-center gap-1">
+    <>
+      <div className="md:sticky top-0 z-30 bg-white">
+        <SiteHeader email={email} onLeave={confirmLeave} />
+        <div data-plan-header className="flex flex-wrap items-end gap-x-4 gap-y-3 px-4 md:px-6 pt-4 pb-3 border-b border-zinc-200">
+          <div className="w-full md:w-auto">
+            <h1 className="text-2xl font-bold tracking-tight">{name}</h1>
+            <p className="text-sm text-zinc-500">
+              {formatPlanRange(startDate, planEndDate(startDate, weekCount))} · {weekCount}{" "}
+              {weekCount === 1 ? "week" : "weeks"}
+            </p>
+          </div>
+          <div className="flex items-center gap-1 md:ml-auto">
+            <button
+              onClick={undo}
+              disabled={!canUndo}
+              title="Undo (Cmd+Z)"
+              className="px-2 py-1 text-sm rounded border border-zinc-300 hover:bg-zinc-100 disabled:opacity-30 disabled:cursor-not-allowed"
+            >
+              Undo
+            </button>
+            <button
+              onClick={redo}
+              disabled={!canRedo}
+              title="Redo (Cmd+Shift+Z)"
+              className="px-2 py-1 text-sm rounded border border-zinc-300 hover:bg-zinc-100 disabled:opacity-30 disabled:cursor-not-allowed"
+            >
+              Redo
+            </button>
+          </div>
           <button
-            onClick={undo}
-            disabled={!canUndo}
-            title="Undo (Cmd+Z)"
-            className="px-2 py-1 text-sm rounded border border-zinc-300 hover:bg-zinc-100 disabled:opacity-30 disabled:cursor-not-allowed"
+            onClick={() => setEditingSettings(true)}
+            className="hidden md:block px-2 py-1 text-sm rounded border border-zinc-300 hover:bg-zinc-100"
           >
-            Undo
+            Plan settings
           </button>
           <button
-            onClick={redo}
-            disabled={!canRedo}
-            title="Redo (Cmd+Shift+Z)"
-            className="px-2 py-1 text-sm rounded border border-zinc-300 hover:bg-zinc-100 disabled:opacity-30 disabled:cursor-not-allowed"
+            onClick={() => setEditingPriorWeeks(true)}
+            className="hidden md:block px-2 py-1 text-sm rounded border border-zinc-300 hover:bg-zinc-100"
           >
-            Redo
+            Prior weeks
           </button>
-        </div>
-        <button
-          onClick={() => setEditingSettings(true)}
-          className="hidden md:block px-2 py-1 text-sm rounded border border-zinc-300 hover:bg-zinc-100"
-        >
-          Plan settings
-        </button>
-        <button
-          onClick={() => setEditingPriorWeeks(true)}
-          className="hidden md:block px-2 py-1 text-sm rounded border border-zinc-300 hover:bg-zinc-100"
-        >
-          Prior weeks
-        </button>
-        <button
-          onClick={() => setEditingBlocks((prev) => !prev)}
-          aria-pressed={editingBlocks}
-          className={`hidden md:block px-2 py-1 text-sm rounded border border-zinc-300 hover:bg-zinc-100 ${editingBlocks ? "bg-zinc-200" : ""}`}
-        >
-          {editingBlocks ? "Edit blocks ✓" : "Edit blocks"}
-        </button>
-        <div className="relative md:hidden">
           <button
-            onClick={() => setMenuOpen((prev) => !prev)}
-            aria-label="More actions"
-            aria-expanded={menuOpen}
-            className="px-3 py-1 text-sm rounded border border-zinc-300 active:bg-zinc-100"
+            onClick={() => setEditingBlocks((prev) => !prev)}
+            aria-pressed={editingBlocks}
+            className={`hidden md:block px-2 py-1 text-sm rounded border border-zinc-300 hover:bg-zinc-100 ${editingBlocks ? "bg-zinc-200" : ""}`}
           >
-            ⋯
+            {editingBlocks ? "Edit blocks ✓" : "Edit blocks"}
           </button>
-          {menuOpen && (
-            <div className="absolute left-0 top-full mt-1 z-40 w-44 rounded border border-zinc-200 bg-white shadow-lg py-1">
-              {[
-                { label: "Plan settings", action: () => setEditingSettings(true) },
-                { label: "Prior weeks", action: () => setEditingPriorWeeks(true) },
-                {
-                  label: editingBlocks ? "Edit blocks ✓" : "Edit blocks",
-                  action: () => setEditingBlocks((prev) => !prev),
-                },
-              ].map(({ label, action }) => (
-                <button
-                  key={label}
-                  onClick={() => {
-                    setMenuOpen(false);
-                    action();
-                  }}
-                  className="block w-full text-left px-3 py-2 text-sm active:bg-zinc-100"
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-        <button
-          onClick={save}
-          disabled={saved || saving || saveState.conflict}
-          className="ml-auto md:ml-0 px-3 py-1 text-sm rounded bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-40 disabled:cursor-not-allowed"
-        >
-          {saving ? "Saving…" : saved ? "Saved" : "Save"}
-        </button>
-      </div>
-      {saveState.failed && !saving && (
-        <div className="mb-4 text-sm border border-red-200 bg-red-50 rounded p-3 flex items-center gap-3">
-          <p className="text-red-700">
-            Your changes couldn&apos;t be saved. They&apos;re still here, so check your connection and
-            try again.
-          </p>
+          <div className="relative md:hidden">
+            <button
+              onClick={() => setMenuOpen((prev) => !prev)}
+              aria-label="More actions"
+              aria-expanded={menuOpen}
+              className="px-3 py-1 text-sm rounded border border-zinc-300 active:bg-zinc-100"
+            >
+              ⋯
+            </button>
+            {menuOpen && (
+              <div className="absolute left-0 top-full mt-1 z-40 w-44 rounded border border-zinc-200 bg-white shadow-lg py-1">
+                {[
+                  { label: "Plan settings", action: () => setEditingSettings(true) },
+                  { label: "Prior weeks", action: () => setEditingPriorWeeks(true) },
+                  {
+                    label: editingBlocks ? "Edit blocks ✓" : "Edit blocks",
+                    action: () => setEditingBlocks((prev) => !prev),
+                  },
+                ].map(({ label, action }) => (
+                  <button
+                    key={label}
+                    onClick={() => {
+                      setMenuOpen(false);
+                      action();
+                    }}
+                    className="block w-full text-left px-3 py-2 text-sm active:bg-zinc-100"
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
           <button
             onClick={save}
-            className="ml-auto px-3 py-1 rounded bg-red-600 text-white hover:bg-red-700 whitespace-nowrap"
+            disabled={saved || saving || saveState.conflict}
+            className="ml-auto md:ml-0 px-3 py-1 text-sm rounded bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-40 disabled:cursor-not-allowed"
           >
-            Retry
+            {saving ? "Saving…" : saved ? "Saved" : "Save"}
           </button>
         </div>
-      )}
-      {saveState.conflict && (
-        <div className="mb-4 text-sm border border-red-200 bg-red-50 rounded p-3 flex items-center gap-3">
-          <p className="text-red-700">
-            This plan was changed somewhere else since you opened it, so your changes weren&apos;t
-            saved. Reload to get the latest version. Unsaved changes here will be lost.
-          </p>
-          <button
-            onClick={() => window.location.reload()}
-            className="ml-auto px-3 py-1 rounded bg-red-600 text-white hover:bg-red-700 whitespace-nowrap"
-          >
-            Reload
-          </button>
-        </div>
-      )}
-      <div className="hidden md:grid gap-px mb-1" style={{ gridTemplateColumns: 'minmax(0, 1.5fr) repeat(7, minmax(0, 1fr))' }}>
-        <div />
-        {WEEKDAYS.map((day) => (
-          <div
-            key={day}
-            className="text-xs font-semibold text-zinc-500 px-1 pb-1"
-          >
-            {day}
-          </div>
-        ))}
       </div>
-      {summaries.map((summary, i) => {
-        const weekActivities = byWeek.get(summary.startDate) ?? [];
-        const weekActions: WeekActions = {
-          onToggle: () => toggleWeek(summary.startDate),
-          onAddPriorWeeks:
-            i === 0 && priorWeeklyDistances.length === 0 ? () => setEditingPriorWeeks(true) : undefined,
-          onDayEdit: setEditingDate,
-          onStatusChange: handleStatusChange,
-          onActivityMove: handleActivityMove,
-        };
-        return (
-          <div
-            key={summary.startDate}
-            className="relative"
-            onDragOver={(e) => handleBlockDragOver(e, summary.startDate)}
-            onDragLeave={handleBlockDragLeave}
-            onDrop={(e) => handleBlockDrop(e, summary.startDate)}
-          >
-            {blockDropTarget === summary.startDate && (
-              <div className="pointer-events-none absolute top-0 inset-x-0 h-6 z-20 border-2 border-dashed border-blue-400" />
-            )}
-            {blockStarts.includes(summary.startDate) ? (
-              <BlockBar
-                weekStart={summary.startDate}
-                editable={editingBlocks}
-                onDragStart={() => setDraggingBlock(summary.startDate)}
-                onDragEnd={handleBlockDragEnd}
-                onRemove={() => handleBlockRemove(summary.startDate)}
-              />
-            ) : (
-              i > 0 && editingBlocks && (
-                <AddBlockGap onAdd={() => handleBlockAdd(summary.startDate)} />
-              )
-            )}
-            <WeekRow
-              summary={summary}
-              activities={weekActivities}
-              dayOffset={i * 7}
-              expanded={expandedWeeks.has(summary.startDate)}
-              actions={weekActions}
-            />
-            <MobileWeekCard
-              summary={summary}
-              activities={weekActivities}
-              expanded={expandedWeeks.has(summary.startDate)}
-              actions={weekActions}
-            />
+      <div className="p-4 md:p-6">
+        {saveState.failed && !saving && (
+          <div className="mb-4 text-sm border border-red-200 bg-red-50 rounded p-3 flex items-center gap-3">
+            <p className="text-red-700">
+              Your changes couldn&apos;t be saved. They&apos;re still here, so check your connection and
+              try again.
+            </p>
+            <button
+              onClick={save}
+              className="ml-auto px-3 py-1 rounded bg-red-600 text-white hover:bg-red-700 whitespace-nowrap"
+            >
+              Retry
+            </button>
           </div>
-        );
-      })}
+        )}
+        {saveState.conflict && (
+          <div className="mb-4 text-sm border border-red-200 bg-red-50 rounded p-3 flex items-center gap-3">
+            <p className="text-red-700">
+              This plan was changed somewhere else since you opened it, so your changes weren&apos;t
+              saved. Reload to get the latest version. Unsaved changes here will be lost.
+            </p>
+            <button
+              onClick={() => window.location.reload()}
+              className="ml-auto px-3 py-1 rounded bg-red-600 text-white hover:bg-red-700 whitespace-nowrap"
+            >
+              Reload
+            </button>
+          </div>
+        )}
+        <div className="hidden md:grid gap-px mb-1" style={{ gridTemplateColumns: 'minmax(0, 1.5fr) repeat(7, minmax(0, 1fr))' }}>
+          <div />
+          {WEEKDAYS.map((day) => (
+            <div
+              key={day}
+              className="text-xs font-semibold text-zinc-500 px-1 pb-1"
+            >
+              {day}
+            </div>
+          ))}
+        </div>
+        {summaries.map((summary, i) => {
+          const weekActivities = byWeek.get(summary.startDate) ?? [];
+          const weekActions: WeekActions = {
+            onToggle: () => toggleWeek(summary.startDate),
+            onAddPriorWeeks:
+              i === 0 && priorWeeklyDistances.length === 0 ? () => setEditingPriorWeeks(true) : undefined,
+            onDayEdit: setEditingDate,
+            onStatusChange: handleStatusChange,
+            onActivityMove: handleActivityMove,
+          };
+          return (
+            <div
+              key={summary.startDate}
+              className="relative"
+              onDragOver={(e) => handleBlockDragOver(e, summary.startDate)}
+              onDragLeave={handleBlockDragLeave}
+              onDrop={(e) => handleBlockDrop(e, summary.startDate)}
+            >
+              {blockDropTarget === summary.startDate && (
+                <div className="pointer-events-none absolute top-0 inset-x-0 h-6 z-20 border-2 border-dashed border-blue-400" />
+              )}
+              {blockStarts.includes(summary.startDate) ? (
+                <BlockBar
+                  weekStart={summary.startDate}
+                  editable={editingBlocks}
+                  onDragStart={() => setDraggingBlock(summary.startDate)}
+                  onDragEnd={handleBlockDragEnd}
+                  onRemove={() => handleBlockRemove(summary.startDate)}
+                />
+              ) : (
+                i > 0 && editingBlocks && (
+                  <AddBlockGap onAdd={() => handleBlockAdd(summary.startDate)} />
+                )
+              )}
+              <WeekRow
+                summary={summary}
+                activities={weekActivities}
+                dayOffset={i * 7}
+                expanded={expandedWeeks.has(summary.startDate)}
+                actions={weekActions}
+              />
+              <MobileWeekCard
+                summary={summary}
+                activities={weekActivities}
+                expanded={expandedWeeks.has(summary.startDate)}
+                actions={weekActions}
+              />
+            </div>
+          );
+        })}
 
-      {editingDate && (
-        <DayEditorModal
-          date={editingDate}
-          activities={activities.filter((a) => a.date === editingDate)}
-          onSave={(updated) => handleDayEdit(editingDate, updated)}
-          onClose={() => setEditingDate(null)}
-        />
-      )}
+        {editingDate && (
+          <DayEditorModal
+            date={editingDate}
+            activities={activities.filter((a) => a.date === editingDate)}
+            onSave={(updated) => handleDayEdit(editingDate, updated)}
+            onClose={() => setEditingDate(null)}
+          />
+        )}
 
-      {editingSettings && (
-        <PlanSettingsModal
-          current={{ name, startDate, weekCount, activities, blockStarts }}
-          onSave={handleSettingsEdit}
-          onClose={() => setEditingSettings(false)}
-          onDelete={() => startDeleting(() => deletePlanAction(plan.id))}
-          deleting={deleting}
-        />
-      )}
+        {editingSettings && (
+          <PlanSettingsModal
+            current={{ name, startDate, weekCount, activities, blockStarts }}
+            onSave={handleSettingsEdit}
+            onClose={() => setEditingSettings(false)}
+            onDelete={() => startDeleting(() => deletePlanAction(plan.id))}
+            deleting={deleting}
+          />
+        )}
 
-      {editingPriorWeeks && (
-        <PriorWeeksModal
-          planStartDate={startDate}
-          priorWeeklyDistances={priorWeeklyDistances}
-          onSave={handlePriorWeeksEdit}
-          onClose={() => setEditingPriorWeeks(false)}
-        />
-      )}
-    </div>
+        {editingPriorWeeks && (
+          <PriorWeeksModal
+            planStartDate={startDate}
+            priorWeeklyDistances={priorWeeklyDistances}
+            onSave={handlePriorWeeksEdit}
+            onClose={() => setEditingPriorWeeks(false)}
+          />
+        )}
+      </div>
+    </>
   );
 }

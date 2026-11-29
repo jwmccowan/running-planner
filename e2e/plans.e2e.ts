@@ -1,4 +1,4 @@
-import { dialog, expect, test } from "./support/fixtures";
+import { dialog, expect, siteHeader, test } from "./support/fixtures";
 
 function mondayOf(date: Date): string {
   const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
@@ -30,7 +30,7 @@ test("creating a plan opens it with empty weeks and lists it at home", async ({ 
   await expect(page.locator("[data-week-start]")).toHaveCount(8);
   await expect(page.locator("[draggable=true]")).toHaveCount(0);
 
-  await page.getByRole("link", { name: "← All plans" }).click();
+  await siteHeader(page).getByRole("link", { name: "Running Planner" }).click();
   await expect(page.getByRole("link", { name: /Spring build/ })).toContainText("Upcoming");
   await expect(page.getByRole("link", { name: /Spring build/ })).toContainText("8 weeks · 0 km");
 });

@@ -1,4 +1,4 @@
-import { dialog, expect, header, mainSaveButton, test } from "./support/fixtures";
+import { dialog, expect, header, mainSaveButton, siteHeader, test } from "./support/fixtures";
 
 test("undo, redo and the saved state", async ({ page, signIn, seedPlan, dbPlan }) => {
   const me = await signIn();
@@ -107,7 +107,7 @@ test("leaving with unsaved edits asks first", async ({ page, signIn, seedPlan })
   await dialog(page).locator("input:not([type])").fill("Renamed");
   await dialog(page).getByRole("button", { name: "Save" }).click();
 
-  const allPlans = page.getByRole("link", { name: "← All plans" });
+  const allPlans = siteHeader(page).getByRole("link", { name: "Running Planner" });
   await allPlans.click();
   await expect(page).toHaveURL(new RegExp(`/plans/${plan.id}$`));
   await expect(page.locator("h1")).toHaveText("Renamed");

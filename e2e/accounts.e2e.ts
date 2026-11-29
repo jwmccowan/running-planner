@@ -1,4 +1,4 @@
-import { expect, test } from "./support/fixtures";
+import { accountMenuButton, expect, test } from "./support/fixtures";
 
 test("logged-out visitors are sent to sign in", async ({ page }) => {
   await page.goto("/");
@@ -50,6 +50,7 @@ test("New plan is disabled at the plan limit", async ({ page, signIn, seedPlan }
 test("signing out ends the session", async ({ page, signIn }) => {
   await signIn();
   await page.goto("/");
+  await accountMenuButton(page).click();
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(page).toHaveURL(/\/sign-in$/);
   await page.goto("/");
