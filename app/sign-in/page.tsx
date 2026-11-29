@@ -18,7 +18,7 @@ export default async function SignInPage({
           Your account and plans have been deleted.
         </p>
       )}
-      <h1 className="text-xl font-bold mb-2 text-blue-700">Running Planner</h1>
+      <h1 className="text-xl font-bold mb-2">Running Planner</h1>
       <p className="text-sm text-zinc-500 mb-6">
         Plan your training and see how each change affects weekly load.
       </p>
