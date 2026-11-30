@@ -34,7 +34,7 @@ export const test = base.extend<Fixtures>({
   signIn: async ({ context }, provide, testInfo) => {
     await provide(async (email) => {
       const ctx = (await testAuth.$context).test;
-      const address = email ?? `user-${testInfo.testId}-${++emailCounter}@example.com`;
+      const address = email ?? `user-${testInfo.testId}-${testInfo.retry}-${++emailCounter}@example.com`;
       const created = await ctx.saveUser(ctx.createUser({ email: address, name: address.split("@")[0], emailVerified: true }));
       const cookies = await ctx.getCookies({ userId: created.id, domain: "localhost" });
       await context.clearCookies();
