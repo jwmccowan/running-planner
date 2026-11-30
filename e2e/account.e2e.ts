@@ -42,8 +42,7 @@ test("the privacy page is public and linked from sign-in, help and account", asy
   await page.getByRole("link", { name: "Privacy" }).click();
   await expect(page).toHaveURL(/\/privacy$/);
   await expect(page.getByRole("heading", { name: "Privacy" })).toBeVisible();
-  await expect(page.getByText("No analytics, ads or tracking.")).toBeVisible();
-  await expect(page.getByText("Neon Postgres in Sydney")).toBeVisible();
+  await expect(page.getByText("hosted using Neon and Vercel")).toBeVisible();
 
   await page.goto("/help");
   await expect(page.getByRole("link", { name: "Privacy" })).toHaveAttribute("href", "/privacy");
