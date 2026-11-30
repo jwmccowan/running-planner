@@ -178,7 +178,7 @@ export default function PlanView({ plan, email }: { plan: Plan; email: string })
     <>
       <div className="md:sticky top-0 z-30 bg-white">
         <SiteHeader email={email} onLeave={confirmLeave} />
-        <div data-plan-header className="flex flex-wrap items-end gap-x-4 gap-y-3 px-4 md:px-6 pt-4 pb-3 border-b border-zinc-200">
+        <div data-plan-header className="flex flex-wrap items-end gap-x-4 gap-y-3 px-4 md:px-6 pt-4 pb-3 border-b md:border-b-0 border-zinc-200">
           <div className="w-full md:w-auto">
             <h1 className="text-2xl font-bold tracking-tight">{name}</h1>
             <p className="text-sm text-zinc-500">
@@ -264,19 +264,19 @@ export default function PlanView({ plan, email }: { plan: Plan; email: string })
             {saving ? "Saving…" : saved ? "Saved" : "Save"}
           </button>
         </div>
-        <div className="hidden md:grid gap-px px-6 pt-3 pb-1" style={{ gridTemplateColumns: 'minmax(0, 1.5fr) repeat(7, minmax(0, 1fr))' }}>
+        <div className="hidden md:grid gap-px px-6 py-1.5 bg-zinc-50 border-y border-zinc-200" style={{ gridTemplateColumns: 'minmax(0, 1.5fr) repeat(7, minmax(0, 1fr))' }}>
           <div />
           {WEEKDAYS.map((day) => (
             <div
               key={day}
-              className="text-xs font-semibold text-zinc-500 px-1 pb-1"
+              className="text-xs font-semibold text-zinc-500 px-1"
             >
               {day}
             </div>
           ))}
         </div>
       </div>
-      <div className="p-4 md:p-6 md:pt-2">
+      <div className="p-4 md:p-6 md:pt-3">
         {saveState.failed && !saving && (
           <div className="mb-4 text-sm border border-red-200 bg-red-50 rounded p-3 flex items-center gap-3">
             <p className="text-red-700">
