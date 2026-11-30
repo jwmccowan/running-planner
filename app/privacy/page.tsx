@@ -23,7 +23,7 @@ export default async function PrivacyPage() {
       <div className="p-4 md:p-6 max-w-2xl mx-auto w-full">
         <h1 className="text-2xl font-bold tracking-tight mb-2">Privacy</h1>
         <p className="text-sm text-zinc-700 leading-relaxed mb-6">
-          Running Planner is a small personal project. Here&apos;s what it keeps about you, in plain language.
+          Running Planner is a small personal project. Here&apos;s what it keeps about you.
         </p>
 
         <div className="flex flex-col gap-6">
@@ -31,29 +31,26 @@ export default async function PrivacyPage() {
             <ul className="list-disc pl-5 flex flex-col gap-1">
               <li>From your Google account: your name, email address and profile picture link.</li>
               <li>The plans you create, with their activities.</li>
-              <li>
-                While you&apos;re signed in, a session that records your IP address and browser, used for
-                security and to limit abuse. It expires after 7 days and is deleted when you sign out.
-              </li>
+              <li>A sign-in session, for security. It ends when you sign out.</li>
             </ul>
           </Section>
 
           <Section title="Where">
-            <p>
-              The database is Neon Postgres in Sydney (on AWS). The app runs on Vercel, and you sign in
-              through Google.
-            </p>
+            <p>Running Planner is hosted using Neon and Vercel, and uses Google for sign-in.</p>
           </Section>
 
-          <Section title="What isn't done">
+          <Section title="Ads and sharing">
             <p>
-              No analytics, ads or tracking. The only cookie is the one that keeps you signed in. Your data
+              At the moment, Running Planner doesn&apos;t serve ads or use tracking cookies. Your data
               isn&apos;t sold or shared.
             </p>
           </Section>
 
           <Section title="Who can see your plans">
-            <p>Only you can see your plans in the app.</p>
+            <p>
+              Only you can see your plans in the app. Soon you&apos;ll be able to share a plan with your coach
+              or others.
+            </p>
           </Section>
 
           <Section title="Deleting your data">
