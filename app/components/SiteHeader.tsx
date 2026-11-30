@@ -18,7 +18,7 @@ export default function SiteHeader({
             <rect x="1.5" y="1.5" width="23" height="23" rx="6" strokeWidth="1.6" opacity=".5" />
             <polyline points="6,18 11,12 14.5,15 20,8" />
           </svg>
-          Running Planner
+          Buildweeks
         </Link>
         <nav className="ml-auto flex items-center gap-5 text-sm text-zinc-300">
           <Link

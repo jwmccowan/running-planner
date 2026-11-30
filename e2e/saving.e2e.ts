@@ -107,7 +107,7 @@ test("leaving with unsaved edits asks first", async ({ page, signIn, seedPlan })
   await dialog(page).locator("input:not([type])").fill("Renamed");
   await dialog(page).getByRole("button", { name: "Save" }).click();
 
-  const allPlans = siteHeader(page).getByRole("link", { name: "Running Planner" });
+  const allPlans = siteHeader(page).getByRole("link", { name: "Buildweeks" });
   await allPlans.click();
   await expect(page).toHaveURL(new RegExp(`/plans/${plan.id}$`));
   await expect(page.locator("h1")).toHaveText("Renamed");

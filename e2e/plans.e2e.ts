@@ -30,7 +30,7 @@ test("creating a plan opens it with empty weeks and lists it at home", async ({ 
   await expect(page.locator("[data-week-start]")).toHaveCount(8);
   await expect(page.locator("[draggable=true]")).toHaveCount(0);
 
-  await siteHeader(page).getByRole("link", { name: "Running Planner" }).click();
+  await siteHeader(page).getByRole("link", { name: "Buildweeks" }).click();
   await expect(page.getByRole("link", { name: /Spring build/ })).toContainText("Upcoming");
   await expect(page.getByRole("link", { name: /Spring build/ })).toContainText("8 weeks · 0 km");
 });

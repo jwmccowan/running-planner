@@ -1,4 +1,4 @@
-# Running Planner — Product Spec
+# Buildweeks — Product Spec
 
 ## Purpose
 

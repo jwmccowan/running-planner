@@ -8,7 +8,7 @@ import DeleteAccountForm from "@/app/components/DeleteAccountForm";
 import SignOutButton from "@/app/components/SignOutButton";
 import SiteHeader from "@/app/components/SiteHeader";
 
-export const metadata: Metadata = { title: "Account · Running Planner" };
+export const metadata: Metadata = { title: "Account · Buildweeks" };
 
 export default async function AccountPage() {
   await connection();

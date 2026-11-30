@@ -4,7 +4,7 @@ import SiteHeader from "@/app/components/SiteHeader";
 import { getCurrentUser } from "@/lib/session";
 import { config } from "@/lib/config";
 
-export const metadata: Metadata = { title: "How it works · Running Planner" };
+export const metadata: Metadata = { title: "How it works · Buildweeks" };
 
 const low = config.acuteRangeLow;
 const high = config.acuteRangeHigh;
@@ -26,7 +26,7 @@ export default async function HelpPage() {
       <div className="p-4 md:p-6 max-w-2xl mx-auto w-full">
         <h1 className="text-2xl font-bold tracking-tight mb-2">How it works</h1>
         <p className="text-sm text-zinc-700 leading-relaxed mb-4">
-          Running Planner lays out your training week by week and shows how each week&apos;s load compares
+          Buildweeks lays out your training week by week and shows how each week&apos;s load compares
           with your recent running, so you can build up gradually.
         </p>
 
