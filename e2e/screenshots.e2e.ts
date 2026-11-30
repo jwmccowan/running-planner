@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { day, dialog, expect, header, run, test, week, type TestUser } from "./support/fixtures";
+import { accountMenuButton, day, dialog, expect, header, run, test, week, type TestUser } from "./support/fixtures";
 
 // Baselines are Linux renders (fonts differ on macOS). CI compares them;
 // `pnpm screenshots:accept` copies CI's new images over them. See the README.
@@ -10,7 +10,8 @@ test.use({ timezoneId: "UTC", locale: "en-US" });
 // Wednesday of the plan's second week, so the home page shows it as current
 const FROZEN_NOW = new Date("2026-12-16T10:00:00Z");
 
-const email = (page: Page) => page.getByRole("link", { name: /@example\.com$/ });
+// Test users' emails are random, so the account menu button is masked
+const masked = (page: Page) => ({ mask: [accountMenuButton(page)] });
 
 async function seedTrainingPlan(seedPlan: (owner: TestUser, plan?: object) => Promise<{ id: string }>, me: TestUser) {
   return seedPlan(me, {
@@ -48,14 +49,14 @@ test("home", async ({ page, signIn, seedPlan }) => {
 
   await page.goto("/");
   await expect(page.getByRole("listitem").first()).toContainText("Now");
-  await expect(page).toHaveScreenshot("home.png", { mask: [email(page)] });
+  await expect(page).toHaveScreenshot("home.png", masked(page));
 });
 
 test("plan, desktop, with a week expanded", async ({ page, signIn, seedPlan }) => {
   const plan = await seedTrainingPlan(seedPlan, await signIn());
   await page.goto(`/plans/${plan.id}`);
   await week(page, "2026-12-14").locator("> div").first().click();
-  await expect(page).toHaveScreenshot("plan-desktop.png", { fullPage: true });
+  await expect(page).toHaveScreenshot("plan-desktop.png", { fullPage: true, ...masked(page) });
 });
 
 test("day editor", async ({ page, signIn, seedPlan }) => {
@@ -63,7 +64,7 @@ test("day editor", async ({ page, signIn, seedPlan }) => {
   await page.goto(`/plans/${plan.id}`);
   await day(page, "2026-12-10").click();
   await expect(dialog(page)).toBeVisible();
-  await expect(page).toHaveScreenshot("day-editor.png");
+  await expect(page).toHaveScreenshot("day-editor.png", masked(page));
 });
 
 test("plan settings, warning about deleted activities", async ({ page, signIn, seedPlan }) => {
@@ -72,7 +73,7 @@ test("plan settings, warning about deleted activities", async ({ page, signIn, s
   await header(page).getByRole("button", { name: "Plan settings" }).click();
   await dialog(page).getByLabel("Weeks").fill("2");
   await expect(dialog(page).getByRole("button", { name: /Save and delete/ })).toBeVisible();
-  await expect(page).toHaveScreenshot("plan-settings.png");
+  await expect(page).toHaveScreenshot("plan-settings.png", masked(page));
 });
 
 test("prior weeks", async ({ page, signIn, seedPlan }) => {
@@ -80,7 +81,7 @@ test("prior weeks", async ({ page, signIn, seedPlan }) => {
   await page.goto(`/plans/${plan.id}`);
   await header(page).getByRole("button", { name: "Prior weeks" }).click();
   await expect(dialog(page)).toBeVisible();
-  await expect(page).toHaveScreenshot("prior-weeks.png");
+  await expect(page).toHaveScreenshot("prior-weeks.png", masked(page));
 });
 
 test.describe("phone", () => {

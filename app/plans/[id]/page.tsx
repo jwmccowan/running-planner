@@ -13,5 +13,5 @@ export default async function PlanPage({
   const user = await requireUser();
   const plan = await loadPlan(getDb(), id, user.id);
   if (!plan) notFound();
-  return <PlanView plan={plan} />;
+  return <PlanView plan={plan} email={user.email} />;
 }

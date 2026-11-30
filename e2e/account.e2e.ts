@@ -1,15 +1,17 @@
-import { expect, run, test } from "./support/fixtures";
+import { accountMenuButton, expect, run, test } from "./support/fixtures";
 import { testDb } from "./support/db";
 import { user } from "../lib/db/schema";
 import { eq } from "drizzle-orm";
 
-test("the home page links to your account page", async ({ page, signIn }) => {
+test("the account menu shows your email and links to your account page", async ({ page, signIn }) => {
   const me = await signIn();
   await page.goto("/");
-  await page.getByRole("link", { name: me.email }).click();
+  await expect(accountMenuButton(page)).toHaveAccessibleName(me.email);
+  await accountMenuButton(page).click();
+  await page.getByRole("link", { name: "Account", exact: true }).click();
   await expect(page).toHaveURL(/\/account$/);
   await expect(page.getByRole("heading", { name: "Account", exact: true })).toBeVisible();
-  await expect(page.getByText(me.email)).toBeVisible();
+  await expect(page.locator("dd", { hasText: me.email })).toBeVisible();
 });
 
 test("deleting your account needs typed confirmation, then removes everything and signs you out", async ({ page, signIn, seedPlan }) => {
