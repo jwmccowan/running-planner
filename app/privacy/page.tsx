@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import SiteHeader from "@/app/components/SiteHeader";
 import { getCurrentUser } from "@/lib/session";
 
-export const metadata: Metadata = { title: "Privacy · Running Planner" };
+export const metadata: Metadata = { title: "Privacy · Buildweeks" };
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -23,7 +23,7 @@ export default async function PrivacyPage() {
       <div className="p-4 md:p-6 max-w-2xl mx-auto w-full">
         <h1 className="text-2xl font-bold tracking-tight mb-2">Privacy</h1>
         <p className="text-sm text-zinc-700 leading-relaxed mb-6">
-          Running Planner is a small personal project. Here&apos;s what it keeps about you.
+          Buildweeks is a small personal project. Here&apos;s what it keeps about you.
         </p>
 
         <div className="flex flex-col gap-6">
@@ -36,12 +36,12 @@ export default async function PrivacyPage() {
           </Section>
 
           <Section title="Where">
-            <p>Running Planner is hosted using Neon and Vercel, and uses Google for sign-in.</p>
+            <p>Buildweeks is hosted using Neon and Vercel, and uses Google for sign-in.</p>
           </Section>
 
           <Section title="Ads and sharing">
             <p>
-              At the moment, Running Planner doesn&apos;t serve ads or use tracking cookies. Your data
+              At the moment, Buildweeks doesn&apos;t serve ads or use tracking cookies. Your data
               isn&apos;t sold or shared.
             </p>
           </Section>

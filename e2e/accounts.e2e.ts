@@ -62,7 +62,7 @@ test("signed out, going home goes straight to sign-in without showing a blank ho
   const visited: string[] = [];
   page.on("framenavigated", (frame) => visited.push(new URL(frame.url()).pathname));
 
-  await page.getByRole("banner").getByRole("link", { name: "Running Planner" }).click();
+  await page.getByRole("banner").getByRole("link", { name: "Buildweeks" }).click();
   await expect(page).toHaveURL(/\/sign-in$/);
   expect(visited).toEqual(["/sign-in"]);
 });

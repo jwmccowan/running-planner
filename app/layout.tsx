@@ -13,7 +13,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Running Planner",
+  title: "Buildweeks",
   description: "Plan running training and track load progression",
 };
 
