@@ -264,8 +264,19 @@ export default function PlanView({ plan, email }: { plan: Plan; email: string })
             {saving ? "Saving…" : saved ? "Saved" : "Save"}
           </button>
         </div>
+        <div className="hidden md:grid gap-px px-6 pt-3 pb-1" style={{ gridTemplateColumns: 'minmax(0, 1.5fr) repeat(7, minmax(0, 1fr))' }}>
+          <div />
+          {WEEKDAYS.map((day) => (
+            <div
+              key={day}
+              className="text-xs font-semibold text-zinc-500 px-1 pb-1"
+            >
+              {day}
+            </div>
+          ))}
+        </div>
       </div>
-      <div className="p-4 md:p-6">
+      <div className="p-4 md:p-6 md:pt-2">
         {saveState.failed && !saving && (
           <div className="mb-4 text-sm border border-red-200 bg-red-50 rounded p-3 flex items-center gap-3">
             <p className="text-red-700">
@@ -294,17 +305,6 @@ export default function PlanView({ plan, email }: { plan: Plan; email: string })
             </button>
           </div>
         )}
-        <div className="hidden md:grid gap-px mb-1" style={{ gridTemplateColumns: 'minmax(0, 1.5fr) repeat(7, minmax(0, 1fr))' }}>
-          <div />
-          {WEEKDAYS.map((day) => (
-            <div
-              key={day}
-              className="text-xs font-semibold text-zinc-500 px-1 pb-1"
-            >
-              {day}
-            </div>
-          ))}
-        </div>
         {summaries.map((summary, i) => {
           const weekActivities = byWeek.get(summary.startDate) ?? [];
           const weekActions: WeekActions = {
