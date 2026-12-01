@@ -21,7 +21,7 @@
 | 6c+ | Plan size limits, CI build + migration drift checks | done | PR #19, #20 |
 | 6d | Deploy (Vercel + Neon)    | done | PR #21 |
 | 6e | Browser tests (Playwright in CI) | done | PR #23 |
-| 5g | Longest run check (+ prior longest run) | in progress |  |
+| 5g | Longest run check (+ prior longest run) | done | PR #57 |
 | 7  | Polish (color, layout)    | todo   |             |
 
 ## Decisions
