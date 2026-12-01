@@ -17,6 +17,7 @@
     "screenshots:accept": "tsx scripts/screenshots.mts accept"
   },
   "dependencies": {
+    "@vercel/analytics": "2.0.1",
     "better-auth": "1.7.23",
     "drizzle-orm": "0.45.4",
     "next": "16.2.2",
