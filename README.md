@@ -35,15 +35,14 @@ CI runs the same tests in an `e2e` job with a Postgres service and uploads the P
 
 `e2e/screenshots.e2e.ts` compares a few key screens (home, the plan page on desktop and phone, the dialogs, sign-in) against baseline images in `e2e/screenshots.e2e.ts-snapshots/`. Fonts render differently on macOS, so the baselines are Linux renders: these tests only run in CI and are skipped locally.
 
-When CI fails on a screenshot (both commands need the GitHub CLI, signed in):
+On a PR, CI doesn't fail on screenshots that changed. It re-renders them, commits them to the PR's branch ("test: update screenshots (plan-desktop, plan-phone)") and lists them in the run's summary. It then starts CI on that commit, which compares strictly and has to pass before merging.
 
-1. **Review:** `pnpm screenshots:review` downloads the Playwright report from the latest failed run on your branch and opens it. Each failing screenshot shows the expected and actual images, a diff, and a slider to compare them.
-   It first lists which screenshots changed and which are new. A new screenshot (no baseline yet) still appears in the report as an "Image mismatch", but with the same image as both expected and actual, because Playwright saves the missing baseline from that run. Accept it as normal.
-2. **Accept the intended changes:** `pnpm screenshots:accept home plan-desktop` copies CI's images for just those screenshots over the baselines. With no names it accepts all of them. Names are the screenshot file names without `.png`, and the command lists them if you get one wrong.
-3. **Fix the unintended ones** in the code.
-4. **Commit and push.** CI runs again, and the PR's file view shows the new images (2-up, swipe or onion skin).
+- **Review:** check the images in the PR's **Files changed** tab (2-up, swipe or onion skin; a phone browser works too) before merging. Merging is the approval.
+- **Unintended change:** fix the code and push. CI renders the screenshots again and commits the corrected images.
+- **New screenshot tests:** push and CI commits the first baseline.
+- **Pull before pushing again** after CI has committed screenshots, since the branch has a commit you don't have.
 
-New screenshot tests work the same way: push, let CI fail on the missing baseline, then accept it.
+On `main`, and on PRs from forks, screenshots are compared strictly and a mismatch fails.
 
 ## Deployment
 

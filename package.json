@@ -12,9 +12,7 @@
     "db:migrate": "drizzle-kit migrate",
     "db:import": "tsx scripts/import-plans.mts",
     "db:claim": "tsx scripts/claim-plans.mts",
-    "test:e2e": "playwright test",
-    "screenshots:review": "tsx scripts/screenshots.mts review",
-    "screenshots:accept": "tsx scripts/screenshots.mts accept"
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@vercel/analytics": "2.0.1",
