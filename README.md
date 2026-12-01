@@ -31,18 +31,9 @@ This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-
 
 CI runs the same tests in an `e2e` job with a Postgres service and uploads the Playwright report when they fail.
 
-### Screenshot tests
+### Visual changes
 
-`e2e/screenshots.e2e.ts` compares a few key screens (home, the plan page on desktop and phone, the dialogs, sign-in) against baseline images in `e2e/screenshots.e2e.ts-snapshots/`. Fonts render differently on macOS, so the baselines are Linux renders: these tests only run in CI and are skipped locally.
-
-On a PR, CI doesn't fail on screenshots that changed. It re-renders them, commits them to the PR's branch ("test: update screenshots (plan-desktop, plan-phone)") and lists them in the run's summary. It then starts CI on that commit, which compares strictly and has to pass before merging.
-
-- **Review:** check the images in the PR's **Files changed** tab (2-up, swipe or onion skin; a phone browser works too) before merging. Merging is the approval.
-- **Unintended change:** fix the code and push. CI renders the screenshots again and commits the corrected images.
-- **New screenshot tests:** push and CI commits the first baseline.
-- **Pull before pushing again** after CI has committed screenshots, since the branch has a commit you don't have.
-
-On `main`, and on PRs from forks, screenshots are compared strictly and a mismatch fails.
+There are no screenshot tests: comparing images in CI cost more than it caught. The browser tests check behaviour and layout (colours via classes, markers, no sideways scroll on a phone). Visual changes are reviewed in the PR's Vercel preview, and PR descriptions say which screens changed.
 
 ## Deployment
 
