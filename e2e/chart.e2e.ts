@@ -1,0 +1,89 @@
+import type { Page } from "@playwright/test";
+import { day, dialog, expect, header, run, test, week } from "./support/fixtures";
+
+const chart = (page: Page) => page.locator("[data-load-chart]");
+const column = (page: Page, startDate: string) => page.locator(`[data-chart-week="${startDate}"]`);
+const details = (page: Page) => chart(page).locator("[data-chart-details]");
+
+// A row is clear of the sticky header once its top is below the weekday band
+async function expectClearOfHeader(page: Page, startDate: string) {
+  await expect(week(page, startDate)).toBeInViewport();
+  await expect
+    .poll(async () => {
+      const rowTop = (await week(page, startDate).boundingBox())?.y ?? -1;
+      const bandBottom = await page.locator("[data-weekdays]").evaluate((el) => el.getBoundingClientRect().bottom);
+      return rowTop >= bandBottom - 1;
+    })
+    .toBe(true);
+}
+
+test("the load chart shows each week's load and follows edits, undo and redo", async ({ page, signIn, seedPlan }) => {
+  const me = await signIn();
+  const plan = await seedPlan(me, {
+    weekCount: 8,
+    priorWeeklyDistances: [20, 20],
+    priorLongestRun: 10,
+    blockStarts: ["2026-12-28"],
+    activities: [
+      run("w1-tue", "2026-12-08", 6),
+      run("w1-sun", "2026-12-13", 10),
+      run("w2-tue", "2026-12-15", 6),
+      run("w2-sun", "2026-12-20", 12), // +20% on 10 km
+      run("w3-sun", "2026-12-27", 12),
+    ],
+  });
+  await page.goto(`/plans/${plan.id}`);
+
+  await expect(chart(page).locator("[data-chart-week]")).toHaveCount(8);
+  await expect(chart(page).locator("[data-chart-block]")).toHaveCount(1);
+  await expect(column(page, "2026-12-28").locator("[data-chart-block]")).toHaveCount(1);
+  await expect(chart(page).locator('[data-chart-long-run="alert"]')).toHaveCount(1);
+
+  await column(page, "2026-12-14").hover();
+  await expect(details(page)).toContainText("Week 2 · Dec 14 – Dec 20");
+  await expect(details(page)).toContainText("Acute 18 km (+13% on last week)");
+  await expect(details(page)).toContainText("Ideal 14.9–24.3 km");
+  await expect(details(page)).toContainText("Longest run 12 km (+20%)");
+
+  // the same numbers are in a table for screen readers
+  const table = page.getByRole("table", { name: "Weekly load" });
+  await expect(table.getByRole("row", { name: /Week 2/ })).toContainText("18 km");
+
+  await day(page, "2026-12-20").click();
+  await dialog(page).locator("input[type=number]").first().fill("11");
+  await dialog(page).getByRole("button", { name: "Save" }).click();
+  await column(page, "2026-12-14").hover();
+  await expect(details(page)).toContainText("Acute 17 km");
+  await expect(details(page)).toContainText("Longest run 11 km (+10%)");
+  await expect(chart(page).locator("[data-chart-long-run]")).toHaveCount(0);
+
+  await header(page).getByRole("button", { name: "Undo" }).click();
+  await expect(chart(page).locator('[data-chart-long-run="alert"]')).toHaveCount(1);
+  await expect(table.getByRole("row", { name: /Week 2/ })).toContainText("18 km");
+  await header(page).getByRole("button", { name: "Redo" }).click();
+  await expect(chart(page).locator("[data-chart-long-run]")).toHaveCount(0);
+  await expect(table.getByRole("row", { name: /Week 2/ })).toContainText("17 km");
+});
+
+test("clicking a chart week scrolls to it and expands it", async ({ page, signIn, seedPlan }) => {
+  const me = await signIn();
+  const plan = await seedPlan(me, { weekCount: 12, activities: [run("a", "2026-12-08", 10)] });
+  await page.setViewportSize({ width: 1280, height: 700 });
+  await page.goto(`/plans/${plan.id}`);
+
+  await column(page, "2027-02-15").click();
+  await expectClearOfHeader(page, "2027-02-15");
+  await expect(week(page, "2027-02-15")).toContainText("Chronic distance");
+
+  // from the keyboard: arrows move between weeks, Enter goes to one
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await column(page, "2026-12-07").focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(column(page, "2026-12-14")).toBeFocused();
+  await expect(details(page)).toContainText("Week 2 · Dec 14 – Dec 20");
+  await page.keyboard.press("End");
+  await expect(column(page, "2027-02-22")).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expectClearOfHeader(page, "2027-02-22");
+  await expect(week(page, "2027-02-22")).toContainText("Chronic distance");
+});

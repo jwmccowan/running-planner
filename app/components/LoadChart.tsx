@@ -1,0 +1,319 @@
+"use client";
+
+import { useRef, useState } from "react";
+import { config } from "@/lib/config";
+import { formatDistance, formatNumber, formatWeekRange } from "@/lib/format";
+import { heightPercent, weekLabelStep, type ChartWeek, type LoadChart as LoadChartData } from "@/lib/load-chart";
+import { formatIncrease, longRunColor } from "./LongRunMarker";
+import { acuteColor } from "./WeekSummary";
+
+// Narrowest a week's column gets before the chart scrolls sideways (inside itself, never the page)
+const MIN_COLUMN_PX = 14;
+const PLOT_HEIGHT = "h-28 md:h-36";
+
+function isFlagged(week: ChartWeek): boolean {
+  const level = week.summary.longestRunCheck?.level;
+  return level === "warning" || level === "alert";
+}
+
+function weekTitle(week: ChartWeek): string {
+  return `Week ${week.number} · ${formatWeekRange(week.summary.startDate, week.summary.endDate)}`;
+}
+
+function rangeText(range: [number, number] | null): string {
+  return range ? `${formatNumber(range[0])}–${formatNumber(range[1])} km` : "—";
+}
+
+function signedPercent(n: number): string {
+  return `${n >= 0 ? "+" : ""}${Math.round(n)}%`;
+}
+
+// SVG points for the longest run line, in week columns across and km down from the top.
+// Weeks without runs (often ones not planned yet) break the line rather than pulling it to 0.
+function longestRunLines(weeks: ChartWeek[], max: number): string[] {
+  const lines: string[][] = [[]];
+  weeks.forEach((w, i) => {
+    if (w.summary.longestRun > 0) lines[lines.length - 1].push(`${i + 0.5},${max - Math.min(w.summary.longestRun, max)}`);
+    else if (lines[lines.length - 1].length > 0) lines.push([]);
+  });
+  return lines.filter((l) => l.length > 1).map((l) => l.join(" "));
+}
+
+// The numbers for the week being hovered, tapped or focused
+function WeekDetails({ week, onShowWeek }: { week: ChartWeek; onShowWeek?: () => void }) {
+  const s = week.summary;
+  return (
+    <div data-chart-details className="flex flex-wrap items-baseline gap-x-4 gap-y-0.5">
+      <span className="font-semibold text-zinc-900">{weekTitle(week)}</span>
+      <span className={acuteColor(s)}>
+        Acute {formatDistance(s.acuteDistance)}
+        {s.weekOverWeekChange !== null && (
+          <span className="text-zinc-500"> ({signedPercent(s.weekOverWeekChange)} on last week)</span>
+        )}
+      </span>
+      <span className="text-zinc-700">Ideal {rangeText(s.idealAcuteRange)}</span>
+      <span className={longRunColor(s.longestRunCheck)}>
+        Longest run {formatDistance(s.longestRun)}
+        {s.longestRunCheck && ` (${formatIncrease(s.longestRunCheck)})`}
+      </span>
+      {onShowWeek && (
+        <button onClick={onShowWeek} className="text-blue-600 hover:text-blue-800">
+          Show week ›
+        </button>
+      )}
+    </div>
+  );
+}
+
+function Legend() {
+  return (
+    <ul className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-zinc-500" aria-hidden>
+      <li className="flex items-center gap-1.5">
+        <span className="inline-block w-2.5 h-3 bg-green-700 opacity-75" />
+        Acute distance
+      </li>
+      <li className="flex items-center gap-1.5">
+        <span className="inline-block w-3 h-3 bg-green-100" />
+        Ideal range
+      </li>
+      <li className="flex items-center gap-1.5">
+        <span className="inline-block w-3 h-0.5 bg-blue-600" />
+        Longest run
+      </li>
+      <li className="flex items-center gap-1.5">
+        <span className="text-amber-600 font-bold">▲</span>
+        <span className="text-red-600 font-bold -ml-1">▲</span>
+        {`Longest run over ${config.longRunWarningPercent}% / ${config.longRunAlertPercent}% up`}
+      </li>
+    </ul>
+  );
+}
+
+// The chart's text alternative: the same numbers as a table, for screen readers.
+// The wrapper hides it: a table grows to fit its contents, so sr-only on the table itself would widen the page.
+function ChartTable({ weeks }: { weeks: ChartWeek[] }) {
+  return (
+    <div className="sr-only">
+      <table>
+        <caption>Weekly load</caption>
+        <thead>
+          <tr>
+            <th scope="col">Week</th>
+            <th scope="col">Acute distance</th>
+            <th scope="col">Ideal range</th>
+            <th scope="col">Longest run</th>
+            <th scope="col">{`Longest run vs previous ${config.longRunLookbackWeeks} weeks`}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {weeks.map((w) => (
+            <tr key={w.summary.startDate}>
+              <th scope="row">{weekTitle(w)}</th>
+              <td>{formatDistance(w.summary.acuteDistance)}</td>
+              <td>{rangeText(w.summary.idealAcuteRange)}</td>
+              <td>{formatDistance(w.summary.longestRun)}</td>
+              <td>{w.summary.longestRunCheck ? formatIncrease(w.summary.longestRunCheck) : "—"}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+// One column per week: acute distance as a bar over the ideal range, the longest run as a line,
+// and block bars as separators. Hover (or tap on a phone) shows a week's numbers; clicking shows the week.
+export default function LoadChart({
+  chart,
+  onShowWeek,
+}: {
+  chart: LoadChartData;
+  onShowWeek: (startDate: string) => void;
+}) {
+  const { weeks, max, ticks } = chart;
+  const [hovered, setHovered] = useState<number | null>(null);
+  const [selected, setSelected] = useState<number | null>(null);
+  const columns = useRef<(HTMLButtonElement | null)[]>([]);
+  // How the current click started: a tap only selects a week, so its numbers can be read first
+  const pointerType = useRef("");
+
+  const active = hovered ?? selected;
+  const activeWeek = active !== null ? weeks[active] : undefined;
+  const labelStep = weekLabelStep(weeks.length);
+  const y = (km: number) => heightPercent(km, max);
+  const lines = longestRunLines(weeks, max);
+
+  function handleClick(i: number) {
+    const tapped = pointerType.current === "touch";
+    pointerType.current = "";
+    if (tapped && selected !== i) {
+      setSelected(i);
+      return;
+    }
+    onShowWeek(weeks[i].summary.startDate);
+  }
+
+  // The keyboard takes over from wherever the mouse was resting
+  function handleKeyboardFocus(i: number) {
+    setSelected(i);
+    setHovered(null);
+  }
+
+  // Arrow keys move between weeks, so the chart is one tab stop
+  function handleKeyDown(e: React.KeyboardEvent, i: number) {
+    const next = { ArrowLeft: i - 1, ArrowRight: i + 1, Home: 0, End: weeks.length - 1 }[e.key];
+    if (next === undefined || next < 0 || next >= weeks.length) return;
+    e.preventDefault();
+    columns.current[next]?.focus();
+  }
+
+  if (weeks.length === 0) return null;
+
+  return (
+    <figure data-load-chart className="mb-4 md:mb-6">
+      <figcaption className="flex flex-wrap items-baseline gap-x-4 gap-y-1 mb-2">
+        <span className="text-sm font-semibold text-zinc-900">Weekly load (km)</span>
+        <Legend />
+      </figcaption>
+
+      <div className="flex">
+        <div className={`relative w-8 shrink-0 ${PLOT_HEIGHT}`} aria-hidden>
+          {ticks.map((t) => (
+            <span
+              key={t}
+              className="absolute right-1.5 translate-y-1/2 text-[10px] leading-none text-zinc-400"
+              style={{ bottom: `${y(t)}%` }}
+            >
+              {t}
+            </span>
+          ))}
+        </div>
+
+        <div className="flex-1 min-w-0 overflow-x-auto">
+          <div style={{ minWidth: weeks.length * MIN_COLUMN_PX }}>
+            <div className={`relative ${PLOT_HEIGHT}`} onPointerLeave={() => setHovered(null)}>
+              {ticks.map((t) => (
+                <div
+                  key={t}
+                  className={`absolute inset-x-0 border-t ${t === 0 ? "border-zinc-300" : "border-zinc-100"}`}
+                  style={{ bottom: `${y(t)}%` }}
+                  aria-hidden
+                />
+              ))}
+
+              <div className="absolute inset-0 flex">
+                {weeks.map((w, i) => {
+                  const s = w.summary;
+                  return (
+                    <button
+                      key={s.startDate}
+                      ref={(el) => {
+                        columns.current[i] = el;
+                      }}
+                      data-chart-week={s.startDate}
+                      aria-label={`${weekTitle(w)}: show week`}
+                      tabIndex={i === (selected ?? 0) ? 0 : -1}
+                      onPointerDown={(e) => (pointerType.current = e.pointerType)}
+                      onPointerEnter={(e) => e.pointerType === "mouse" && setHovered(i)}
+                      onFocus={(e) => e.currentTarget.matches(":focus-visible") && handleKeyboardFocus(i)}
+                      onKeyDown={(e) => handleKeyDown(e, i)}
+                      onClick={() => handleClick(i)}
+                      className="relative flex-1 h-full cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-500"
+                    >
+                      {active === i && <span className="absolute inset-0 bg-zinc-900/5" />}
+                      {s.idealAcuteRange && (
+                        <span
+                          className="absolute inset-x-0 bg-green-100"
+                          style={{
+                            bottom: `${y(s.idealAcuteRange[0])}%`,
+                            height: `${y(s.idealAcuteRange[1]) - y(s.idealAcuteRange[0])}%`,
+                          }}
+                        />
+                      )}
+                      <span
+                        className={`absolute bottom-0 left-1/2 -translate-x-1/2 w-3/5 max-w-12 ${acuteColor(s)}`}
+                        style={{ height: `${y(s.acuteDistance)}%` }}
+                      >
+                        <span className="block h-full bg-current opacity-75" />
+                      </span>
+                      {w.blockStart && (
+                        <span data-chart-block className="absolute inset-y-0 left-0 w-0.5 -translate-x-1/2 bg-zinc-300" />
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <svg
+                className="absolute inset-0 w-full h-full pointer-events-none overflow-visible text-blue-600"
+                viewBox={`0 0 ${weeks.length} ${max}`}
+                preserveAspectRatio="none"
+                aria-hidden
+              >
+                {lines.map((points) => (
+                  <polyline
+                    key={points}
+                    points={points}
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth={1.5}
+                    strokeLinejoin="round"
+                    vectorEffect="non-scaling-stroke"
+                  />
+                ))}
+              </svg>
+
+              <div className="absolute inset-0 flex pointer-events-none" aria-hidden>
+                {weeks.map((w) => (
+                  <div key={w.summary.startDate} className="relative flex-1">
+                    {w.summary.longestRun > 0 && (
+                      <span
+                        className="absolute left-1/2 -translate-x-1/2 translate-y-1/2"
+                        style={{ bottom: `${y(w.summary.longestRun)}%` }}
+                      >
+                        {isFlagged(w) ? (
+                          <span
+                            data-chart-long-run={w.summary.longestRunCheck?.level}
+                            className={`block text-xs leading-none font-bold [text-shadow:0_0_2px_white] ${longRunColor(w.summary.longestRunCheck)}`}
+                          >
+                            ▲
+                          </span>
+                        ) : (
+                          <span className="block w-1.5 h-1.5 rounded-full bg-blue-600" />
+                        )}
+                      </span>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="flex h-4 mt-0.5" aria-hidden>
+              {weeks.map((w, i) => (
+                <span
+                  key={w.summary.startDate}
+                  className={`flex-1 text-center text-[10px] leading-4 ${active === i ? "text-zinc-900 font-semibold" : "text-zinc-400"}`}
+                >
+                  {i % labelStep === 0 || active === i ? w.number : ""}
+                </span>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className="mt-1 ml-8 min-h-10 md:min-h-5 text-xs">
+        {activeWeek ? (
+          <WeekDetails
+            week={activeWeek}
+            onShowWeek={active === selected ? () => onShowWeek(activeWeek.summary.startDate) : undefined}
+          />
+        ) : (
+          <p className="text-zinc-400">Hover or tap a week for its numbers, and click it to go to the week.</p>
+        )}
+      </div>
+
+      <ChartTable weeks={weeks} />
+    </figure>
+  );
+}

@@ -76,6 +76,18 @@ export default async function HelpPage() {
             </p>
           </Section>
 
+          <Section id="chart" title="Weekly load chart">
+            <p>
+              The chart at the top of a plan shows every week at once: acute distance as bars, the ideal acute
+              range as a shaded band behind them, and your longest run as a line, with a ▲ where it jumps. Grey
+              lines mark where blocks start.
+            </p>
+            <p>
+              Hover over a week, or tap it on a phone, to see its numbers. Click it (or tap{" "}
+              <strong>Show week</strong>) to jump to that week in the plan.
+            </p>
+          </Section>
+
           <Section id="prior-weeks" title="Prior weeks">
             <p>
               {`Your actual weekly distances for up to ${config.chronicWeeks} weeks before the plan starts, and your longest run in the ${config.longRunLookbackWeeks} weeks before it, so the first weeks have something to compare against. Add them from `}

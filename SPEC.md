@@ -121,6 +121,17 @@ Color coding:
 - Longest run: **green** within 10% of the previous 6 weeks, **amber** above 10%, **red** above 15%
 - Runs over 10% or 15% get an amber or red ▲ in the calendar, with the numbers on hover
 
+### Load chart
+
+Above the calendar, a chart shows the whole plan with one column per week:
+
+- **Acute distance** as bars, coloured like the week summary (green inside the ideal range, red outside, neutral with no history)
+- **Ideal acute range** as a shaded band behind the bars
+- **Longest run** as a line, with an amber or red ▲ on weeks whose longest run is a warning or alert. Weeks with no runs break the line
+- **Block bars** as vertical separators
+
+Hovering a week (or tapping it on a phone) shows its date range, acute distance with week-over-week change, ideal range and longest run. Clicking a week (or **Show week** after a tap) scrolls to it and expands it. The chart follows edits, undo and redo like the rest of the stats. On a phone it fits the width; long plans scroll inside the chart, never the page. A visually hidden table gives screen readers the same numbers.
+
 ### Editing
 
 Clicking a day cell opens an editor for that day's activities. The user can:

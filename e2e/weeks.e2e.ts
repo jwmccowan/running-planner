@@ -100,6 +100,8 @@ test("only week 1 of a plan without prior weeks shows the prompt, and partial hi
 test("block bars are edited only in Edit blocks mode", async ({ page, signIn, seedPlan, dbPlan }) => {
   const me = await signIn();
   const plan = await seedPlan(me, { weekCount: 8, blockStarts: ["2027-01-04"] });
+  // Tall enough for every week below the load chart: a drag that has to scroll the page doesn't drop
+  await page.setViewportSize({ width: 1280, height: 1000 });
   await page.goto(`/plans/${plan.id}`);
   const addButtons = page.getByRole("button", { name: "+ block" });
   const removeButtons = page.getByRole("button", { name: "✕" }).and(page.getByTitle("Remove block"));
