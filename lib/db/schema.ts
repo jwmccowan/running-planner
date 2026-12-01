@@ -89,6 +89,7 @@ export const plans = pgTable(
       .array()
       .notNull()
       .default(sql`'{}'`),
+    priorLongestRun: doublePrecision("prior_longest_run"),
     blockStarts: date("block_starts", { mode: "string" }).array().notNull().default(sql`'{}'`),
     version: integer("version").notNull().default(1),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
@@ -97,6 +98,7 @@ export const plans = pgTable(
   (t) => [
     check("plans_week_count_positive", sql`${t.weekCount} >= 1`),
     check("plans_start_date_monday", sql`extract(isodow from ${t.startDate}) = 1`),
+    check("plans_prior_longest_run_non_negative", sql`${t.priorLongestRun} >= 0`),
   ]
 );
 

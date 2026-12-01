@@ -68,6 +68,7 @@ function toPlan(row: PlanRow, planActivities: Activity[]): Plan {
     startDate: row.startDate,
     weekCount: row.weekCount,
     priorWeeklyDistances: row.priorWeeklyDistances,
+    priorLongestRun: row.priorLongestRun,
     blockStarts: row.blockStarts,
     version: row.version,
     activities: planActivities,
@@ -183,6 +184,7 @@ export async function savePlan(db: Db, plan: Plan, userId: string): Promise<numb
         startDate: plan.startDate,
         weekCount: plan.weekCount,
         priorWeeklyDistances: plan.priorWeeklyDistances,
+        priorLongestRun: plan.priorLongestRun,
         blockStarts: plan.blockStarts,
         version: sql`${plans.version} + 1`,
         updatedAt: sql`now()`,
@@ -210,6 +212,7 @@ export async function importPlan(db: Db, plan: Omit<Plan, "version">): Promise<b
         startDate: plan.startDate,
         weekCount: plan.weekCount,
         priorWeeklyDistances: plan.priorWeeklyDistances,
+        priorLongestRun: plan.priorLongestRun,
         blockStarts: plan.blockStarts,
       })
       .onConflictDoNothing()

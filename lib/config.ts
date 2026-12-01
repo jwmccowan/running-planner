@@ -5,4 +5,8 @@ export const config = {
   acuteRangeLow: 0.8,
   acuteRangeHigh: 1.3,
   easyTargetPercent: 80,
+  // A run is flagged when it's longer than the longest run in the previous weeks by more than these percentages
+  longRunLookbackWeeks: 6,
+  longRunWarningPercent: 10,
+  longRunAlertPercent: 15,
 } as const;

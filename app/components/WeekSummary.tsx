@@ -2,6 +2,7 @@ import Link from "next/link";
 import { config } from "@/lib/config";
 import { formatDistance, formatNumber, formatWeekRange } from "@/lib/format";
 import type { WeekSummary as WeekSummaryType } from "@/lib/types";
+import { formatIncrease, longRunColor } from "./LongRunMarker";
 
 // Green inside the ideal range, red outside, neutral when there's no history to compare against
 export function acuteColor(summary: WeekSummaryType): string {
@@ -17,7 +18,7 @@ export function AddPriorWeeksPrompt({ onClick }: { onClick: () => void }) {
         e.stopPropagation();
         onClick();
       }}
-      title="Weekly distances before the plan starts, so early weeks have a chronic load"
+      title="Your running before the plan starts, so early weeks have something to compare against"
       className="text-xs text-blue-600 hover:text-blue-800"
     >
       Add prior weeks
@@ -106,6 +107,11 @@ export function WeekStats({
       <div className={easyEnough ? "text-green-700" : "text-red-600"}>
         Percent easy: {Math.round(summary.percentEasy)}%
         <HelpLink section="easy" label="percent easy" />
+      </div>
+      <div className={longRunColor(summary.longestRunCheck)}>
+        Longest run: {formatNumber(summary.longestRun)}
+        {summary.longestRunCheck && ` (${formatIncrease(summary.longestRunCheck)})`}
+        <HelpLink section="long-run" label="the longest run check" />
       </div>
     </>
   );

@@ -24,6 +24,7 @@ export type Plan = {
   weekCount: number;
   activities: Activity[];
   priorWeeklyDistances: number[]; // up to 4 weekly totals before startDate, oldest first
+  priorLongestRun: number | null; // km, longest run in the weeks before startDate (config.longRunLookbackWeeks)
   blockStarts: string[]; // ISO Mondays where a new block begins
   version: number; // increments on every save; a save from an older version is rejected
 };
@@ -38,6 +39,15 @@ export type WeekStats = {
   longestRun: number;
 };
 
+export type LongRunLevel = "ok" | "warning" | "alert";
+
+// How a run compares with the longest run in the weeks before it
+export type LongRunCheck = {
+  previousLongest: number; // km
+  increasePercent: number; // (distance - previousLongest) / previousLongest × 100
+  level: LongRunLevel;
+};
+
 export type WeekSummary = WeekStats & {
   chronicDistance: number | null; // null when there are no earlier weeks (plan or prior) to average
   chronicWeeks: number; // how many earlier weeks the chronic average uses (0 to config.chronicWeeks)
@@ -46,4 +56,5 @@ export type WeekSummary = WeekStats & {
   weekOverWeekChange: number | null; // null for first week
   longestRunVsPrevWeek: number | null;
   longestRunVs4WeekAvg: number | null;
+  longestRunCheck: LongRunCheck | null; // the week's longest run vs the weeks before it; null without history
 };

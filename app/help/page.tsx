@@ -67,9 +67,18 @@ export default async function HelpPage() {
             </p>
           </Section>
 
+          <Section id="long-run" title="Longest run">
+            <p>
+              {`Each run is compared with your longest run in the ${config.longRunLookbackWeeks} weeks before it. A run more than ${config.longRunWarningPercent}% longer gets an amber ▲, and more than ${config.longRunAlertPercent}% a red one. Hover or tap the ▲ to see the numbers.`}
+            </p>
+            <p>
+              {`A week's longest run shows the same comparison as a percentage: green within ${config.longRunWarningPercent}%, amber or red above. Missed runs don't count, and a run with no earlier runs to compare against isn't checked.`}
+            </p>
+          </Section>
+
           <Section id="prior-weeks" title="Prior weeks">
             <p>
-              {`Your actual weekly distances for up to ${config.chronicWeeks} weeks before the plan starts, so the first weeks have something to compare against. Add them from `}
+              {`Your actual weekly distances for up to ${config.chronicWeeks} weeks before the plan starts, and your longest run in the ${config.longRunLookbackWeeks} weeks before it, so the first weeks have something to compare against. Add them from `}
               <strong>Prior weeks</strong> on the plan page.
             </p>
           </Section>

@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { computeWeekStats, computeWeekSummaries, groupActivitiesByWeek, groupActivitiesByDate } from "./calculations";
+import {
+  computeWeekStats,
+  computeWeekSummaries,
+  groupActivitiesByWeek,
+  groupActivitiesByDate,
+  longRunChecks,
+} from "./calculations";
 import type { Activity } from "./types";
 
 function run(date: string, distance: number, intenseDistance = 0): Activity {
@@ -189,6 +195,81 @@ describe("computeWeekSummaries", () => {
     const summaries = computeWeekSummaries(activities, "2025-03-03", 2, [10, 12, 14, 16]);
     // week 2 chronic = avg of [12, 14, 16, 20] = 15.5
     expect(summaries[1].chronicDistance).toBeCloseTo(15.5, 1);
+  });
+});
+
+describe("computeWeekSummaries longestRunCheck", () => {
+  it("checks each week's longest run, using the prior longest run early on", () => {
+    const activities = [run("2025-03-04", 8), run("2025-03-09", 16), run("2025-03-16", 18)];
+    const [first, second] = computeWeekSummaries(activities, "2025-03-03", 2, [], 15);
+    expect(first.longestRunCheck).toMatchObject({ previousLongest: 15, level: "ok" });
+    expect(second.longestRunCheck).toMatchObject({ previousLongest: 16, level: "warning" });
+  });
+
+  it("is null when the longest run has nothing to compare with", () => {
+    const [first] = computeWeekSummaries([run("2025-03-09", 16)], "2025-03-03", 1);
+    expect(first.longestRunCheck).toBeNull();
+  });
+});
+
+describe("longRunChecks", () => {
+  // Plan starts Monday 2025-03-03
+  const start = "2025-03-03";
+
+  it("compares each run with the longest run before it in the previous 6 weeks", () => {
+    const checks = longRunChecks([run("2025-03-04", 10), run("2025-03-09", 11.5), run("2025-03-16", 13.5)], start);
+    expect(checks.has("2025-03-04-10")).toBe(false); // nothing earlier to compare with
+    expect(checks.get("2025-03-09-11.5")).toMatchObject({ previousLongest: 10, level: "warning" });
+    expect(checks.get("2025-03-09-11.5")?.increasePercent).toBeCloseTo(15);
+    expect(checks.get("2025-03-16-13.5")).toMatchObject({ previousLongest: 11.5, level: "alert" });
+  });
+
+  it("warns above 10% and alerts above 15%, but not at exactly those", () => {
+    const level = (distance: number) =>
+      longRunChecks([run("2025-03-04", 10), run("2025-03-09", distance)], start).get(`2025-03-09-${distance}`)?.level;
+    expect(level(9)).toBe("ok");
+    expect(level(11)).toBe("ok");
+    expect(level(11.1)).toBe("warning");
+    expect(level(11.5)).toBe("warning");
+    expect(level(11.6)).toBe("alert");
+  });
+
+  it("forgets runs more than 6 weeks before", () => {
+    // 42 days before 2025-04-15 is 2025-03-04, so the 20 km on 2025-03-03 is outside the window
+    const checks = longRunChecks([run("2025-03-03", 20), run("2025-03-04", 10), run("2025-04-15", 11)], start);
+    expect(checks.get("2025-04-15-11")).toMatchObject({ previousLongest: 10, level: "ok" });
+  });
+
+  it("only looks at earlier days, not other runs on the same day", () => {
+    const checks = longRunChecks([run("2025-03-04", 10), run("2025-03-05", 8), { ...run("2025-03-05", 20), id: "pm" }], start);
+    expect(checks.get("pm")).toMatchObject({ previousLongest: 10, level: "alert" });
+  });
+
+  it("ignores missed runs, gym sessions and zero-distance runs", () => {
+    const activities: Activity[] = [
+      run("2025-03-04", 10),
+      { ...run("2025-03-05", 30), status: "missed" },
+      gym("2025-03-06"),
+      run("2025-03-07", 0),
+      run("2025-03-09", 10.5),
+    ];
+    const checks = longRunChecks(activities, start);
+    expect(checks.get("2025-03-09-10.5")).toMatchObject({ previousLongest: 10, level: "ok" });
+    expect(checks.has("2025-03-05-30")).toBe(false);
+    expect(checks.has("2025-03-07-0")).toBe(false);
+  });
+
+  it("uses the prior longest run for runs in the plan's first 6 weeks", () => {
+    const activities = [run("2025-03-09", 18), run("2025-04-13", 19), run("2025-04-14", 20)];
+    const checks = longRunChecks(activities, start, 20);
+    expect(checks.get("2025-03-09-18")).toMatchObject({ previousLongest: 20, level: "ok" });
+    expect(checks.get("2025-04-13-19")).toMatchObject({ previousLongest: 20, level: "ok" }); // window starts 2025-03-02
+    expect(checks.get("2025-04-14-20")).toMatchObject({ previousLongest: 19, level: "ok" }); // window starts 2025-03-03
+  });
+
+  it("without a prior longest run, the first run has no check", () => {
+    expect(longRunChecks([run("2025-03-09", 18)], start).size).toBe(0);
+    expect(longRunChecks([run("2025-03-09", 18)], start, 0).size).toBe(0);
   });
 });
 

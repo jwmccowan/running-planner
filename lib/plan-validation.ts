@@ -58,6 +58,9 @@ export function planProblems(plan: Plan): string[] {
   if (!plan.priorWeeklyDistances.every((d) => isDistance(d, limits.maxPriorWeekDistanceKm))) {
     problems.push(`Prior weekly distances must be 0–${limits.maxPriorWeekDistanceKm} ${DISTANCE_UNIT}`);
   }
+  if (plan.priorLongestRun !== null && !isDistance(plan.priorLongestRun, limits.maxActivityDistanceKm)) {
+    problems.push(`Prior longest run must be 0–${limits.maxActivityDistanceKm} ${DISTANCE_UNIT}`);
+  }
   if (!plan.blockStarts.every((d) => ISO_DATE.test(d) && isMonday(d) && d > plan.startDate && d < endExclusive)) {
     problems.push("Block bars must be on Mondays inside the plan, after its first week");
   }

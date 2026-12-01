@@ -24,6 +24,7 @@ const plan: PlanEdits = {
   startDate: "2026-12-07",
   weekCount: 4,
   priorWeeklyDistances: [20, 25],
+  priorLongestRun: 12,
   blockStarts: ["2026-12-21"],
   activities: [
     run("tue", "2026-12-08"),
@@ -128,12 +129,16 @@ describe("applySettings", () => {
       activities: [run("only", "2026-12-15")],
       blockStarts: [],
     };
-    expect(applySettings(plan, settings)).toEqual({ ...settings, priorWeeklyDistances: [20, 25] });
+    expect(applySettings(plan, settings)).toEqual({ ...settings, priorWeeklyDistances: [20, 25], priorLongestRun: 12 });
   });
 });
 
 describe("setPriorWeeks", () => {
   it("replaces prior weeks and keeps everything else", () => {
-    expect(setPriorWeeks(plan, [30])).toEqual({ ...plan, priorWeeklyDistances: [30] });
+    expect(setPriorWeeks(plan, { priorWeeklyDistances: [30], priorLongestRun: null })).toEqual({
+      ...plan,
+      priorWeeklyDistances: [30],
+      priorLongestRun: null,
+    });
   });
 });

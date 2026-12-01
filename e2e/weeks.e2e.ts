@@ -1,4 +1,4 @@
-import { dialog, expect, header, run, savePlanAndWait, test, week } from "./support/fixtures";
+import { day, dialog, expect, header, run, savePlanAndWait, test, week } from "./support/fixtures";
 
 test("prior weeks feed the first week's chronic distance", async ({ page, signIn, seedPlan, dbPlan }) => {
   const me = await signIn();
@@ -12,17 +12,71 @@ test("prior weeks feed the first week's chronic distance", async ({ page, signIn
 
   // the prompt in week 1 opens the Prior weeks dialog
   await firstWeek.getByRole("button", { name: "Add prior weeks" }).click();
-  await expect(dialog(page)).toContainText("Week of Nov 30, 2026");
-  await dialog(page).locator("input").last().fill("30");
+  await dialog(page).getByLabel("Week of Nov 30, 2026").fill("30");
   await dialog(page).getByRole("button", { name: "Save" }).click();
   await expect(firstWeek).toContainText("Chronic distance: 30 (1 wk)");
+
+  // the prompt stays until the longest run is filled in too
+  await firstWeek.getByRole("button", { name: "Add prior weeks" }).click();
+  await dialog(page).getByLabel("Longest run").fill("12");
+  await dialog(page).getByRole("button", { name: "Save" }).click();
+  await expect(firstWeek).toContainText("Longest run: 10 (-16.7%)");
   await expect(firstWeek.getByRole("button", { name: "Add prior weeks" })).toHaveCount(0);
 
+  // each dialog save is its own undo step
+  await header(page).getByRole("button", { name: "Undo" }).click();
+  await expect(firstWeek).toContainText("Longest run: 10ⓘ");
   await header(page).getByRole("button", { name: "Undo" }).click();
   await expect(firstWeek).toContainText("Chronic distance: —");
   await header(page).getByRole("button", { name: "Redo" }).click();
+  await header(page).getByRole("button", { name: "Redo" }).click();
+  await expect(firstWeek).toContainText("Longest run: 10 (-16.7%)");
   await savePlanAndWait(page);
-  expect((await dbPlan(plan.id, me)).priorWeeklyDistances).toEqual([30]);
+  expect(await dbPlan(plan.id, me)).toMatchObject({ priorWeeklyDistances: [30], priorLongestRun: 12 });
+});
+
+test("runs over 10% and 15% longer than the previous 6 weeks' longest are flagged", async ({ page, signIn, seedPlan, dbPlan }) => {
+  const me = await signIn();
+  const plan = await seedPlan(me, {
+    priorWeeklyDistances: [40],
+    priorLongestRun: 16,
+    activities: [
+      run("w1", "2026-12-13", 17), // +6.3% on the prior 16 km
+      run("w2", "2026-12-20", 19), // +11.8% on 17 km
+      run("w3", "2026-12-27", 22), // +15.8% on 19 km
+      run("w3-missed", "2026-12-26", 30, { status: "missed" }),
+    ],
+  });
+  await page.goto(`/plans/${plan.id}`);
+
+  await expect(day(page, "2026-12-13").locator("[data-long-run]")).toHaveCount(0);
+  await expect(day(page, "2026-12-20").locator('[data-long-run="warning"]')).toBeVisible();
+  await expect(day(page, "2026-12-27").locator('[data-long-run="alert"]')).toBeVisible();
+  await expect(day(page, "2026-12-26").locator("[data-long-run]")).toHaveCount(0);
+  await expect(
+    page.getByRole("img", { name: "19 km is +11.8% on your longest run in the previous 6 weeks (17 km)" })
+  ).toBeVisible();
+
+  const secondWeek = week(page, "2026-12-14");
+  await secondWeek.locator("> div").first().click();
+  await expect(secondWeek.getByText("Longest run: 19 (+11.8%)")).toHaveClass(/text-amber-600/);
+
+  // a shorter prior longest run makes week 1's run a jump too
+  await header(page).getByRole("button", { name: "Prior weeks" }).click();
+  await expect(dialog(page).getByLabel("Longest run")).toHaveValue("16");
+  await dialog(page).getByLabel("Longest run").fill("14");
+  await dialog(page).getByRole("button", { name: "Save" }).click();
+  await expect(day(page, "2026-12-13").locator('[data-long-run="alert"]')).toBeVisible();
+
+  // and without one, week 1's run has nothing to compare against
+  await header(page).getByRole("button", { name: "Prior weeks" }).click();
+  await dialog(page).getByLabel("Longest run").fill("");
+  await dialog(page).getByRole("button", { name: "Save" }).click();
+  await expect(day(page, "2026-12-13").locator("[data-long-run]")).toHaveCount(0);
+  await expect(week(page, "2026-12-07").getByRole("button", { name: "Add prior weeks" })).toBeVisible();
+
+  await savePlanAndWait(page);
+  expect((await dbPlan(plan.id, me)).priorLongestRun).toBeNull();
 });
 
 test("only week 1 of a plan without prior weeks shows the prompt, and partial history is marked", async ({ page, signIn, seedPlan }) => {

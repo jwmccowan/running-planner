@@ -1,5 +1,5 @@
 import { weekDates } from "@/lib/dates";
-import type { Activity } from "@/lib/types";
+import type { Activity, LongRunCheck } from "@/lib/types";
 import type { WeekSummary as WeekSummaryType } from "@/lib/types";
 import WeekSummary from "./WeekSummary";
 import DayCell from "./DayCell";
@@ -9,12 +9,14 @@ export default function WeekRow({
   summary,
   activities,
   dayOffset,
+  runChecks,
   expanded,
   actions: { onToggle, onAddPriorWeeks, onDayEdit, onStatusChange, onActivityMove },
 }: {
   summary: WeekSummaryType;
   activities: Activity[];
   dayOffset: number;
+  runChecks: Map<string, LongRunCheck>;
   expanded: boolean;
   actions: WeekActions;
 }) {
@@ -46,6 +48,7 @@ export default function WeekRow({
             dayNumber={dayOffset + i + 1}
             activities={dayActivities}
             weekTotal={summary.acuteDistance}
+            runChecks={runChecks}
             expanded={expanded}
             onEdit={onDayEdit}
             onStatusChange={onStatusChange}

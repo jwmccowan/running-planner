@@ -40,10 +40,11 @@ The top-level object. Activities are grouped into the plan's weeks by their date
 | `weekCount`            | number     | Number of weeks in the plan                                               |
 | `activities`           | Activity[] | Flat list of all activities in the plan                                   |
 | `priorWeeklyDistances` | number[]   | Up to 4 weekly totals (km) before `startDate`, oldest first               |
+| `priorLongestRun`      | number \| null | Longest run (km) in the 6 weeks before `startDate`, if known          |
 | `blockStarts`          | string[]   | ISO Mondays where a new block begins (see [Blocks](#blocks))              |
 
 - `name`, `startDate` and `weekCount` are edited from the **Plan settings** dialog in the plan header. Changing the start date can either move the activities and blocks with it, or leave them on their dates (adding or removing weeks at the start, with the end date fixed). Activities that end up outside the plan's weeks are deleted after a warning; block bars outside the plan are dropped.
-- `priorWeeklyDistances` gives the early weeks enough history for chronic distance. It's edited from the **Prior weeks** dialog in the plan header.
+- `priorWeeklyDistances` and `priorLongestRun` give the early weeks enough history for chronic distance and the longest run check. Both are edited from the **Prior weeks** dialog in the plan header.
 
 ## Calculations
 
@@ -72,7 +73,21 @@ All calculations operate on **running activities only** (type: "run").
 
 - "Previous weeks" include the plan's prior weekly distances, so week 1 can have history.
 - With fewer than 4 earlier weeks, chronic distance averages those that exist and the summary says how many (e.g. "(2 wks)").
-- With no earlier weeks, chronic distance, the ideal range and the acute-vs-chronic change are shown as "—", acute distance isn't coloured, and week 1 prompts to add prior weeks.
+- With no earlier weeks, chronic distance, the ideal range and the acute-vs-chronic change are shown as "—", acute distance isn't coloured, and week 1 prompts to add prior weeks (until both the weekly distances and the longest run are set).
+
+### Longest run check
+
+Each run is compared with the longest run in the 6 weeks (42 days) before its date:
+
+| Stat              | Formula                                                                 |
+| ----------------- | ----------------------------------------------------------------------- |
+| Previous longest  | Max `distance` of runs on the 42 days before the run (earlier days only) |
+| Increase          | (Run distance − Previous longest) / Previous longest × 100             |
+
+- For runs whose 6-week window starts before the plan, `priorLongestRun` counts as one of the earlier runs.
+- Missed runs and runs of 0 km aren't checked and don't count as earlier runs. A run with no earlier runs (and no prior longest run) isn't checked.
+- Over 10% is a **warning** (amber ▲ on the run), over 15% an **alert** (red ▲). Exactly 10% or 15% doesn't count.
+- The week summary shows the week's longest run with its increase: green within 10%, amber for a warning, red for an alert, uncoloured when it isn't checked.
 
 ### Configuration
 
@@ -83,6 +98,9 @@ The following values should be defined centrally so they're easy to change:
 | `chronicWeeks`     | 4       | Number of weeks for chronic load average |
 | `acuteRangeLow`    | 0.8     | Lower multiplier for ideal acute range   |
 | `acuteRangeHigh`   | 1.3     | Upper multiplier for ideal acute range   |
+| `longRunLookbackWeeks` | 6   | Weeks a run is compared against          |
+| `longRunWarningPercent` | 10 | Increase above which a run is a warning  |
+| `longRunAlertPercent` | 15   | Increase above which a run is an alert   |
 
 ## Views
 
@@ -95,11 +113,13 @@ A calendar grid, one row per week, columns for Mon–Sun. Each cell shows the da
 - Ideal acute range
 - Acute distance (with week-over-week % change)
 - Percent easy
-- Longest run
+- Longest run (with its increase on the previous 6 weeks)
 
 Color coding:
 - Acute distance: **green** if within ideal range, **red** if outside
 - Percent easy: **green** if >= 80%, **red** if below
+- Longest run: **green** within 10% of the previous 6 weeks, **amber** above 10%, **red** above 15%
+- Runs over 10% or 15% get an amber or red ▲ in the calendar, with the numbers on hover
 
 ### Editing
 

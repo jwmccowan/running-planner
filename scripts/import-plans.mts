@@ -22,7 +22,7 @@ let failed = 0;
 
 for (const file of files) {
   try {
-    const { id, name, startDate, weekCount, priorWeeklyDistances, blockStarts, activities } = JSON.parse(
+    const { id, name, startDate, weekCount, priorWeeklyDistances, priorLongestRun, blockStarts, activities } = JSON.parse(
       await readFile(file, "utf-8")
     );
     const imported = await importPlan(db, {
@@ -31,6 +31,7 @@ for (const file of files) {
       startDate,
       weekCount,
       priorWeeklyDistances: priorWeeklyDistances ?? [],
+      priorLongestRun: priorLongestRun ?? null,
       blockStarts: blockStarts ?? [],
       activities,
     });
