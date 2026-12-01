@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { generateWeek, longRunCap, RUN_COUNTS, suggestedWeekTarget } from "./generate-week";
+import {
+  generateWeek,
+  longRunCap,
+  previousLongestForWeek,
+  RUN_COUNTS,
+  suggestedWeekTarget,
+} from "./generate-week";
 import type { Activity } from "./types";
 
 const monday = "2026-12-07";
@@ -18,6 +24,35 @@ describe("suggestedWeekTarget", () => {
   it("is 1.15× chronic distance, rounded to 0.5 km", () => {
     expect(suggestedWeekTarget(30)).toBe(34.5);
     expect(suggestedWeekTarget(41)).toBe(47);
+  });
+});
+
+describe("previousLongestForWeek", () => {
+  const run = (date: string, distance: number, status?: "missed"): Activity => ({
+    id: `${date}-${distance}`,
+    name: "Run",
+    date,
+    distance,
+    intenseDistance: 0,
+    type: "run",
+    runType: "easy",
+    status,
+  });
+  // Plan starts Mon 2026-12-07; the week of 2027-01-18 ends Sun 2027-01-24, whose window starts 2026-12-13
+  const planStart = "2026-12-07";
+
+  it("is the longest run in the 6 weeks before the week's Sunday, ignoring the week itself", () => {
+    const activities = [run("2026-12-12", 30), run("2026-12-13", 14), run("2027-01-17", 12), run("2027-01-18", 20)];
+    expect(previousLongestForWeek(activities, "2027-01-18", planStart, null)).toBe(14);
+  });
+
+  it("ignores missed runs", () => {
+    expect(previousLongestForWeek([run("2027-01-10", 20, "missed"), run("2027-01-11", 9)], "2027-01-18", planStart, null)).toBe(9);
+  });
+
+  it("uses the prior longest run when the window reaches before the plan", () => {
+    expect(previousLongestForWeek([run("2026-12-08", 9)], "2026-12-14", planStart, 12)).toBe(12);
+    expect(previousLongestForWeek([], "2027-01-18", planStart, 12)).toBeNull();
   });
 });
 

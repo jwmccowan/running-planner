@@ -126,3 +126,41 @@ test("block bars are edited only in Edit blocks mode", async ({ page, signIn, se
   await savePlanAndWait(page);
   expect((await dbPlan(plan.id, me)).blockStarts).toEqual(["2027-01-11"]);
 });
+
+test("generating a week replaces its activities with runs that add up to the target", async ({ page, signIn, seedPlan, dbPlan }) => {
+  const me = await signIn();
+  const plan = await seedPlan(me, {
+    priorWeeklyDistances: [40],
+    priorLongestRun: 14,
+    activities: [run("old", "2026-12-08", 10)],
+  });
+  await page.goto(`/plans/${plan.id}`);
+
+  const firstWeek = week(page, "2026-12-07");
+  await firstWeek.locator("> div").first().click();
+  await firstWeek.getByRole("button", { name: "Generate week…" }).click();
+
+  // the target is suggested from chronic distance (40 × 1.15), and existing activities are replaced
+  await expect(dialog(page).getByLabel("Weekly distance")).toHaveValue("46");
+  await expect(dialog(page)).toContainText("This replaces the 1 activity already in this week.");
+  await dialog(page).getByRole("button", { name: "Replace week" }).click();
+
+  // 4 runs by default; the long run is capped at the prior 14 km + 10%
+  await expect(firstWeek).toContainText("Acute distance: 46");
+  await expect(firstWeek).toContainText("Longest run: 15");
+  await expect(day(page, "2026-12-13")).toContainText("Long run");
+  await expect(day(page, "2026-12-09")).toContainText("Workout");
+
+  // undo brings the old week back
+  await header(page).getByRole("button", { name: "Undo" }).click();
+  await expect(firstWeek).toContainText("Acute distance: 10");
+  await header(page).getByRole("button", { name: "Redo" }).click();
+  await savePlanAndWait(page);
+  const saved = await dbPlan(plan.id, me);
+  expect(saved.activities.map((a) => [a.date, a.distance]).sort()).toEqual([
+    ["2026-12-08", 12.5],
+    ["2026-12-09", 8.5],
+    ["2026-12-11", 10],
+    ["2026-12-13", 15],
+  ]);
+});

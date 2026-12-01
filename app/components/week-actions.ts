@@ -4,6 +4,7 @@ import type { ActivityStatus } from "@/lib/types";
 export type WeekActions = {
   onToggle: () => void;
   onAddPriorWeeks?: () => void;
+  onGenerate: () => void;
   onDayEdit: (date: string) => void;
   onStatusChange: (activityId: string, status: ActivityStatus | undefined) => void;
   onActivityMove: (activityId: string, date: string) => void;

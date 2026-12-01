@@ -81,6 +81,24 @@ export function suggestedWeekTarget(chronicDistance: number): number {
   return roundHalf(chronicDistance * config.generatedWeekMultiplier);
 }
 
+// The longest run a generated Sunday long run will be compared with: the lookback window before
+// that Sunday, ignoring the week itself because generating replaces it. Null when there's none.
+export function previousLongestForWeek(
+  activities: Activity[],
+  weekStart: string,
+  planStartDate: string,
+  priorLongestRun: number | null
+): number | null {
+  const windowStart = addDays(weekStart, 6 - config.longRunLookbackWeeks * 7);
+  const longest = Math.max(
+    windowStart < planStartDate && priorLongestRun !== null ? priorLongestRun : 0,
+    ...activities
+      .filter((a) => a.type === "run" && a.status !== "missed" && a.date >= windowStart && a.date < weekStart)
+      .map((a) => a.distance)
+  );
+  return longest > 0 ? longest : null;
+}
+
 export function longRunCap(previousLongest: number): number {
   const increase = clamp(
     (previousLongest * config.longRunWarningPercent) / 100,

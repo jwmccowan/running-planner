@@ -11,7 +11,7 @@ export default function WeekRow({
   dayOffset,
   runChecks,
   expanded,
-  actions: { onToggle, onAddPriorWeeks, onDayEdit, onStatusChange, onActivityMove },
+  actions: { onToggle, onAddPriorWeeks, onGenerate, onDayEdit, onStatusChange, onActivityMove },
 }: {
   summary: WeekSummaryType;
   activities: Activity[];
@@ -37,7 +37,12 @@ export default function WeekRow({
         className="cursor-pointer hover:bg-zinc-50 rounded"
         onClick={onToggle}
       >
-        <WeekSummary summary={summary} expanded={expanded} onAddPriorWeeks={onAddPriorWeeks} />
+        <WeekSummary
+          summary={summary}
+          expanded={expanded}
+          onAddPriorWeeks={onAddPriorWeeks}
+          onGenerate={onGenerate}
+        />
       </div>
       {weekDates(summary.startDate).map((date, i) => {
         const dayActivities = actsByDate.get(date) ?? [];
