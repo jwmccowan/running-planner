@@ -9,4 +9,10 @@ export const config = {
   longRunLookbackWeeks: 6,
   longRunWarningPercent: 10,
   longRunAlertPercent: 15,
+  // Generating a week: the suggested target is chronic distance × this, and the workout's intense part is this % of the target
+  generatedWeekMultiplier: 1.15,
+  generatedIntensePercent: 10,
+  // A generated long run grows by at most longRunWarningPercent over the previous longest, kept within these km
+  generatedLongRunMinIncrease: 0.5,
+  generatedLongRunMaxIncrease: 2,
 } as const;
