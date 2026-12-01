@@ -49,6 +49,8 @@ New screenshot tests work the same way: push, let CI fail on the missing baselin
 
 Hosted on Vercel with Neon Postgres (Sydney, `syd1`). `vercel.json` runs `pnpm db:migrate && pnpm build`, so each deploy migrates its own database first: production for `main`, and a Neon branch per preview deploy.
 
+Page views are counted with Vercel Web Analytics (`<Analytics />` in `app/layout.tsx`). It only sends data on Vercel deploys, once Analytics is enabled in the project's dashboard. Off Vercel the script isn't served, so nothing is sent.
+
 | Variable | Production | Preview |
 | --- | --- | --- |
 | `DATABASE_URL`, `DATABASE_URL_UNPOOLED` | set by the Neon integration | set by the Neon integration (per branch) |

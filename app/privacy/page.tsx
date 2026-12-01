@@ -44,6 +44,10 @@ export default async function PrivacyPage() {
               At the moment, Buildweeks doesn&apos;t serve ads or use tracking cookies. Your data
               isn&apos;t sold or shared.
             </p>
+            <p>
+              Vercel Web Analytics counts page visits to show how the app is used. It doesn&apos;t use
+              cookies or identify you, and it isn&apos;t linked to your account.
+            </p>
           </Section>
 
           <Section title="Who can see your plans">
