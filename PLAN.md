@@ -22,7 +22,7 @@
 | 6d | Deploy (Vercel + Neon)    | done | PR #21 |
 | 6e | Browser tests (Playwright in CI) | done | PR #23 |
 | 5g | Longest run check (+ prior longest run) | done | PR #57 |
-| 5h | Load chart for the whole plan | done | #58 |
+| 5h | Load chart for the whole plan | done | PR #62 |
 | 7  | Polish (color, layout)    | todo   |             |
 
 ## Decisions
@@ -32,7 +32,7 @@
 - **Hosting**: Vercel (Hobby). Staging = previews (protected) on a fixed `staging` domain; production from `main`
 - **Accounts**: Better Auth with Google sign-in, stored in Postgres. Open sign-up with a per-user plan cap (`MAX_PLANS_PER_USER`, default 2). Users only see plans they're a member of
 - **Tests**: storage tests run on PGlite (in-process Postgres), so `pnpm test` needs no database; browser tests use Better Auth's `testUtils` from a test-only auth config, never a login route
-- **Screenshot baselines**: on a PR, CI commits screenshots that changed to the branch, and they're reviewed in the PR's diff before merging. Accepting them needs no local tools or downloads, so it works from a phone; the cost is that an unintended visual change doesn't fail CI, so it's caught in review
+- **No screenshot tests**: baselines had to be Linux renders from CI, and accepting them (by download, or by CI committing them) kept hitting tooling and GitHub permission limits. Visual changes are reviewed in each PR's Vercel preview instead; browser tests cover behaviour and layout. The cost is that an unintended visual change on a screen nobody looks at isn't caught automatically
 - **Node version**: 22 via mise (required by vitest 4)
 - **Gym tracking**: out of scope for v1 — model supports it, UI ignores it
 - **Blocks**: user-defined via `blockStarts` (ISO Mondays), edited in an "Edit blocks" mode; cosmetic only (no effect on calculations)
