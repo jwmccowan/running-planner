@@ -4,6 +4,9 @@ on:
   pull_request:
   push:
     branches: [main]
+  # Started by the e2e job after it commits updated screenshots: commits pushed with
+  # the workflow's own token don't trigger workflows, so the new commit needs its checks run this way
+  workflow_dispatch:
 
 jobs:
   check:
@@ -26,9 +29,13 @@ jobs:
             exit 1
           fi
 
-  # Builds the app and runs the Playwright tests against it (next build && next start)
+  # Builds the app and runs the Playwright tests against it (next build && next start).
+  # On a PR, screenshots that changed are re-rendered and committed to the PR's branch instead of failing.
   e2e:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write # commit updated screenshots to the PR's branch
+      actions: write # start CI on that commit
     services:
       postgres:
         image: postgres:18
@@ -45,6 +52,8 @@ jobs:
           --health-retries 10
     env:
       E2E_DATABASE_URL: postgres://postgres:postgres@localhost:5432/running_planner_test
+      # PRs from this repo update changed screenshots. main, forks and the run started after an update compare strictly
+      UPDATE_SCREENSHOTS: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository }}
     steps:
       - uses: actions/checkout@v7
       - uses: jdx/mise-action@v5
@@ -58,7 +67,45 @@ jobs:
           key: playwright-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
       - run: pnpm exec playwright install --with-deps --only-shell chromium
 
-      - run: pnpm test:e2e
+      - run: pnpm test:e2e ${{ env.UPDATE_SCREENSHOTS == 'true' && '--update-snapshots=changed' || '' }}
+
+      # The tests ran on the PR merged into main, so only the changed images are copied onto the branch itself.
+      # If the branch has moved on since this run started, its own run updates them instead.
+      - name: Commit updated screenshots
+        if: env.UPDATE_SCREENSHOTS == 'true'
+        env:
+          BRANCH: ${{ github.head_ref }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          changed=$(git status --porcelain --untracked-files=all -- e2e/screenshots.e2e.ts-snapshots | awk '{ print $2 }')
+          if [ -z "$changed" ]; then
+            echo "No screenshots changed."
+            exit 0
+          fi
+          names=$(for f in $changed; do basename "$f" -chromium-linux.png; done | paste -sd, - | sed 's/,/, /g')
+
+          saved=$(mktemp -d)
+          for f in $changed; do cp "$f" "$saved/"; done
+          git fetch --depth=1 origin "$BRANCH"
+          if [ "$(git rev-parse FETCH_HEAD)" != "$HEAD_SHA" ]; then
+            echo "$BRANCH has new commits since this run started; their run will update the screenshots."
+            exit 0
+          fi
+          git checkout --force FETCH_HEAD
+          for f in $changed; do cp "$saved/$(basename "$f")" "$f"; done
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- $changed
+          git commit --message "test: update screenshots ($names)"
+          git push origin "HEAD:$BRANCH"
+          gh workflow run ci.yml --ref "$BRANCH"
+
+          {
+            echo "### Screenshots updated"
+            echo "Committed to \`$BRANCH\`: $names. Review them in the PR's Files changed tab before merging."
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload Playwright report
         if: failure()
@@ -66,14 +113,4 @@ jobs:
         with:
           name: playwright-report
           path: playwright-report/
-          retention-days: 14
-
-      # What the failing screenshot tests rendered, for pnpm screenshots:accept
-      - name: Upload new screenshots
-        if: failure()
-        uses: actions/upload-artifact@v7
-        with:
-          name: screenshots
-          path: test-results/**/*-actual.png
-          if-no-files-found: ignore
           retention-days: 14
