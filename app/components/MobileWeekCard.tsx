@@ -2,8 +2,9 @@
 
 import { WEEKDAY_LETTERS, WEEKDAYS, weekDates } from "@/lib/dates";
 import { formatDistance, formatWeekRange } from "@/lib/format";
-import type { Activity, WeekSummary as WeekSummaryType } from "@/lib/types";
+import type { Activity, LongRunCheck, WeekSummary as WeekSummaryType } from "@/lib/types";
 import { chipColor, nextStatus, statusIcon } from "./DayCell";
+import LongRunMarker from "./LongRunMarker";
 import { acuteColor, AddPriorWeeksPrompt, WeekStats } from "./WeekSummary";
 import type { WeekActions } from "./week-actions";
 
@@ -11,11 +12,13 @@ import type { WeekActions } from "./week-actions";
 export default function MobileWeekCard({
   summary,
   activities,
+  runChecks,
   expanded,
   actions: { onToggle, onAddPriorWeeks, onDayEdit, onStatusChange },
 }: {
   summary: WeekSummaryType;
   activities: Activity[];
+  runChecks: Map<string, LongRunCheck>;
   expanded: boolean;
   actions: WeekActions;
 }) {
@@ -53,7 +56,10 @@ export default function MobileWeekCard({
                 }`}
               >
                 <span className="w-8 shrink-0 opacity-70">{WEEKDAYS[dates.indexOf(a.date)]}</span>
-                <span className="flex-1 truncate">{a.name}</span>
+                <span className="flex-1 truncate">
+                  <LongRunMarker distance={a.distance} check={runChecks.get(a.id)} />
+                  {a.name}
+                </span>
                 {a.distance > 0 && <span className="shrink-0">{formatDistance(a.distance)}</span>}
               </button>
               <button

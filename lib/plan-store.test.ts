@@ -60,7 +60,7 @@ describe("createPlan / loadPlan", () => {
   it("creates an empty plan with a UUID at version 1", async () => {
     const created = await createPlan(db, fields, ALICE);
     expect(created.id).toMatch(/^[0-9a-f-]{36}$/);
-    expect(created).toMatchObject({ ...fields, version: 1, activities: [], priorWeeklyDistances: [], blockStarts: [] });
+    expect(created).toMatchObject({ ...fields, version: 1, activities: [], priorWeeklyDistances: [], priorLongestRun: null, blockStarts: [] });
     expect(await loadPlan(db, created.id, ALICE)).toEqual(created);
   });
 
@@ -70,6 +70,11 @@ describe("createPlan / loadPlan", () => {
 
   it("rejects a start date that isn't a Monday", async () => {
     await expect(createPlan(db, { ...fields, startDate: "2026-12-08" }, ALICE)).rejects.toThrow();
+  });
+
+  it("rejects a negative prior longest run", async () => {
+    const created = await createPlan(db, fields, ALICE);
+    await expect(savePlan(db, { ...created, priorLongestRun: -1 }, ALICE)).rejects.toThrow();
   });
 });
 
@@ -81,6 +86,7 @@ describe("savePlan", () => {
       name: "Renamed",
       weekCount: 10,
       priorWeeklyDistances: [30, 32.5, 35, 28],
+      priorLongestRun: 18.5,
       blockStarts: ["2026-12-21", "2027-01-18"],
       activities: [
         run("a", "2026-12-08", 6),
@@ -146,6 +152,7 @@ describe("importPlan", () => {
     startDate: "2026-11-23",
     weekCount: 18,
     priorWeeklyDistances: [47.5, 47.5, 32.5, 40.1],
+    priorLongestRun: 21.1,
     blockStarts: ["2026-12-07"],
     activities: [run("1", "2026-11-24", 6), gym("2", "2026-11-23")],
   };
@@ -181,9 +188,9 @@ describe("membership", () => {
   });
 
   it("refuses to save an unowned plan, so saving can't claim it", async () => {
-    await importPlan(db, { ...fields, id: "orphan", priorWeeklyDistances: [], blockStarts: [], activities: [] });
+    await importPlan(db, { ...fields, id: "orphan", priorWeeklyDistances: [], priorLongestRun: null, blockStarts: [], activities: [] });
     await expect(
-      savePlan(db, { ...fields, id: "orphan", priorWeeklyDistances: [], blockStarts: [], activities: [], version: 1 }, ALICE)
+      savePlan(db, { ...fields, id: "orphan", priorWeeklyDistances: [], priorLongestRun: null, blockStarts: [], activities: [], version: 1 }, ALICE)
     ).rejects.toThrow(PlanNotFoundError);
   });
 
@@ -219,7 +226,7 @@ describe("plan limit", () => {
 
   it("doesn't stop claiming plans beyond the limit", async () => {
     for (const id of ["a", "b", "c"]) {
-      await importPlan(db, { ...fields, id, priorWeeklyDistances: [], blockStarts: [], activities: [] });
+      await importPlan(db, { ...fields, id, priorWeeklyDistances: [], priorLongestRun: null, blockStarts: [], activities: [] });
     }
     expect((await claimUnownedPlans(db, ALICE)).sort()).toEqual(["a", "b", "c"]);
     expect(await countOwnedPlans(db, ALICE)).toBe(3);
@@ -227,7 +234,7 @@ describe("plan limit", () => {
 });
 
 describe("claimUnownedPlans", () => {
-  const imported = (id: string) => ({ ...fields, id, priorWeeklyDistances: [], blockStarts: [], activities: [] });
+  const imported = (id: string) => ({ ...fields, id, priorWeeklyDistances: [], priorLongestRun: null, blockStarts: [], activities: [] });
 
   it("claims only the listed plans when given IDs", async () => {
     await importPlan(db, imported("x"));

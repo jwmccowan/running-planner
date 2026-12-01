@@ -79,7 +79,8 @@ test("week cards list activities; tapping one edits its day", async ({ page, sig
   const firstWeek = mobileWeek(page, "2026-12-07");
   await expect(firstWeek).toContainText("Dec 7 – Dec 13");
   await expect(firstWeek).toContainText("20 km");
-  await expect(firstWeek.getByRole("listitem")).toHaveText([/Tue\s*Easy run\s*6 km/, /Sun\s*Long run\s*14 km/]);
+  await expect(firstWeek.getByRole("listitem")).toHaveText([/Tue\s*Easy run\s*6 km/, /Sun\s*▲\s*Long run\s*14 km/]);
+  await expect(firstWeek.getByRole("img", { name: /^14 km is \+133.3% on your longest run/ })).toBeVisible();
 
   await firstWeek.getByText("Long run").click();
   await expect(dialog(page).getByRole("heading")).toHaveText("Sunday, December 13, 2026");
@@ -142,6 +143,7 @@ test("week 1 shows the prior weeks prompt, and expanding shows the stats", async
   await firstWeek.getByRole("button", { name: "Dec 7 – Dec 13" }).click();
   await expect(firstWeek).toContainText("Chronic distance: —");
   await expect(firstWeek).toContainText("Percent easy: 100%");
+  await expect(firstWeek).toContainText("Longest run:");
 
   await firstWeek.getByRole("button", { name: "Add prior weeks" }).click();
   await expect(dialog(page).getByRole("heading", { name: "Prior weeks" })).toBeVisible();

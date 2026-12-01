@@ -1,0 +1,2 @@
+ALTER TABLE "plans" ADD COLUMN "prior_longest_run" double precision;--> statement-breakpoint
+ALTER TABLE "plans" ADD CONSTRAINT "plans_prior_longest_run_non_negative" CHECK ("plans"."prior_longest_run" >= 0);

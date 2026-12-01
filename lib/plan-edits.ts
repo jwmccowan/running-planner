@@ -5,8 +5,10 @@ import type { Activity, ActivityStatus, Plan } from "./types";
 // The parts of a plan the plan page edits (and undo/redo tracks)
 export type PlanEdits = Pick<
   Plan,
-  "name" | "startDate" | "weekCount" | "activities" | "priorWeeklyDistances" | "blockStarts"
+  "name" | "startDate" | "weekCount" | "activities" | "priorWeeklyDistances" | "priorLongestRun" | "blockStarts"
 >;
+
+export type PriorWeeks = Pick<Plan, "priorWeeklyDistances" | "priorLongestRun">;
 
 export function replaceDay(edits: PlanEdits, date: string, activities: Activity[]): PlanEdits {
   return { ...edits, activities: [...edits.activities.filter((a) => a.date !== date), ...activities] };
@@ -61,6 +63,6 @@ export function applySettings(edits: PlanEdits, settings: PlanSettingsFields & P
   return { ...edits, ...settings };
 }
 
-export function setPriorWeeks(edits: PlanEdits, priorWeeklyDistances: number[]): PlanEdits {
-  return { ...edits, priorWeeklyDistances };
+export function setPriorWeeks(edits: PlanEdits, prior: PriorWeeks): PlanEdits {
+  return { ...edits, ...prior };
 }

@@ -5,6 +5,7 @@ import { config } from "@/lib/config";
 import { addDays } from "@/lib/dates";
 import { DISTANCE_UNIT, formatShortDate } from "@/lib/format";
 import { limits } from "@/lib/limits";
+import type { PriorWeeks } from "@/lib/plan-edits";
 import Button from "./Button";
 import Dialog from "./Dialog";
 
@@ -17,17 +18,20 @@ function toDrafts(distances: number[]): string[] {
 export default function PriorWeeksModal({
   planStartDate,
   priorWeeklyDistances,
+  priorLongestRun,
   onSave,
   onClose,
 }: {
   planStartDate: string;
   priorWeeklyDistances: number[];
-  onSave: (priorWeeklyDistances: number[]) => void;
+  priorLongestRun: number | null;
+  onSave: (prior: PriorWeeks) => void;
   onClose: () => void;
 }) {
   const [drafts, setDrafts] = useState<string[]>(() =>
     toDrafts(priorWeeklyDistances)
   );
+  const [longestDraft, setLongestDraft] = useState(priorLongestRun === null ? "" : String(priorLongestRun));
   const idPrefix = useId();
 
   const firstFilled = drafts.findIndex((d) => d.trim() !== "");
@@ -37,19 +41,21 @@ export default function PriorWeeksModal({
     const km = parseFloat(d) || 0;
     return km < 0 || km > limits.maxPriorWeekDistanceKm;
   });
+  const longest = longestDraft.trim() === "" ? null : parseFloat(longestDraft) || 0;
+  const longestOutOfRange = longest !== null && (longest < 0 || longest > limits.maxActivityDistanceKm);
 
   function updateDraft(index: number, value: string) {
     setDrafts((prev) => prev.map((d, i) => (i === index ? value : d)));
   }
 
   function handleSave() {
-    onSave(filled.map((d) => parseFloat(d) || 0));
+    onSave({ priorWeeklyDistances: filled.map((d) => parseFloat(d) || 0), priorLongestRun: longest });
   }
 
   return (
     <Dialog
       title="Prior weeks"
-      description="Weekly distance before the plan starts, used for early chronic load."
+      description="Your running before the plan starts, so the early weeks have something to compare against."
       onClose={onClose}
     >
       <div className="flex flex-col gap-2">
@@ -72,9 +78,33 @@ export default function PriorWeeksModal({
         ))}
       </div>
 
+      <div className="flex gap-3 items-center text-sm mt-4 pt-4 border-t border-zinc-200">
+        <label htmlFor={`${idPrefix}-longest`} className="text-zinc-500 w-36">
+          Longest run
+        </label>
+        <input
+          id={`${idPrefix}-longest`}
+          type="number"
+          min={0}
+          step={0.1}
+          value={longestDraft}
+          onChange={(e) => setLongestDraft(e.target.value)}
+          className="w-20 border border-zinc-300 rounded px-2 py-0.5 text-sm"
+        />
+        <span className="text-zinc-400">{DISTANCE_UNIT}</span>
+      </div>
+      <p className="text-xs text-zinc-500 mt-1">
+        {`In the ${config.longRunLookbackWeeks} weeks before ${formatShortDate(planStartDate)}. Long runs early in the plan are compared with it.`}
+      </p>
+
       {hasGap && (
         <p className="text-sm text-red-600 mt-3">
           Only the oldest weeks can be left blank.
+        </p>
+      )}
+      {longestOutOfRange && (
+        <p className="text-sm text-red-600 mt-3">
+          Longest run must be 0–{limits.maxActivityDistanceKm} {DISTANCE_UNIT}.
         </p>
       )}
       {outOfRange && (
@@ -87,7 +117,7 @@ export default function PriorWeeksModal({
         <Button variant="quiet" onClick={onClose}>
           Cancel
         </Button>
-        <Button variant="primary" onClick={handleSave} disabled={hasGap || outOfRange}>
+        <Button variant="primary" onClick={handleSave} disabled={hasGap || outOfRange || longestOutOfRange}>
           Save
         </Button>
       </div>

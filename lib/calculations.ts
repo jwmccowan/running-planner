@@ -1,9 +1,49 @@
 import { config } from "./config";
 import { addDays, mondayOf } from "./dates";
-import type { Activity, WeekStats, WeekSummary } from "./types";
+import type { Activity, LongRunCheck, LongRunLevel, WeekStats, WeekSummary } from "./types";
 
 function runsOnly(activities: Activity[]): Activity[] {
   return activities.filter((a) => a.type === "run");
+}
+
+// Runs that count toward load: missed runs don't
+function countedRuns(activities: Activity[]): Activity[] {
+  return runsOnly(activities).filter((a) => a.status !== "missed");
+}
+
+// Rounding first means exactly +10% (11 km after 10 km) isn't "more than 10%" because of floating point
+function longRunLevel(increasePercent: number): LongRunLevel {
+  const percent = Math.round(increasePercent * 1000) / 1000;
+  if (percent > config.longRunAlertPercent) return "alert";
+  if (percent > config.longRunWarningPercent) return "warning";
+  return "ok";
+}
+
+// Compares each run with the longest run in the lookback window before its date (earlier days only).
+// priorLongestRun stands in for the runs before the plan, for runs whose window starts before it.
+// Runs with nothing to compare against get no check. Keyed by activity id.
+export function longRunChecks(
+  activities: Activity[],
+  planStartDate: string,
+  priorLongestRun: number | null = null
+): Map<string, LongRunCheck> {
+  const runs = countedRuns(activities)
+    .filter((r) => r.distance > 0)
+    .sort((a, b) => a.date.localeCompare(b.date));
+  const lookbackDays = config.longRunLookbackWeeks * 7;
+  const checks = new Map<string, LongRunCheck>();
+
+  runs.forEach((run, i) => {
+    const windowStart = addDays(run.date, -lookbackDays);
+    let previousLongest = windowStart < planStartDate && priorLongestRun !== null ? priorLongestRun : 0;
+    for (let j = i - 1; j >= 0 && runs[j].date >= windowStart; j--) {
+      if (runs[j].date < run.date) previousLongest = Math.max(previousLongest, runs[j].distance);
+    }
+    if (previousLongest <= 0) return;
+    const increasePercent = ((run.distance - previousLongest) / previousLongest) * 100;
+    checks.set(run.id, { previousLongest, increasePercent, level: longRunLevel(increasePercent) });
+  });
+  return checks;
 }
 
 export function computeWeekStats(
@@ -13,9 +53,7 @@ export function computeWeekStats(
   const start = weekStart;
   const end = addDays(weekStart, 6);
 
-  const runs = runsOnly(activities).filter(
-    (a) => a.status !== "missed" && a.date >= start && a.date <= end
-  );
+  const runs = countedRuns(activities).filter((a) => a.date >= start && a.date <= end);
 
   const acuteDistance = runs.reduce((sum, r) => sum + r.distance, 0);
   const intenseDistance = runs.reduce((sum, r) => sum + r.intenseDistance, 0);
@@ -38,11 +76,22 @@ export function computeWeekSummaries(
   activities: Activity[],
   startDate: string,
   weekCount: number,
-  priorWeeklyDistances: number[] = []
+  priorWeeklyDistances: number[] = [],
+  priorLongestRun: number | null = null
 ): WeekSummary[] {
   const weeks = Array.from({ length: weekCount }, (_, i) => addDays(startDate, i * 7));
 
   const weekStats = weeks.map((w) => computeWeekStats(activities, w));
+  const runChecks = longRunChecks(activities, startDate, priorLongestRun);
+
+  // The check for a week's longest run (the biggest jump, if several runs share that distance)
+  function longestRunCheck(stats: WeekStats): LongRunCheck | null {
+    const checks = countedRuns(activities)
+      .filter((r) => r.date >= stats.startDate && r.date <= stats.endDate && r.distance === stats.longestRun)
+      .flatMap((r) => runChecks.get(r.id) ?? []);
+    if (checks.length === 0) return null;
+    return checks.reduce((worst, c) => (c.increasePercent > worst.increasePercent ? c : worst));
+  }
 
   // Prepend prior distances so early weeks have history for chronic calculation
   const allAcuteDistances = [
@@ -96,6 +145,7 @@ export function computeWeekSummaries(
       longestRunVsPrevWeek: prev ? stats.longestRun - prev.longestRun : null,
       longestRunVs4WeekAvg:
         avgLongestRun !== null ? stats.longestRun - avgLongestRun : null,
+      longestRunCheck: longestRunCheck(stats),
     };
   });
 }

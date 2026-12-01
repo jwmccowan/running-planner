@@ -12,6 +12,7 @@ const plan = (overrides: Partial<Plan> = {}): Plan => ({
   startDate: "2026-12-07",
   weekCount: 4,
   priorWeeklyDistances: [],
+  priorLongestRun: null,
   blockStarts: [],
   version: 1,
   activities: [],
@@ -91,6 +92,14 @@ describe("planProblems", () => {
     expect(planProblems(plan({ priorWeeklyDistances: [40, 45, 50, 55] }))).toEqual([]);
     expect(planProblems(plan({ priorWeeklyDistances: [1, 2, 3, 4, 5] }))).toEqual(["At most 4 prior weeks"]);
     expect(planProblems(plan({ priorWeeklyDistances: [2001] }))).toHaveLength(1);
+  });
+
+  it("allows no prior longest run, or one of 0–300 km", () => {
+    expect(planProblems(plan({ priorLongestRun: null }))).toEqual([]);
+    expect(planProblems(plan({ priorLongestRun: 21.1 }))).toEqual([]);
+    expect(planProblems(plan({ priorLongestRun: -1 }))).toEqual(["Prior longest run must be 0–300 km"]);
+    expect(planProblems(plan({ priorLongestRun: 301 }))).toHaveLength(1);
+    expect(planProblems(plan({ priorLongestRun: Number.NaN }))).toHaveLength(1);
   });
 
   it("requires block bars on Mondays inside the plan, after the first week", () => {

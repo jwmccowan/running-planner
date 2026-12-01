@@ -51,6 +51,7 @@ export const test = base.extend<Fixtures>({
         startDate: "2026-12-07",
         weekCount: 4,
         priorWeeklyDistances: [],
+        priorLongestRun: null,
         blockStarts: [],
         activities: [],
         ...plan,

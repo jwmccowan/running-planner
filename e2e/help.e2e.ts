@@ -19,6 +19,9 @@ test("the help page is public, says it isn't advice, and uses the configured thr
   await expect(page.locator("#easy")).toContainText(`${config.easyTargetPercent}% by default`);
   await expect(page.locator("#blocks")).toContainText("Use Edit blocks to add");
   await expect(page.locator("#prior-weeks")).toContainText("Add them from Prior weeks on the plan page");
+  await expect(page.locator("#long-run")).toContainText(
+    `${config.longRunLookbackWeeks} weeks before it. A run more than ${config.longRunWarningPercent}% longer gets an amber ▲, and more than ${config.longRunAlertPercent}% a red one`
+  );
 });
 
 test("ⓘ next to each stat opens its help section in a new tab", async ({ page, context, signIn, seedPlan }) => {
@@ -32,6 +35,7 @@ test("ⓘ next to each stat opens its help section in a new tab", async ({ page,
     "What is the ideal acute range?": "/help#range",
     "What is acute distance?": "/help#acute",
     "What is percent easy?": "/help#easy",
+    "What is the longest run check?": "/help#long-run",
   };
   for (const [name, href] of Object.entries(links)) {
     const link = week(page, "2026-12-07").getByRole("link", { name });

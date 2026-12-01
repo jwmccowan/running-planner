@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { formatDistance } from "@/lib/format";
 import { limits } from "@/lib/limits";
-import type { Activity, ActivityStatus } from "@/lib/types";
+import type { Activity, ActivityStatus, LongRunCheck } from "@/lib/types";
+import LongRunMarker from "./LongRunMarker";
 
 const ACTIVITY_MIME = "application/x-activity-id";
 
@@ -72,9 +73,11 @@ function ActivityChip({
 
 function CompactDayCell({
   activities,
+  runChecks,
   onStatusChange,
 }: {
   activities: Activity[];
+  runChecks: Map<string, LongRunCheck>;
   onStatusChange: (id: string, status: ActivityStatus | undefined) => void;
 }) {
   if (activities.length === 0) return <div className="p-1 min-h-8" />;
@@ -84,6 +87,7 @@ function CompactDayCell({
       {activities.map((a) => (
         <ActivityChip key={a.id} activity={a} onStatusChange={onStatusChange}>
           <span className="truncate block">
+            <LongRunMarker distance={a.distance} check={runChecks.get(a.id)} />
             {a.distance > 0 ? `${a.name} (${formatDistance(a.distance)})` : a.name}
           </span>
         </ActivityChip>
@@ -96,11 +100,13 @@ function ExpandedDayCell({
   dayNumber,
   activities,
   weekTotal,
+  runChecks,
   onStatusChange,
 }: {
   dayNumber: number;
   activities: Activity[];
   weekTotal: number;
+  runChecks: Map<string, LongRunCheck>;
   onStatusChange: (id: string, status: ActivityStatus | undefined) => void;
 }) {
   return (
@@ -112,7 +118,10 @@ function ExpandedDayCell({
             weekTotal > 0 ? Math.round((a.distance / weekTotal) * 100) : 0;
           return (
             <ActivityChip key={a.id} activity={a} onStatusChange={onStatusChange}>
-              <div>{a.distance > 0 ? `${a.name} (${formatDistance(a.distance)} · ${pct}%)` : a.name}</div>
+              <div>
+                <LongRunMarker distance={a.distance} check={runChecks.get(a.id)} />
+                {a.distance > 0 ? `${a.name} (${formatDistance(a.distance)} · ${pct}%)` : a.name}
+              </div>
               {a.intenseDistance > 0 && (
                 <div className="text-xs opacity-70">{formatDistance(a.intenseDistance)} intense</div>
               )}
@@ -129,6 +138,7 @@ export default function DayCell({
   dayNumber,
   activities,
   weekTotal,
+  runChecks,
   expanded,
   onEdit,
   onStatusChange,
@@ -138,6 +148,7 @@ export default function DayCell({
   dayNumber: number;
   activities: Activity[];
   weekTotal: number;
+  runChecks: Map<string, LongRunCheck>;
   expanded: boolean;
   onEdit: (date: string) => void;
   onStatusChange: (activityId: string, status: ActivityStatus | undefined) => void;
@@ -184,6 +195,7 @@ export default function DayCell({
           dayNumber={dayNumber}
           activities={activities}
           weekTotal={weekTotal}
+          runChecks={runChecks}
           onStatusChange={onStatusChange}
         />
       </div>
@@ -196,7 +208,7 @@ export default function DayCell({
       {...dropProps}
       className={`cursor-pointer hover:bg-zinc-100 rounded ${dropRing}`}
     >
-      <CompactDayCell activities={activities} onStatusChange={onStatusChange} />
+      <CompactDayCell activities={activities} runChecks={runChecks} onStatusChange={onStatusChange} />
     </div>
   );
 }

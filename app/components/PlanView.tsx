@@ -14,9 +14,10 @@ import {
   setActivityStatus,
   setPriorWeeks,
   type PlanEdits,
+  type PriorWeeks,
 } from "@/lib/plan-edits";
 import type { PlanSettingsFields } from "@/lib/plan-settings";
-import { computeWeekSummaries, groupActivitiesByWeek } from "@/lib/calculations";
+import { computeWeekSummaries, groupActivitiesByWeek, longRunChecks } from "@/lib/calculations";
 import { WEEKDAYS } from "@/lib/dates";
 import { formatPlanRange } from "@/lib/format";
 import { planEndDate } from "@/lib/plan-settings";
@@ -49,9 +50,10 @@ export default function PlanView({ plan, email }: { plan: Plan; email: string })
     weekCount: plan.weekCount,
     activities: plan.activities,
     priorWeeklyDistances: plan.priorWeeklyDistances ?? [],
+    priorLongestRun: plan.priorLongestRun ?? null,
     blockStarts: plan.blockStarts ?? [],
   });
-  const { name, startDate, weekCount, activities, priorWeeklyDistances, blockStarts } = edits;
+  const { name, startDate, weekCount, activities, priorWeeklyDistances, priorLongestRun, blockStarts } = edits;
   const [editingDate, setEditingDate] = useState<string | null>(null);
   const [editingPriorWeeks, setEditingPriorWeeks] = useState(false);
   const [editingSettings, setEditingSettings] = useState(false);
@@ -92,7 +94,10 @@ export default function PlanView({ plan, email }: { plan: Plan; email: string })
     }
   }
 
-  const summaries = computeWeekSummaries(activities, startDate, weekCount, priorWeeklyDistances);
+  const summaries = computeWeekSummaries(activities, startDate, weekCount, priorWeeklyDistances, priorLongestRun);
+  const runChecks = longRunChecks(activities, startDate, priorLongestRun);
+  // Week 1 nudges toward prior weeks until both the weekly distances and the longest run are filled in
+  const missingPriorWeeks = priorWeeklyDistances.length === 0 || priorLongestRun === null;
   const byWeek = groupActivitiesByWeek(activities);
 
   function save() {
@@ -116,7 +121,7 @@ export default function PlanView({ plan, email }: { plan: Plan; email: string })
     setEditingDate(null);
   }
 
-  function handlePriorWeeksEdit(updated: number[]) {
+  function handlePriorWeeksEdit(updated: PriorWeeks) {
     setEdits((prev) => setPriorWeeks(prev, updated));
     setEditingPriorWeeks(false);
   }
@@ -310,7 +315,7 @@ export default function PlanView({ plan, email }: { plan: Plan; email: string })
           const weekActions: WeekActions = {
             onToggle: () => toggleWeek(summary.startDate),
             onAddPriorWeeks:
-              i === 0 && priorWeeklyDistances.length === 0 ? () => setEditingPriorWeeks(true) : undefined,
+              i === 0 && missingPriorWeeks ? () => setEditingPriorWeeks(true) : undefined,
             onDayEdit: setEditingDate,
             onStatusChange: handleStatusChange,
             onActivityMove: handleActivityMove,
@@ -343,12 +348,14 @@ export default function PlanView({ plan, email }: { plan: Plan; email: string })
                 summary={summary}
                 activities={weekActivities}
                 dayOffset={i * 7}
+                runChecks={runChecks}
                 expanded={expandedWeeks.has(summary.startDate)}
                 actions={weekActions}
               />
               <MobileWeekCard
                 summary={summary}
                 activities={weekActivities}
+                runChecks={runChecks}
                 expanded={expandedWeeks.has(summary.startDate)}
                 actions={weekActions}
               />
@@ -379,6 +386,7 @@ export default function PlanView({ plan, email }: { plan: Plan; email: string })
           <PriorWeeksModal
             planStartDate={startDate}
             priorWeeklyDistances={priorWeeklyDistances}
+            priorLongestRun={priorLongestRun}
             onSave={handlePriorWeeksEdit}
             onClose={() => setEditingPriorWeeks(false)}
           />
