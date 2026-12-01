@@ -64,5 +64,7 @@ test("signed out, going home goes straight to sign-in without showing a blank ho
 
   await page.getByRole("banner").getByRole("link", { name: "Buildweeks" }).click();
   await expect(page).toHaveURL(/\/sign-in$/);
-  expect(visited).toEqual(["/sign-in"]);
+  // Next's router replaces /help's history entry as it hydrates, which Playwright reports as a navigation
+  // when it lands after goto returns. That's the page we started on, not a blank home page.
+  expect(visited.filter((path) => path !== "/help")).toEqual(["/sign-in"]);
 });
