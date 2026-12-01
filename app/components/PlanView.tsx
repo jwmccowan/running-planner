@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useActionState, startTransition, useTransition } from "react";
+import { useEffect, useRef, useState, useActionState, startTransition, useTransition } from "react";
 import type { Activity, ActivityStatus, Plan } from "@/lib/types";
 import {
   addBlock,
@@ -20,10 +20,12 @@ import type { PlanSettingsFields } from "@/lib/plan-settings";
 import { computeWeekSummaries, groupActivitiesByWeek, longRunChecks } from "@/lib/calculations";
 import { WEEKDAYS } from "@/lib/dates";
 import { formatPlanRange } from "@/lib/format";
+import { loadChart } from "@/lib/load-chart";
 import { planEndDate } from "@/lib/plan-settings";
 import { useUndoHistory } from "@/lib/use-undo-history";
 import { deletePlanAction, savePlanAction } from "@/app/actions";
 import WeekRow from "./WeekRow";
+import LoadChart from "./LoadChart";
 import MobileWeekCard from "./MobileWeekCard";
 import DayEditorModal from "./DayEditorModal";
 import PriorWeeksModal from "./PriorWeeksModal";
@@ -63,6 +65,17 @@ export default function PlanView({ plan, email }: { plan: Plan; email: string })
   const [editingBlocks, setEditingBlocks] = useState(false);
   const [draggingBlock, setDraggingBlock] = useState<string | null>(null);
   const [blockDropTarget, setBlockDropTarget] = useState<string | null>(null);
+  const stickyHeader = useRef<HTMLDivElement>(null);
+  const weekdays = useRef<HTMLDivElement>(null);
+  // The weekday row sticks just below the header, whose height changes as its buttons wrap
+  const [headerHeight, setHeaderHeight] = useState(0);
+  useEffect(() => {
+    const header = stickyHeader.current;
+    if (!header) return;
+    const observer = new ResizeObserver(() => setHeaderHeight(header.offsetHeight));
+    observer.observe(header);
+    return () => observer.disconnect();
+  }, []);
   const [saveState, dispatch, saving] = useActionState(
     async (prev: SaveState, toSave: PlanEdits): Promise<SaveState> => {
       try {
@@ -113,6 +126,25 @@ export default function PlanView({ plan, email }: { plan: Plan; email: string })
         next.add(startDate);
       }
       return next;
+    });
+  }
+
+  // Expands a week and scrolls to it (from the load chart), clear of the sticky header.
+  // Expanding a week doesn't move its top, so the scroll can be worked out before the re-render.
+  function showWeek(weekStart: string) {
+    setExpandedWeeks((prev) => new Set(prev).add(weekStart));
+    const target = [
+      ...document.querySelectorAll(`[data-week-start="${weekStart}"], [data-mobile-week="${weekStart}"]`),
+    ].find((el) => el.getClientRects().length > 0);
+    if (!target) return;
+    // On desktop the header and weekday row stay at the top of the screen; on a phone nothing does
+    const covered = [stickyHeader.current, weekdays.current]
+      .filter((el) => el && el.getClientRects().length > 0 && getComputedStyle(el).position === "sticky")
+      .reduce((sum, el) => sum + el!.offsetHeight, 0);
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    window.scrollTo({
+      top: target.getBoundingClientRect().top + window.scrollY - covered - 8,
+      behavior: reduceMotion ? "auto" : "smooth",
     });
   }
 
@@ -181,7 +213,7 @@ export default function PlanView({ plan, email }: { plan: Plan; email: string })
 
   return (
     <>
-      <div className="md:sticky top-0 z-30 bg-white">
+      <div ref={stickyHeader} className="md:sticky top-0 z-30 bg-white">
         <SiteHeader email={email} onLeave={confirmLeave} />
         <div data-plan-header className="flex flex-wrap items-end gap-x-4 gap-y-3 px-4 md:px-6 pt-4 pb-3 border-b md:border-b-0 border-zinc-200">
           <div className="w-full md:w-auto">
@@ -269,19 +301,8 @@ export default function PlanView({ plan, email }: { plan: Plan; email: string })
             {saving ? "Saving…" : saved ? "Saved" : "Save"}
           </button>
         </div>
-        <div className="hidden md:grid gap-px px-6 py-1.5 bg-zinc-50 border-y border-zinc-200" style={{ gridTemplateColumns: 'minmax(0, 1.5fr) repeat(7, minmax(0, 1fr))' }}>
-          <div />
-          {WEEKDAYS.map((day) => (
-            <div
-              key={day}
-              className="text-xs font-semibold text-zinc-500 px-1"
-            >
-              {day}
-            </div>
-          ))}
-        </div>
       </div>
-      <div className="p-4 md:p-6 md:pt-3">
+      <div className="px-4 md:px-6 py-4">
         {saveState.failed && !saving && (
           <div className="mb-4 text-sm border border-red-200 bg-red-50 rounded p-3 flex items-center gap-3">
             <p className="text-red-700">
@@ -310,6 +331,25 @@ export default function PlanView({ plan, email }: { plan: Plan; email: string })
             </button>
           </div>
         )}
+        <LoadChart chart={loadChart(summaries, blockStarts)} onShowWeek={showWeek} />
+      </div>
+      <div
+        ref={weekdays}
+        data-weekdays
+        className="hidden md:grid md:sticky z-20 gap-px px-6 py-1.5 bg-zinc-50 border-y border-zinc-200"
+        style={{ top: headerHeight, gridTemplateColumns: "minmax(0, 1.5fr) repeat(7, minmax(0, 1fr))" }}
+      >
+        <div />
+        {WEEKDAYS.map((day) => (
+          <div
+            key={day}
+            className="text-xs font-semibold text-zinc-500 px-1"
+          >
+            {day}
+          </div>
+        ))}
+      </div>
+      <div className="px-4 pb-4 md:px-6 md:pb-6 md:pt-3">
         {summaries.map((summary, i) => {
           const weekActivities = byWeek.get(summary.startDate) ?? [];
           const weekActions: WeekActions = {

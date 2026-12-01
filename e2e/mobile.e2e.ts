@@ -148,3 +148,24 @@ test("week 1 shows the prior weeks prompt, and expanding shows the stats", async
   await firstWeek.getByRole("button", { name: "Add prior weeks" }).click();
   await expect(dialog(page).getByRole("heading", { name: "Prior weeks" })).toBeVisible();
 });
+
+test("tapping a week in the load chart shows its numbers, and Show week goes to it", async ({ page, signIn, seedPlan }) => {
+  const me = await signIn();
+  const plan = await seedPlan(me, {
+    weekCount: 40,
+    activities: [run("a", "2026-12-08", 10), run("b", "2026-12-15", 12), run("c", "2026-12-20", 16)],
+  });
+  await page.goto(`/plans/${plan.id}`);
+  await expectNoSidewaysScroll(page);
+  const chart = page.locator("[data-load-chart]");
+
+  // a tap only shows the numbers, so the page stays put
+  await page.locator('[data-chart-week="2026-12-14"]').tap();
+  await expect(chart.locator("[data-chart-details]")).toContainText("Week 2 · Dec 14 – Dec 20");
+  await expect(chart.locator("[data-chart-details]")).toContainText("Acute 28 km");
+  await expect(mobileWeek(page, "2026-12-14")).not.toContainText("Chronic distance");
+
+  await chart.getByRole("button", { name: "Show week ›" }).tap();
+  await expect(mobileWeek(page, "2026-12-14")).toContainText("Chronic distance");
+  await expect(mobileWeek(page, "2026-12-14")).toBeInViewport();
+});

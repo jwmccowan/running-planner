@@ -22,6 +22,7 @@
 | 6d | Deploy (Vercel + Neon)    | done | PR #21 |
 | 6e | Browser tests (Playwright in CI) | done | PR #23 |
 | 5g | Longest run check (+ prior longest run) | done | PR #57 |
+| 5h | Load chart for the whole plan | done | #58 |
 | 7  | Polish (color, layout)    | todo   |             |
 
 ## Decisions
