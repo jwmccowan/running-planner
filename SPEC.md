@@ -87,6 +87,7 @@ Each run is compared with the longest run in the 6 weeks (42 days) before its da
 - For runs whose 6-week window starts before the plan, `priorLongestRun` counts as one of the earlier runs.
 - Missed runs and runs of 0 km aren't checked and don't count as earlier runs. A run with no earlier runs (and no prior longest run) isn't checked.
 - Over 10% is a **warning** (amber ▲ on the run), over 15% an **alert** (red ▲). Exactly 10% or 15% doesn't count.
+- An increase of 1 km or less is never flagged, so small steps on short runs (4.5 → 5.5 km is +22%) don't get a ▲.
 - The week summary shows the week's longest run with its increase: green within 10%, amber for a warning, red for an alert, uncoloured when it isn't checked.
 
 ### Configuration
@@ -101,6 +102,7 @@ The following values should be defined centrally so they're easy to change:
 | `longRunLookbackWeeks` | 6   | Weeks a run is compared against          |
 | `longRunWarningPercent` | 10 | Increase above which a run is a warning  |
 | `longRunAlertPercent` | 15   | Increase above which a run is an alert   |
+| `longRunMinFlaggedKm` | 1 | Increase (km) at or below which a run isn't flagged |
 | `generatedIncreasePercent` | 7.5 | Suggested target for a generated week: increase on the bigger of the last two weeks |
 
 ## Views

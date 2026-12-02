@@ -12,8 +12,9 @@ function countedRuns(activities: Activity[]): Activity[] {
 }
 
 // Rounding first means exactly +10% (11 km after 10 km) isn't "more than 10%" because of floating point
-function longRunLevel(increasePercent: number): LongRunLevel {
+function longRunLevel(increasePercent: number, increaseKm: number): LongRunLevel {
   const percent = Math.round(increasePercent * 1000) / 1000;
+  if (Math.round(increaseKm * 1000) / 1000 <= config.longRunMinFlaggedKm) return "ok";
   if (percent > config.longRunAlertPercent) return "alert";
   if (percent > config.longRunWarningPercent) return "warning";
   return "ok";
@@ -41,7 +42,7 @@ export function longRunChecks(
     }
     if (previousLongest <= 0) return;
     const increasePercent = ((run.distance - previousLongest) / previousLongest) * 100;
-    checks.set(run.id, { previousLongest, increasePercent, level: longRunLevel(increasePercent) });
+    checks.set(run.id, { previousLongest, increasePercent, level: longRunLevel(increasePercent, run.distance - previousLongest) });
   });
   return checks;
 }

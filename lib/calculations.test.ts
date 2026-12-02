@@ -234,6 +234,14 @@ describe("longRunChecks", () => {
     expect(level(11.6)).toBe("alert");
   });
 
+  it("doesn't flag an increase of 1 km or less, however big in percent", () => {
+    const level = (distance: number) =>
+      longRunChecks([run("2025-03-04", 4.5), run("2025-03-09", distance)], start).get(`2025-03-09-${distance}`)?.level;
+    expect(level(5)).toBe("ok"); // +11%
+    expect(level(5.5)).toBe("ok"); // +22%
+    expect(level(5.6)).toBe("alert");
+  });
+
   it("forgets runs more than 6 weeks before", () => {
     // 42 days before 2025-04-15 is 2025-03-04, so the 20 km on 2025-03-03 is outside the window
     const checks = longRunChecks([run("2025-03-03", 20), run("2025-03-04", 10), run("2025-04-15", 11)], start);
