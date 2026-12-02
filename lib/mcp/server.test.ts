@@ -60,11 +60,47 @@ describe("list_plans", () => {
     expect(JSON.stringify(result.content)).not.toContain("Bob's plan");
   });
 
-  it("is listed as a read-only tool", async () => {
+});
+
+describe("tools/list", () => {
+  it("lists the read-only tools", async () => {
     const { tools } = await call(ALICE, "tools/list");
     expect(tools.map((t: { name: string; annotations?: { readOnlyHint?: boolean } }) => [t.name, t.annotations?.readOnlyHint])).toEqual([
       ["list_plans", true],
+      ["get_plan", true],
     ]);
+  });
+});
+
+describe("get_plan", () => {
+  it("shows the caller's plan, limited to the requested weeks", async () => {
+    const plan = await createPlan(db, { name: "Spring build", startDate: "2026-12-07", weekCount: 8 }, ALICE);
+
+    const result = await call(ALICE, "tools/call", {
+      name: "get_plan",
+      arguments: { planId: plan.id, from: "2026-12-14", to: "2026-12-20" },
+    });
+
+    const text = result.content[0].text;
+    expect(text).toContain(`Spring build (id: ${plan.id}): 2026-12-07 to 2027-01-31, 8 weeks`);
+    expect(text).toContain("Week 2 (2026-12-14 to 2026-12-20):");
+    expect(text).not.toContain("Week 1 ");
+    expect(text).not.toContain("Week 3 ");
+  });
+
+  it("treats someone else's plan as not found", async () => {
+    const plan = await createPlan(db, { name: "Bob's plan", startDate: "2026-12-07", weekCount: 4 }, BOB);
+
+    const result = await call(ALICE, "tools/call", { name: "get_plan", arguments: { planId: plan.id } });
+
+    expect(result.isError).toBe(true);
+    expect(result.content[0].text).toBe(`No plan with id ${plan.id}. Use list_plans to see the user's plans.`);
+  });
+
+  it("rejects dates that aren't YYYY-MM-DD", async () => {
+    const plan = await createPlan(db, { name: "Spring build", startDate: "2026-12-07", weekCount: 8 }, ALICE);
+    const result = await call(ALICE, "tools/call", { name: "get_plan", arguments: { planId: plan.id, from: "next week" } });
+    expect(result.isError).toBe(true);
   });
 });
 
