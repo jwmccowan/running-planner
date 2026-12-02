@@ -27,9 +27,11 @@ assertServerEnv();
 const isPreview = process.env.VERCEL_ENV === "preview";
 const oAuthProxySecret = process.env.OAUTH_PROXY_SECRET;
 
-// The MCP endpoint that access tokens are issued for (their audience). Previews have no
-// BETTER_AUTH_URL, so they use the branch URL (Claude must connect through that host).
-export const mcpResource = `${process.env.BETTER_AUTH_URL ?? `https://${process.env.VERCEL_BRANCH_URL}`}/mcp`;
+// MCP access tokens are issued by and for one fixed URL. Previews have no BETTER_AUTH_URL,
+// so they use the branch URL, and Claude must connect through that host.
+const mcpOrigin = process.env.BETTER_AUTH_URL ?? `https://${process.env.VERCEL_BRANCH_URL}`;
+export const mcpIssuer = `${mcpOrigin}/api/auth`;
+export const mcpResource = `${mcpOrigin}/mcp`;
 
 export const auth = betterAuth({
   // Previews have per-deployment URLs, so accept only this deployment's own hosts.
