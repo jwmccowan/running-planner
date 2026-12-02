@@ -131,7 +131,6 @@ test("generating a week replaces its activities with runs that add up to the tar
   const me = await signIn();
   const plan = await seedPlan(me, {
     priorWeeklyDistances: [40],
-    priorLongestRun: 14,
     activities: [run("old", "2026-12-08", 10)],
   });
   await page.goto(`/plans/${plan.id}`);
@@ -140,14 +139,15 @@ test("generating a week replaces its activities with runs that add up to the tar
   await firstWeek.locator("> div").first().click();
   await firstWeek.getByRole("button", { name: "Generate week…" }).click();
 
-  // the target is suggested from chronic distance (40 × 1.15), and existing activities are replaced
-  await expect(dialog(page).getByLabel("Weekly distance")).toHaveValue("46");
+  // the target is suggested from the last week (40 + 7.5%), and existing activities are replaced
+  await expect(dialog(page).getByLabel("Weekly distance")).toHaveValue("43");
   await expect(dialog(page)).toContainText("This replaces the 1 activity already in this week.");
+  await dialog(page).getByLabel("Runs").selectOption("3");
+  await dialog(page).getByLabel("Weekly distance").fill("12");
   await dialog(page).getByRole("button", { name: "Replace week" }).click();
 
-  // 4 runs by default; the long run is capped at the prior 14 km + 10%
-  await expect(firstWeek).toContainText("Acute distance: 46");
-  await expect(firstWeek).toContainText("Longest run: 15");
+  await expect(firstWeek).toContainText("Acute distance: 12");
+  await expect(firstWeek).toContainText("Longest run: 5");
   await expect(day(page, "2026-12-13")).toContainText("Long run");
   await expect(day(page, "2026-12-09")).toContainText("Workout");
 
@@ -157,10 +157,9 @@ test("generating a week replaces its activities with runs that add up to the tar
   await header(page).getByRole("button", { name: "Redo" }).click();
   await savePlanAndWait(page);
   const saved = await dbPlan(plan.id, me);
-  expect(saved.activities.map((a) => [a.date, a.distance]).sort()).toEqual([
-    ["2026-12-08", 12.5],
-    ["2026-12-09", 8.5],
-    ["2026-12-11", 10],
-    ["2026-12-13", 15],
+  expect(saved.activities.map((a) => [a.date, a.distance, a.intenseDistance]).sort()).toEqual([
+    ["2026-12-09", 3, 1],
+    ["2026-12-11", 4, 0],
+    ["2026-12-13", 5, 0],
   ]);
 });

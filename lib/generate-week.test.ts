@@ -1,11 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  generateWeek,
-  longRunCap,
-  previousLongestForWeek,
-  RUN_COUNTS,
-  suggestedWeekTarget,
-} from "./generate-week";
+import { generateWeek, RUN_COUNTS, suggestedWeekTarget } from "./generate-week";
 import type { Activity } from "./types";
 
 const monday = "2026-12-07";
@@ -21,123 +15,113 @@ const summary = (activities: Activity[]) =>
 const total = (activities: Activity[]) => activities.reduce((sum, a) => sum + a.distance, 0);
 
 describe("suggestedWeekTarget", () => {
-  it("is 1.15× chronic distance, rounded to 0.5 km", () => {
-    expect(suggestedWeekTarget(30)).toBe(34.5);
-    expect(suggestedWeekTarget(41)).toBe(47);
-  });
-});
-
-describe("previousLongestForWeek", () => {
-  const run = (date: string, distance: number, status?: "missed"): Activity => ({
-    id: `${date}-${distance}`,
-    name: "Run",
-    date,
-    distance,
-    intenseDistance: 0,
-    type: "run",
-    runType: "easy",
-    status,
-  });
-  // Plan starts Mon 2026-12-07; the week of 2027-01-18 ends Sun 2027-01-24, whose window starts 2026-12-13
-  const planStart = "2026-12-07";
-
-  it("is the longest run in the 6 weeks before the week's Sunday, ignoring the week itself", () => {
-    const activities = [run("2026-12-12", 30), run("2026-12-13", 14), run("2027-01-17", 12), run("2027-01-18", 20)];
-    expect(previousLongestForWeek(activities, "2027-01-18", planStart, null)).toBe(14);
+  it("is the bigger of the last two weeks plus 7.5%, rounded to 0.5 km", () => {
+    expect(suggestedWeekTarget([40, 44], 42)).toBe(47.5);
+    expect(suggestedWeekTarget([10], 10)).toBe(11);
   });
 
-  it("ignores missed runs", () => {
-    expect(previousLongestForWeek([run("2027-01-10", 20, "missed"), run("2027-01-11", 9)], "2027-01-18", planStart, null)).toBe(9);
+  it("comes back from a single down week to where the week before was", () => {
+    expect(suggestedWeekTarget([50, 35], 45)).toBe(54);
   });
 
-  it("uses the prior longest run when the window reaches before the plan", () => {
-    expect(previousLongestForWeek([run("2026-12-08", 9)], "2026-12-14", planStart, 12)).toBe(12);
-    expect(previousLongestForWeek([], "2027-01-18", planStart, 12)).toBeNull();
-  });
-});
-
-describe("longRunCap", () => {
-  it("allows 10% over the previous longest, rounded down to 0.5 km", () => {
-    expect(longRunCap(14)).toBe(15);
-    expect(longRunCap(10)).toBe(11);
+  it("is capped at the top of the ideal acute range", () => {
+    expect(suggestedWeekTarget([40.1, 18], 30)).toBe(39); // 30 × 1.3
   });
 
-  it("allows at least 0.5 km and at most 2 km more", () => {
-    expect(longRunCap(3)).toBe(3.5);
-    expect(longRunCap(30)).toBe(32);
+  it("is null with no history", () => {
+    expect(suggestedWeekTarget([], null)).toBeNull();
   });
 });
 
 describe("generateWeek", () => {
-  it("builds a 5-run week: long, second, workout and easy runs on their days", () => {
-    expect(summary(generateWeek(monday, 40, 5, 14))).toEqual([
-      ["2026-12-08", "easy", 6, 0],
-      ["2026-12-09", "workout", 8, 4],
-      ["2026-12-11", "easy", 8, 0],
-      ["2026-12-12", "easy", 6, 0],
-      ["2026-12-13", "long", 12, 0],
+  it("matches a hand-made 3-run build", () => {
+    const weeks = [12, 13, 14, 15.5].map((km) => summary(generateWeek(monday, km, 3)).map(([, , d, i]) => [d, i]));
+    // [workout, intense], [easy], [long]
+    expect(weeks).toEqual([
+      [[3, 1], [4, 0], [5, 0]],
+      [[3, 1], [4.5, 0], [5.5, 0]],
+      [[3.5, 1.5], [4.5, 0], [6, 0]],
+      [[4, 2], [5, 0], [6.5, 0]],
     ]);
   });
 
-  it("caps the long run and gives the rest to the easy runs", () => {
-    expect(summary(generateWeek(monday, 40, 5, 10))).toEqual([
-      ["2026-12-08", "easy", 7, 0],
-      ["2026-12-09", "workout", 8, 4],
-      ["2026-12-11", "easy", 7, 0],
-      ["2026-12-12", "easy", 7, 0],
-      ["2026-12-13", "long", 11, 0],
+  it("matches a hand-made 4-run week", () => {
+    expect(summary(generateWeek(monday, 46, 4))).toEqual([
+      ["2026-12-08", "easy", 11, 0],
+      ["2026-12-10", "easy", 9, 0],
+      ["2026-12-11", "workout", 10, 7],
+      ["2026-12-13", "long", 16, 0],
     ]);
   });
 
-  it("splits evenly when the cap would leave an easy run longer than the long run", () => {
-    expect(summary(generateWeek(monday, 30, 2, 10))).toEqual([
-      ["2026-12-09", "easy", 15, 0],
-      ["2026-12-13", "long", 15, 0],
+  it("matches a hand-made 5-run week", () => {
+    expect(summary(generateWeek(monday, 54, 5))).toEqual([
+      ["2026-12-08", "easy", 10, 0],
+      ["2026-12-09", "workout", 10, 7],
+      ["2026-12-11", "easy", 10, 0],
+      ["2026-12-12", "easy", 8, 0],
+      ["2026-12-13", "long", 16, 0],
     ]);
   });
 
-  it("builds a 3-run week with no second run", () => {
-    expect(summary(generateWeek(monday, 30, 3, null))).toEqual([
-      ["2026-12-09", "workout", 6, 3],
-      ["2026-12-11", "easy", 10.5, 0],
-      ["2026-12-13", "long", 13.5, 0],
+  it("grows the warm-up and cool-down with the workout", () => {
+    const intense = (km: number) => generateWeek(monday, km, 4).find((a) => a.name === "Workout")!.intenseDistance;
+    expect(intense(20)).toBe(2.5); // 4.5 km workout, 1 km each side
+    expect(intense(40)).toBe(6); // 9 km, 1.5 km each side
+    expect(intense(60)).toBe(9); // 13 km, 2 km each side
+  });
+
+  it("builds a 2-run week with no workout", () => {
+    expect(summary(generateWeek(monday, 30, 2))).toEqual([
+      ["2026-12-09", "easy", 14, 0],
+      ["2026-12-13", "long", 16, 0],
     ]);
   });
 
-  it("puts a single run on Sunday at the full target, ignoring the cap", () => {
-    expect(summary(generateWeek(monday, 10, 1, 5))).toEqual([["2026-12-13", "long", 10, 0]]);
+  it("rounds runs of 8 km or more down to whole km, giving the spare to a 7.5 km run first", () => {
+    // by shares: 6, 7.5, 9.5
+    expect(summary(generateWeek(monday, 23, 3)).map(([, , d]) => d)).toEqual([6, 8, 9]);
   });
 
-  it("keeps warm-up and cool-down between 1 and 2 km each", () => {
-    const workout = (target: number) => generateWeek(monday, target, 4, null).find((a) => a.name === "Workout")!;
-    expect([workout(10).distance, workout(10).intenseDistance]).toEqual([3, 1]);
-    expect([workout(100).distance, workout(100).intenseDistance]).toEqual([14, 10]);
+  it("otherwise gives the spare to the shortest run it makes whole", () => {
+    // by shares: 6, 5, 5.5, 8.5
+    expect(summary(generateWeek(monday, 25, 4)).map(([, , d]) => d)).toEqual([6, 5, 6, 8]);
+  });
+
+  it("gives the spare to the shortest run when every run is 8 km or more", () => {
+    // by shares: 12, 9.5, 11, 17.5
+    expect(summary(generateWeek(monday, 50, 4)).map(([, , d]) => d)).toEqual([12, 10, 11, 17]);
+  });
+
+  it("puts a single run on Sunday at the full target", () => {
+    expect(summary(generateWeek(monday, 10, 1))).toEqual([["2026-12-13", "long", 10, 0]]);
   });
 
   it("rounds the target to 0.5 km", () => {
-    expect(total(generateWeek(monday, 37.3, 4, null))).toBe(37.5);
+    expect(total(generateWeek(monday, 37.3, 4))).toBe(37.5);
   });
 
   it("names runs and gives each a new id", () => {
-    const week = generateWeek(monday, 40, 4, null, counter());
+    const week = generateWeek(monday, 40, 4, counter());
     expect(week.map((a) => [a.id, a.name])).toEqual([
       ["g1", "Easy run"],
-      ["g2", "Workout"],
-      ["g3", "Easy run"],
+      ["g2", "Easy run"],
+      ["g3", "Workout"],
       ["g4", "Long run"],
     ]);
   });
 
-  it.each(RUN_COUNTS)("with %i runs, adds up to the target in 0.5 km steps with the long run longest", (runs) => {
-    for (const target of [20, 33.5, 47, 80]) {
-      for (const previousLongest of [null, 8, 20]) {
-        const week = generateWeek(monday, target, runs, previousLongest);
-        expect(week).toHaveLength(runs);
-        expect(total(week)).toBe(target);
-        expect(week.every((a) => a.distance > 0 && Number.isInteger(a.distance * 2))).toBe(true);
-        const long = week.find((a) => a.type === "run" && a.runType === "long")!;
-        expect(week.every((a) => a.distance <= long.distance)).toBe(true);
-      }
+  it.each(RUN_COUNTS)("with %i runs, adds up to the target in 0.5 km steps, whole km from 8 km, with the long run longest", (runs) => {
+    for (const target of [3, 12, 18, 33.5, 47, 80]) {
+      const week = generateWeek(monday, target, runs);
+      expect(week).toHaveLength(runs);
+      expect(total(week)).toBe(target);
+      expect(week.every((a) => a.distance > 0 && Number.isInteger(a.distance * 2))).toBe(true);
+      expect(week.every((a) => a.intenseDistance <= a.distance)).toBe(true);
+      const hasShortRun = week.some((a) => a.distance < 8);
+      expect(!hasShortRun || week.every((a) => a.distance < 8 || Number.isInteger(a.distance))).toBe(true);
+      const long = week.find((a) => a.name === "Long run")!;
+      expect(week.every((a) => a.distance <= long.distance)).toBe(true);
     }
   });
 });

@@ -21,7 +21,6 @@ import type { PlanSettingsFields } from "@/lib/plan-settings";
 import { computeWeekSummaries, groupActivitiesByWeek, longRunChecks } from "@/lib/calculations";
 import { WEEKDAYS } from "@/lib/dates";
 import { formatPlanRange } from "@/lib/format";
-import { previousLongestForWeek } from "@/lib/generate-week";
 import { loadChart } from "@/lib/load-chart";
 import { planEndDate } from "@/lib/plan-settings";
 import { useUndoHistory } from "@/lib/use-undo-history";
@@ -425,8 +424,10 @@ export default function PlanView({ plan, email }: { plan: Plan; email: string })
         {generatingWeek && (
           <GenerateWeekModal
             weekStart={generatingWeek}
+            lastTwoWeeks={[...priorWeeklyDistances, ...summaries.map((s) => s.acuteDistance)]
+              .slice(0, priorWeeklyDistances.length + summaries.findIndex((s) => s.startDate === generatingWeek))
+              .slice(-2)}
             chronicDistance={summaries.find((s) => s.startDate === generatingWeek)?.chronicDistance ?? null}
-            previousLongest={previousLongestForWeek(activities, generatingWeek, startDate, priorLongestRun)}
             existingCount={byWeek.get(generatingWeek)?.length ?? 0}
             onSave={(generated) => handleWeekGenerate(generatingWeek, generated)}
             onClose={() => setGeneratingWeek(null)}

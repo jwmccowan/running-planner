@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
-import { DISTANCE_UNIT, formatDistance, formatWeekRange } from "@/lib/format";
+import { DISTANCE_UNIT, formatWeekRange } from "@/lib/format";
 import { generateWeek, RUN_COUNTS, suggestedWeekTarget, type RunCount } from "@/lib/generate-week";
 import { addDays } from "@/lib/dates";
 import { limits } from "@/lib/limits";
@@ -13,23 +13,21 @@ const DEFAULT_RUN_COUNT: RunCount = 4;
 
 export default function GenerateWeekModal({
   weekStart,
+  lastTwoWeeks,
   chronicDistance,
-  previousLongest,
   existingCount,
   onSave,
   onClose,
 }: {
   weekStart: string;
+  lastTwoWeeks: number[];
   chronicDistance: number | null;
-  previousLongest: number | null;
   existingCount: number;
   onSave: (activities: Activity[]) => void;
   onClose: () => void;
 }) {
   const [runCount, setRunCount] = useState<RunCount>(DEFAULT_RUN_COUNT);
-  const [targetDraft, setTargetDraft] = useState(
-    chronicDistance === null ? "" : String(suggestedWeekTarget(chronicDistance))
-  );
+  const [targetDraft, setTargetDraft] = useState(() => String(suggestedWeekTarget(lastTwoWeeks, chronicDistance) ?? ""));
   const idPrefix = useId();
 
   const target = parseFloat(targetDraft) || 0;
@@ -37,13 +35,13 @@ export default function GenerateWeekModal({
   const targetValid = target > 0 && target <= maxTarget;
 
   function handleSave() {
-    onSave(generateWeek(weekStart, target, runCount, previousLongest));
+    onSave(generateWeek(weekStart, target, runCount));
   }
 
   return (
     <Dialog
       title={`Generate ${formatWeekRange(weekStart, addDays(weekStart, 6))}`}
-      description="A long run on Sunday, a workout on Wednesday and easy runs for the rest. Move or edit them afterwards."
+      description="Fills the week with runs you can edit afterwards."
       onClose={onClose}
     >
       <div className="flex flex-col gap-2">
@@ -83,7 +81,7 @@ export default function GenerateWeekModal({
       <p className="text-xs text-zinc-500 mt-1">
         {chronicDistance === null
           ? "No earlier weeks to suggest a distance from."
-          : `Suggested from a chronic distance of ${formatDistance(chronicDistance)}.`}
+          : "Suggested based on your last two weeks."}
       </p>
 
       {targetDraft.trim() !== "" && !targetValid && (

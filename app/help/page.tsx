@@ -98,11 +98,11 @@ export default async function HelpPage() {
           <Section id="generate" title="Generating a week">
             <p>
               Open a week and choose <strong>Generate week…</strong> to fill it with runs. Pick how many runs
-              and a weekly distance; the distance starts at{" "}
-              {`${config.generatedWeekMultiplier}× your chronic distance.`}
+              and a weekly distance;{" "}
+              {`the distance starts at the bigger of your last two weeks plus ${config.generatedIncreasePercent}%, so a single down week doesn't hold you back, but never above ${config.acuteRangeHigh}× your chronic distance.`}
             </p>
             <p>
-              {`You get a long run on Sunday, a workout on Wednesday with about ${config.generatedIntensePercent}% of the week at an intense effort, and easy runs for the rest. With 4 or more runs, a second longer run goes on Friday. The long run grows by at most ${config.longRunWarningPercent}% (between ${config.generatedLongRunMinIncrease} and ${config.generatedLongRunMaxIncrease} km) over your longest run in the previous ${config.longRunLookbackWeeks} weeks.`}
+              The distance is split into a long run on Sunday, a midweek workout about the size of an easy run, and easy runs for the rest. The workout has a 1–2 km warm-up and cool-down around its intense part. Runs of 8 km or more are whole kilometres. The split doesn&apos;t look at your history, so keep an eye on the week&apos;s stats and the long-run ▲ after generating.
             </p>
             <p>
               It replaces anything already in the week, and you can undo it. It&apos;s a starting point: move
