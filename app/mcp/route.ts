@@ -1,17 +1,17 @@
-import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
+import { requireMcpAuth } from "@better-auth/mcp";
+import { createMcpHandler } from "@modelcontextprotocol/server";
+import { auth, mcpResource } from "@/lib/auth";
 import { getDb } from "@/lib/db";
 import { createMcpServer } from "@/lib/mcp/server";
 
-// Development only until OAuth is added: every call acts as MCP_DEV_USER_ID.
-export async function POST(request: Request): Promise<Response> {
-  const userId = process.env.MCP_DEV_USER_ID;
-  if (process.env.NODE_ENV === "production" || !userId) return new Response(null, { status: 404 });
-
-  const server = createMcpServer(getDb(), userId);
-  const transport = new WebStandardStreamableHTTPServerTransport({
-    sessionIdGenerator: undefined,
-    enableJsonResponse: true,
-  });
-  await server.connect(transport);
-  return transport.handleRequest(request);
-}
+// Without a valid access token, requireMcpAuth answers 401 with a pointer to the
+// protected resource metadata, which is how Claude finds out how to sign in.
+export const POST = requireMcpAuth(
+  auth,
+  (request, claims) => {
+    if (!claims.sub) return new Response(null, { status: 401 });
+    const userId = claims.sub;
+    return createMcpHandler(() => createMcpServer(getDb(), userId)).fetch(request);
+  },
+  { resource: mcpResource }
+);

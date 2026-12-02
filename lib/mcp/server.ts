@@ -1,4 +1,4 @@
-import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { McpServer } from "@modelcontextprotocol/server";
 import type { Db } from "../db";
 import { todayIso } from "../dates";
 import { formatDistance } from "../format";

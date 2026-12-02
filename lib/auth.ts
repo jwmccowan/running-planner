@@ -1,15 +1,35 @@
+import { cimd } from "@better-auth/cimd";
+import { fetchClientMetadataResource } from "@better-auth/cimd/node";
+import { mcp } from "@better-auth/mcp";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { nextCookies } from "better-auth/next-js";
-import { oAuthProxy } from "better-auth/plugins";
+import { jwt, oAuthProxy } from "better-auth/plugins";
 import { getDb } from "./db";
-import { account, session, user, verification } from "./db/schema";
+import {
+  account,
+  jwks,
+  oauthAccessToken,
+  oauthClient,
+  oauthClientAssertion,
+  oauthClientResource,
+  oauthConsent,
+  oauthRefreshToken,
+  oauthResource,
+  session,
+  user,
+  verification,
+} from "./db/schema";
 import { assertServerEnv } from "./env";
 
 assertServerEnv();
 
 const isPreview = process.env.VERCEL_ENV === "preview";
 const oAuthProxySecret = process.env.OAUTH_PROXY_SECRET;
+
+// The MCP endpoint that access tokens are issued for (their audience). Previews have no
+// BETTER_AUTH_URL, so they use the branch URL (Claude must connect through that host).
+export const mcpResource = `${process.env.BETTER_AUTH_URL ?? `https://${process.env.VERCEL_BRANCH_URL}`}/mcp`;
 
 export const auth = betterAuth({
   // Previews have per-deployment URLs, so accept only this deployment's own hosts.
@@ -24,8 +44,23 @@ export const auth = betterAuth({
   }),
   database: drizzleAdapter(getDb(), {
     provider: "pg",
-    schema: { user, session, account, verification },
+    schema: {
+      user,
+      session,
+      account,
+      verification,
+      jwks,
+      oauthClient,
+      oauthResource,
+      oauthClientResource,
+      oauthRefreshToken,
+      oauthAccessToken,
+      oauthConsent,
+      oauthClientAssertion,
+    },
   }),
+  // The jwt plugin's own /token route would sign session JWTs with the access-token key
+  disabledPaths: ["/token"],
   socialProviders: {
     google: {
       clientId: process.env.GOOGLE_CLIENT_ID ?? "",
@@ -33,6 +68,19 @@ export const auth = betterAuth({
     },
   },
   plugins: [
+    jwt({ disableSettingJwtHeader: true }),
+    // Lets Claude connect to /mcp as the signed-in user
+    mcp({
+      loginPage: "/sign-in",
+      consentPage: "/consent",
+      resource: mcpResource,
+      // Fallback for clients without a client ID metadata document. Registering only creates a client;
+      // it gets no access until a user signs in and allows it.
+      allowDynamicClientRegistration: true,
+      allowUnauthenticatedClientRegistration: true,
+      clientRegistrationDefaultApplicationType: "infer",
+    }),
+    cimd({ fetchClientMetadataResource, metadataProfile: "mcp-2026-07-28" }),
     // Previews sign in through production's Google callback (Google only allows fixed redirect URLs)
     ...(oAuthProxySecret
       ? [

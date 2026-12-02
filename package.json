@@ -15,7 +15,10 @@
     "test:e2e": "playwright test"
   },
   "dependencies": {
-    "@modelcontextprotocol/sdk": "1.32.2",
+    "@better-auth/cimd": "1.7.23",
+    "@better-auth/mcp": "1.7.23",
+    "@better-auth/oauth-provider": "1.7.23",
+    "@modelcontextprotocol/server": "2.4.0",
     "@vercel/analytics": "2.0.1",
     "better-auth": "1.7.23",
     "drizzle-orm": "0.45.4",

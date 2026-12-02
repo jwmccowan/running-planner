@@ -51,3 +51,13 @@ export async function deleteAccountAction(confirmation: string): Promise<void> {
   await deleteAccount(getDb(), user.id);
   redirect("/sign-in?deleted=1");
 }
+
+// Allow or deny an app (e.g. Claude) access to your plans; Better Auth sends you back to the app
+export async function oauthConsentAction(oauthQuery: string, accept: boolean): Promise<void> {
+  await requireUser();
+  const { url } = await auth.api.oauth2Consent({
+    body: { accept, oauth_query: oauthQuery },
+    headers: await headers(),
+  });
+  redirect(url);
+}

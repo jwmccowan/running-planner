@@ -1,3 +1,5 @@
+import { oauthProviderClient } from "@better-auth/oauth-provider/client";
 import { createAuthClient } from "better-auth/react";
 
-export const authClient = createAuthClient();
+// oauthProviderClient carries an OAuth request (e.g. Claude connecting) through sign-in
+export const authClient = createAuthClient({ plugins: [oauthProviderClient()] });
