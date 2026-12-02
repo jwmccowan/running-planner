@@ -59,13 +59,19 @@ async function exchangeCode(request: APIRequestContext, clientId: string, code: 
   return (await response.json()) as { access_token: string; refresh_token?: string };
 }
 
-async function connect(page: Page, request: APIRequestContext): Promise<string> {
+async function connect(page: Page, request: APIRequestContext) {
   const clientId = await registerClient(request);
   const verifier = await startAuthorization(page, clientId);
   await page.getByRole("button", { name: "Allow" }).click();
   const code = (await callbackParams(page)).get("code");
   expect(code).toBeTruthy();
-  return (await exchangeCode(request, clientId, code!, verifier)).access_token;
+  return { clientId, ...(await exchangeCode(request, clientId, code!, verifier)) };
+}
+
+function refresh(request: APIRequestContext, clientId: string, refreshToken: string) {
+  return request.post(`${ISSUER}/oauth2/token`, {
+    form: { grant_type: "refresh_token", refresh_token: refreshToken, client_id: clientId, resource: MCP_URL },
+  });
 }
 
 function postMcp(request: APIRequestContext, body: object, token?: string) {
@@ -140,7 +146,7 @@ test("after you allow a client on the consent page, its token lists only your pl
 
 test("a token with a bad signature is rejected", async ({ page, request, signIn }) => {
   await signIn();
-  const token = await connect(page, request);
+  const { access_token: token } = await connect(page, request);
   const [header, payload, signature] = token.split(".");
   const tampered = `${header}.${payload}.${signature.slice(0, -4)}AAAA`;
   expect((await postMcp(request, { method: "tools/list" }, tampered)).status()).toBe(401);
@@ -168,4 +174,30 @@ test("the consent page without a valid signed request says the link has expired"
   await page.goto("/consent?client_id=made-up&sig=forged");
   await expect(page.getByRole("heading", { name: "This link has expired" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Allow" })).toHaveCount(0);
+});
+
+test("the account page lists connected apps, and Disconnect cuts the app off straight away", async ({
+  page,
+  request,
+  signIn,
+}) => {
+  await signIn();
+  await page.goto("/account");
+  await expect(page.getByText("No apps can use your plans")).toBeVisible();
+
+  const { clientId, access_token, refresh_token } = await connect(page, request);
+  expect(refresh_token).toBeTruthy();
+  expect((await postMcp(request, { method: "tools/list" }, access_token)).status()).toBe(200);
+
+  await page.goto("/account");
+  const apps = page.getByRole("region", { name: "Connected apps" });
+  await expect(apps.getByText("Test MCP client")).toBeVisible();
+  await apps.getByRole("button", { name: "Disconnect Test MCP client" }).click();
+  await expect(page.getByText("No apps can use your plans")).toBeVisible();
+
+  // The access token hasn't expired, but /mcp refuses it and asks the client to sign in again
+  const response = await postMcp(request, { method: "tools/list" }, access_token);
+  expect(response.status()).toBe(401);
+  expect(response.headers()["www-authenticate"]).toContain('error="invalid_token"');
+  expect((await refresh(request, clientId, refresh_token!)).ok()).toBe(false);
 });

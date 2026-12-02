@@ -171,7 +171,7 @@ Users can connect Buildweeks to their own Claude (claude.ai, Claude Desktop, Cla
 
 - **Connecting**: the user adds `https://buildweeks.app/mcp` as a connector in Claude. Claude is sent to Buildweeks to sign in with Google as usual, then a consent page asks "Allow access to your plans?" with Allow and Cancel. Claude only ever acts as that user and sees only plans they're a member of.
 - **Tools**: `list_plans` lists the user's plans with their ids, dates, length, total planned distance and whether each is current, upcoming or past. Planned: `get_plan` (week summaries and the stats above), `generate_week`, and adding, changing, moving or deleting activities. Edits will follow the same rules as the app: the plan version check, membership and roles. They're saved straight away, outside the browser's undo history.
-- **Disconnecting** (planned): the account page lists connected apps, each with Disconnect.
+- **Disconnecting**: the account page lists connected apps (the name each app gave itself, and when it was connected), each with Disconnect. Disconnecting takes effect immediately: the app's next call is refused and it has to ask for access again.
 - Out of scope for now: creating or deleting plans and changing plan settings from Claude.
 
 ## Data persistence

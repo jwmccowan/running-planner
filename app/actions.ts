@@ -1,11 +1,13 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import type { Plan } from "@/lib/types";
 import { getDb } from "@/lib/db";
 import { headers } from "next/headers";
 import { DELETE_ACCOUNT_CONFIRMATION } from "@/lib/account";
 import { auth } from "@/lib/auth";
+import { disconnectApp } from "@/lib/connected-apps";
 import { createPlan, deleteAccount, deletePlan, PlanConflictError, savePlan } from "@/lib/plan-store";
 import { planProblems, planSettingsProblems } from "@/lib/plan-validation";
 import { requireUser } from "@/lib/session";
@@ -60,4 +62,10 @@ export async function oauthConsentAction(oauthQuery: string, accept: boolean): P
     headers: await headers(),
   });
   redirect(url);
+}
+
+export async function disconnectAppAction(clientId: string): Promise<void> {
+  const user = await requireUser();
+  await disconnectApp(getDb(), user.id, clientId);
+  revalidatePath("/account");
 }
