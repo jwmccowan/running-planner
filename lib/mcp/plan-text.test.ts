@@ -40,8 +40,12 @@ describe("formatPlan", () => {
       "Prior weekly distances before the plan (oldest first): 30, 30, 30, 30 km. " +
         "Longest run in the 6 weeks before the plan: 10 km."
     );
-    expect(thresholds).toContain("within 0.8–1.3× chronic distance (the average of the previous 4 weeks)");
-    expect(thresholds).toContain("at least 80% of distance easy");
+    expect(thresholds).toBe(
+      "Thresholds (app defaults, not advice): acute distance should be within 0.8–1.3× chronic distance " +
+        "(the average of the previous 4 weeks); at least 80% of distance easy; a run is a warning when it's " +
+        "more than 10% longer than the longest run in the previous 6 weeks, an alert above 15%, and never " +
+        "flagged for 1 km or less. Missed runs and gym sessions don't count toward any of these."
+    );
   });
 
   it("shows each week's load and activities, with status and long-run flags", () => {

@@ -85,8 +85,8 @@ function postMcp(request: APIRequestContext, body: object, token?: string) {
   });
 }
 
-async function listPlansText(request: APIRequestContext, token: string): Promise<string> {
-  const response = await postMcp(request, { method: "tools/call", params: { name: "list_plans", arguments: {} } }, token);
+async function toolText(request: APIRequestContext, token: string, name: string, args: object = {}): Promise<string> {
+  const response = await postMcp(request, { method: "tools/call", params: { name, arguments: args } }, token);
   expect(response.status()).toBe(200);
   const body = await response.text();
   const json = body.startsWith("{") ? body : body.split("\n").find((line) => line.startsWith("data: "))!.slice(6);
@@ -138,10 +138,16 @@ test("after you allow a client on the consent page, its token lists only your pl
   const params = await callbackParams(page);
   expect(params.get("state")).toBe("test-state");
   const { access_token } = await exchangeCode(request, clientId, params.get("code")!, verifier);
-  const text = await listPlansText(request, access_token);
+  const text = await toolText(request, access_token, "list_plans");
   expect(text).toContain("My spring build");
   expect(text).toContain("2026-12-07 to 2027-01-31, 8 weeks");
   expect(text).not.toContain("Someone else's plan");
+
+  // Through the production build, whose minifier once garbled this text
+  const planId = text.match(/My spring build \(id: ([^)]+)\)/)![1];
+  const plan = await toolText(request, access_token, "get_plan", { planId, to: "2026-12-13" });
+  expect(plan).toContain("acute distance should be within 0.8–1.3× chronic distance (the average of the previous 4 weeks); at least 80% of distance easy;");
+  expect(plan).toContain("Week 1 (2026-12-07 to 2026-12-13):");
 });
 
 test("a token with a bad signature is rejected", async ({ page, request, signIn }) => {

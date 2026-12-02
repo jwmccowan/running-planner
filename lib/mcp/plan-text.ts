@@ -9,15 +9,10 @@ import type { Activity, LongRunCheck, Plan, WeekSummary } from "../types";
 
 const signedPercent = (n: number) => `${n >= 0 ? "+" : ""}${Math.round(n)}%`;
 
+// One template literal on purpose: the production minifier folds config constants into
+// template literals joined with +, and dropped parts of this text when it was written that way
 function thresholdsText(): string {
-  return (
-    `Thresholds (app defaults, not advice): acute distance should be within ${config.acuteRangeLow}–` +
-    `${config.acuteRangeHigh}× chronic distance (the average of the previous ${config.chronicWeeks} weeks); ` +
-    `at least ${config.easyTargetPercent}% of distance easy; a run is a warning when it's more than ` +
-    `${config.longRunWarningPercent}% longer than the longest run in the previous ${config.longRunLookbackWeeks} weeks, ` +
-    `an alert above ${config.longRunAlertPercent}%, and never flagged for ${config.longRunMinFlaggedKm} km or less. ` +
-    `Missed runs and gym sessions don't count toward any of these.`
-  );
+  return `Thresholds (app defaults, not advice): acute distance should be within ${config.acuteRangeLow}–${config.acuteRangeHigh}× chronic distance (the average of the previous ${config.chronicWeeks} weeks); at least ${config.easyTargetPercent}% of distance easy; a run is a warning when it's more than ${config.longRunWarningPercent}% longer than the longest run in the previous ${config.longRunLookbackWeeks} weeks, an alert above ${config.longRunAlertPercent}%, and never flagged for ${config.longRunMinFlaggedKm} km or less. Missed runs and gym sessions don't count toward any of these.`;
 }
 
 function longRunText(check: LongRunCheck): string {
