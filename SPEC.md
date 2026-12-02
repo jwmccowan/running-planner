@@ -165,9 +165,18 @@ The shares for 3–5 runs come from hand-made plans; 6 runs is extrapolated.
 - Distances are multiples of 0.5 km and add up exactly to the target (rounded to 0.5 km). Each run gets its share rounded down, and the leftover goes to the runs that lost the most to rounding. Runs of 8 km or more are then rounded down to whole km (so an out-and-back turns at a whole km), and each spare 0.5 km goes to the first of: a 7.5 km run, the shortest run it makes whole, the shortest run under 8 km, the shortest run.
 - Generating replaces every activity in the week, gym included. The dialog warns first if there are any. It's one undoable edit, and the runs can be moved or edited like any others.
 
+## Connecting Claude (MCP)
+
+Users can connect Buildweeks to their own Claude (claude.ai, Claude Desktop, Claude Code) and ask about their plans in chat. Buildweeks is a remote MCP server at `/mcp`.
+
+- **Connecting**: the user adds `https://buildweeks.app/mcp` as a connector in Claude. Claude is sent to Buildweeks to sign in with Google as usual, then a consent page asks "Allow access to your plans?" with Allow and Cancel. Claude only ever acts as that user and sees only plans they're a member of.
+- **Tools**: `list_plans` lists the user's plans with their ids, dates, length, total planned distance and whether each is current, upcoming or past. Planned: `get_plan` (week summaries and the stats above), `generate_week`, and adding, changing, moving or deleting activities. Edits will follow the same rules as the app: the plan version check, membership and roles. They're saved straight away, outside the browser's undo history.
+- **Disconnecting** (planned): the account page lists connected apps, each with Disconnect.
+- Out of scope for now: creating or deleting plans and changing plan settings from Claude.
+
 ## Data persistence
 
-AWS DynamoDB for storage. Details of the table schema and API layer will be determined at implementation time, but the data model above (a plan containing a flat list of activities) is the logical model regardless of how it's stored physically.
+Postgres (Neon in production) via Drizzle. The data model above (a plan containing a flat list of activities) is the logical model; the tables are in `lib/db/schema.ts`.
 
 ## Future features (out of scope, but inform design)
 
