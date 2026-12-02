@@ -26,8 +26,8 @@ const SHAPES = {
     slots: [
       { day: 1, kind: "easy" },
       { day: 2, kind: "workout" },
-      { day: 3, kind: "easy" },
       { day: 4, kind: "second" },
+      { day: 5, kind: "easy" },
       { day: 6, kind: "long" },
     ],
   },

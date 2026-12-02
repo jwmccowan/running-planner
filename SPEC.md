@@ -155,8 +155,8 @@ An expanded week has **Generate week…**, which fills the week with runs. The u
 | 2    | 55%            | easy (Wed), long (Sun) |
 | 3    | 45%            | workout (Wed), easy (Fri), long (Sun) |
 | 4    | 35%            | easy (Tue), workout (Wed), second (Fri), long (Sun) |
-| 5    | 30%            | as 4, plus easy (Thu) |
-| 6    | 27%            | as 5, plus easy (Sat) |
+| 5    | 30%            | as 4, plus easy (Sat) |
+| 6    | 27%            | as 5, plus easy (Thu) |
 
 - **Workout**: the intense part is 10% of the target; warm-up and cool-down are each half of that, rounded to 0.5 km and kept between 1 and 2 km.
 - **Second run**: 65% of the long run.

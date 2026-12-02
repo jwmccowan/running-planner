@@ -73,8 +73,8 @@ describe("generateWeek", () => {
     expect(summary(generateWeek(monday, 40, 5, 14))).toEqual([
       ["2026-12-08", "easy", 6, 0],
       ["2026-12-09", "workout", 8, 4],
-      ["2026-12-10", "easy", 6, 0],
       ["2026-12-11", "easy", 8, 0],
+      ["2026-12-12", "easy", 6, 0],
       ["2026-12-13", "long", 12, 0],
     ]);
   });
@@ -83,8 +83,8 @@ describe("generateWeek", () => {
     expect(summary(generateWeek(monday, 40, 5, 10))).toEqual([
       ["2026-12-08", "easy", 7, 0],
       ["2026-12-09", "workout", 8, 4],
-      ["2026-12-10", "easy", 7, 0],
       ["2026-12-11", "easy", 7, 0],
+      ["2026-12-12", "easy", 7, 0],
       ["2026-12-13", "long", 11, 0],
     ]);
   });
