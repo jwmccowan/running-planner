@@ -1,0 +1,100 @@
+import { computeWeekSummaries, groupActivitiesByDate, longRunChecks } from "../calculations";
+import { config } from "../config";
+import { addDays, WEEKDAYS } from "../dates";
+import { formatDistance, formatNumber } from "../format";
+import { planEndDate } from "../plan-settings";
+import type { Activity, LongRunCheck, Plan, WeekSummary } from "../types";
+
+// A plan as compact text for Claude to read: the same stats the week summaries show, then each day's activities
+
+const signedPercent = (n: number) => `${n >= 0 ? "+" : ""}${Math.round(n)}%`;
+
+// One template literal on purpose: the production minifier folds config constants into
+// template literals joined with +, and dropped parts of this text when it was written that way
+function thresholdsText(): string {
+  return `Thresholds (app defaults, not advice): acute distance should be within ${config.acuteRangeLow}–${config.acuteRangeHigh}× chronic distance (the average of the previous ${config.chronicWeeks} weeks); at least ${config.easyTargetPercent}% of distance easy; a run is a warning when it's more than ${config.longRunWarningPercent}% longer than the longest run in the previous ${config.longRunLookbackWeeks} weeks, an alert above ${config.longRunAlertPercent}%, and never flagged for ${config.longRunMinFlaggedKm} km or less. Missed runs and gym sessions don't count toward any of these.`;
+}
+
+function longRunText(check: LongRunCheck): string {
+  return `${signedPercent(check.increasePercent)} on the longest in the previous ${config.longRunLookbackWeeks} weeks (${formatDistance(check.previousLongest)}): ${check.level}`;
+}
+
+function loadLine(week: WeekSummary): string {
+  const change = week.weekOverWeekChange === null ? "" : `, ${signedPercent(week.weekOverWeekChange)} on last week`;
+  const distance = `Distance: ${formatDistance(week.acuteDistance)}${change}.`;
+  if (week.chronicDistance === null || week.idealAcuteRange === null) {
+    return `${distance} No earlier weeks, so no chronic distance or ideal range.`;
+  }
+  const [low, high] = week.idealAcuteRange;
+  const position = week.acuteDistance < low ? "below" : week.acuteDistance > high ? "above" : "inside";
+  return (
+    `${distance} Chronic ${formatDistance(week.chronicDistance)} (${week.chronicWeeks} wks), ` +
+    `ideal range ${formatNumber(low)}–${formatDistance(high)}: ${position}.`
+  );
+}
+
+function activityText(activity: Activity, check: LongRunCheck | undefined): string {
+  const parts = [activity.name];
+  if (activity.type === "run") {
+    const intense = activity.intenseDistance > 0 ? ` (${formatDistance(activity.intenseDistance)} intense)` : "";
+    parts.push(`${formatDistance(activity.distance)}${intense}`, activity.runType);
+  } else {
+    parts.push("gym");
+  }
+  if (activity.status === "completed") parts.push("done");
+  if (activity.status === "missed") parts.push("missed");
+  if (check && check.level !== "ok") parts.push(`▲ ${longRunText(check)}`);
+  return parts.join(", ");
+}
+
+function weekText(plan: Plan, week: WeekSummary, index: number, checks: Map<string, LongRunCheck>): string {
+  const blockStart = plan.blockStarts.includes(week.startDate) ? ", a new block starts" : "";
+  const lines = [`Week ${index + 1} (${week.startDate} to ${week.endDate})${blockStart}:`, `- ${loadLine(week)}`];
+  if (week.acuteDistance > 0) {
+    lines.push(
+      `- Easy: ${Math.round(week.percentEasy)}%` +
+        (week.intenseDistance > 0 ? ` (${formatDistance(week.intenseDistance)} intense)` : "") +
+        `. Longest run: ${formatDistance(week.longestRun)}` +
+        (week.longestRunCheck ? `, ${longRunText(week.longestRunCheck)}.` : ".")
+    );
+  }
+
+  const byDate = groupActivitiesByDate(plan.activities);
+  const days = WEEKDAYS.flatMap((weekday, i) => {
+    const date = addDays(week.startDate, i);
+    return (byDate.get(date) ?? []).map((a) => `  - ${weekday} ${date}: ${activityText(a, checks.get(a.id))}`);
+  });
+  lines.push(days.length > 0 ? "- Activities:" : "- No activities.", ...days);
+  return lines.join("\n");
+}
+
+// from/to (ISO dates) limit which weeks are shown; stats always use the whole plan and its history
+export function formatPlan(plan: Plan, { from, to }: { from?: string; to?: string } = {}): string {
+  const weeks = computeWeekSummaries(
+    plan.activities,
+    plan.startDate,
+    plan.weekCount,
+    plan.priorWeeklyDistances,
+    plan.priorLongestRun
+  );
+  const checks = longRunChecks(plan.activities, plan.startDate, plan.priorLongestRun);
+
+  const prior = plan.priorWeeklyDistances.length
+    ? `Prior weekly distances before the plan (oldest first): ${plan.priorWeeklyDistances.map(formatNumber).join(", ")} km.`
+    : "No prior weekly distances.";
+  const priorLongest =
+    plan.priorLongestRun === null
+      ? "No longest run before the plan."
+      : `Longest run in the ${config.longRunLookbackWeeks} weeks before the plan: ${formatDistance(plan.priorLongestRun)}.`;
+
+  const shown = weeks
+    .map((week, i) => ({ week, i }))
+    .filter(({ week }) => (!from || week.endDate >= from) && (!to || week.startDate <= to));
+
+  return [
+    `${plan.name} (id: ${plan.id}): ${plan.startDate} to ${planEndDate(plan.startDate, plan.weekCount)}, ${plan.weekCount} weeks, Monday to Sunday.`,
+    `${prior} ${priorLongest}`,
+    thresholdsText(),
+    ...(shown.length > 0 ? shown.map(({ week, i }) => weekText(plan, week, i, checks)) : ["No weeks in that date range."]),
+  ].join("\n\n");
+}

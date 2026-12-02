@@ -32,6 +32,7 @@ export default async function PrivacyPage() {
               <li>From your Google account: your name, email address and profile picture link.</li>
               <li>The plans you create, with their activities.</li>
               <li>A sign-in session, for security. It ends when you sign out.</li>
+              <li>The apps you&apos;ve connected, such as Claude, and the access tokens they use.</li>
             </ul>
           </Section>
 
@@ -42,7 +43,7 @@ export default async function PrivacyPage() {
           <Section title="Ads and sharing">
             <p>
               At the moment, Buildweeks doesn&apos;t serve ads or use tracking cookies. Your data
-              isn&apos;t sold or shared.
+              isn&apos;t sold, and it&apos;s only shared with apps you choose to connect.
             </p>
             <p>
               Vercel Web Analytics counts page visits to show how the app is used. It doesn&apos;t use
@@ -52,8 +53,27 @@ export default async function PrivacyPage() {
 
           <Section title="Who can see your plans">
             <p>
-              Only you can see your plans in the app. Soon you&apos;ll be able to share a plan with your coach
-              or others.
+              Only you can see your plans in the app, along with any apps you&apos;ve connected. Soon you&apos;ll
+              be able to share a plan with your coach or others.
+            </p>
+          </Section>
+
+          <Section title="Connected apps">
+            <p>
+              You can connect an app such as Claude to Buildweeks. Once you sign in and allow it, the app can
+              read and change your plans on your behalf. It can&apos;t see anyone else&apos;s plans.
+            </p>
+            <p>
+              Plan data the app reads is handled under that app&apos;s own privacy policy, for example
+              Anthropic&apos;s for Claude.
+            </p>
+            <p>
+              To revoke access, go to{" "}
+              <Link href="/account" className="text-blue-600 hover:text-blue-800">
+                Account
+              </Link>{" "}
+              → <strong>Connected apps</strong> and select <strong>Disconnect</strong>. It takes effect
+              straight away.
             </p>
           </Section>
 
@@ -62,8 +82,8 @@ export default async function PrivacyPage() {
               <Link href="/account" className="text-blue-600 hover:text-blue-800">
                 Account
               </Link>{" "}
-              → <strong>Delete my account</strong> removes your account, your plans and your sessions straight
-              away. Database backups may keep a copy for a short time.
+              → <strong>Delete my account</strong> removes your account, your plans, your sessions and your
+              connected apps straight away. Database backups may keep a copy for a short time.
             </p>
           </Section>
         </div>

@@ -21,16 +21,17 @@
 | 6c+ | Plan size limits, CI build + migration drift checks | done | PR #19, #20 |
 | 6d | Deploy (Vercel + Neon)    | done | PR #21 |
 | 6e | Browser tests (Playwright in CI) | done | PR #23 |
-| 5g | Longest run check (+ prior longest run) | done | PR #57 |
+| 5g | Longest run check (+ prior longest run) | done | PR #57, #73 |
 | 5h | Load chart for the whole plan | done | PR #62 |
 | 5i | Generate a week from a target volume | done | PR #71 |
+| 8  | MCP server: connect Claude to your plans | in progress | PR #76 (#75) |
 | 7  | Polish (color, layout)    | todo   |             |
 
 ## Decisions
 
 - **Persistence**: Postgres via Drizzle. Hosted on Neon (free tier) in production; the Neon–Vercel integration gives each preview deploy its own database branch. Switched from DynamoDB before any storage was built: a real database gives Better Auth stable user IDs and server-side sessions, previews get isolated data without AWS setup, and sharing/cross-plan features are plain SQL
 - **Config (12-factor)**: everything environment-specific comes from env vars (`DATABASE_URL`, auth secret and URL, Google client, plan cap), documented in `.env.example`. How Postgres runs locally (Homebrew, Docker, Neon branch) is up to the developer
-- **Hosting**: Vercel (Hobby). Staging = previews (protected) on a fixed `staging` domain; production from `main`
+- **Hosting**: Vercel (Hobby). Staging = previews on each branch's fixed URL (`running-planner-git-<branch>-…vercel.app`); production from `main`. Vercel's preview protection was turned off in Dec 2026 so MCP clients can reach `/mcp` and OAuth discovery on previews; only the app's own sign-in guards preview data (Neon branches of production). To revisit: a fixed staging domain, or protection with path exceptions (paid plan)
 - **Accounts**: Better Auth with Google sign-in, stored in Postgres. Open sign-up with a per-user plan cap (`MAX_PLANS_PER_USER`, default 2). Users only see plans they're a member of
 - **Tests**: storage tests run on PGlite (in-process Postgres), so `pnpm test` needs no database; browser tests use Better Auth's `testUtils` from a test-only auth config, never a login route
 - **No screenshot tests**: baselines had to be Linux renders from CI, and accepting them (by download, or by CI committing them) kept hitting tooling and GitHub permission limits. Visual changes are reviewed in each PR's Vercel preview instead; browser tests cover behaviour and layout. The cost is that an unintended visual change on a screen nobody looks at isn't caught automatically
@@ -40,7 +41,23 @@
 - **Future features to keep in mind**: move workouts, bulk updates, copy/paste, undo (don't design these out)
 - **Training thresholds are defaults, not advice**: chronic weeks, the 0.8–1.3× acute range and the 80% easy target live in `lib/config.ts`, and UI/help text reads them from there. They should become configurable (per plan or per user) later; the help page says they're rules of thumb, not medical or coaching advice
 - **Week generation**: fixed rules in `lib/generate-week.ts`, not an LLM. The rules are simple enough to code, the output is predictable and always adds up, and there's no API cost or key. One week at a time; whole-plan generation can be built on top. An LLM could later turn a free-text request into the generator's inputs
+- **MCP auth**: Buildweeks is the OAuth authorization server for its own `/mcp`, using Better Auth's `mcp` plugin (with `jwt` and `cimd`) rather than hand-written endpoints. Clients identify themselves with a client ID metadata document, or dynamic registration as a fallback (Claude Code uses it; see #77). Users sign in with Google as usual and allow access on `/consent`. Access tokens are JWTs for the `/mcp` resource; the route verifies them with an explicit issuer and audience (`mcpIssuer`, `mcpResource` in `lib/auth.ts`) because previews resolve their base URL per request
+- **MCP server**: version 2 of the MCP TypeScript SDK (`@modelcontextprotocol/server`), stateless (a new server per request), 2025-era clients still served. Tools call the same `lib/` code as the UI and return compact text for Claude to read, not raw JSON
 - **Activity status**: `status?: "completed" | "missed"` on Activity (undefined = pending). Missed activities excluded from all load calculations.
+
+## Next steps: MCP server (step 8, #75)
+
+Goal: ask Claude about your plans ("how's my load this week?", "generate next week with 4 runs at 45 km") from claude.ai, Claude Desktop or Claude Code, using the user's own Claude.
+
+- [x] `/mcp` with `list_plans` (SDK v2, stateless)
+- [x] OAuth: `mcp`/`jwt`/`cimd` plugins, migration `0004_mcp_oauth`, `.well-known` routes, `/consent` page, token check on `/mcp` (works on previews too)
+- [x] Browser tests for the whole connect flow (`e2e/mcp.e2e.ts`)
+- [x] **Connected apps on `/account`**: lists the apps you've allowed, with Disconnect (deletes the consent and the app's tokens). `/mcp` also checks the consent on every call, because access tokens are self-contained JWTs that would otherwise work until they expire
+- [x] **Help and privacy pages**: help explains how to connect from claude.ai, Claude Desktop and Claude Code (collapsed sections, with this deployment's `/mcp` URL); privacy says what a connected app can read and change, and how to disconnect it
+- [x] `get_plan`: each week's stats and activities as text (`lib/mcp/plan-text.ts`), optionally limited to a date range
+- [ ] Tune tool descriptions and output with real Claude
+- [ ] Edit tools: `generate_week`, then add, update, move or delete an activity, all through `savePlan` and its checks
+- [ ] Limit unauthenticated client registration (#77)
 
 ## Next steps: persistence, accounts, deploy (#6)
 

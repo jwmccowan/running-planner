@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import SiteHeader from "@/app/components/SiteHeader";
+import { mcpResource } from "@/lib/auth";
 import { getCurrentUser } from "@/lib/session";
 import { config } from "@/lib/config";
 
@@ -15,6 +16,15 @@ function Section({ id, title, children }: { id: string; title: string; children:
       <h2 className="text-base font-semibold text-zinc-900 mb-1">{title}</h2>
       <div className="text-sm text-zinc-700 leading-relaxed flex flex-col gap-2">{children}</div>
     </section>
+  );
+}
+
+function Disclosure({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <details className="border border-zinc-200 rounded">
+      <summary className="cursor-pointer select-none px-3 py-2 font-medium text-zinc-900">{title}</summary>
+      <div className="px-3 pb-3 flex flex-col gap-2">{children}</div>
+    </details>
   );
 }
 
@@ -123,6 +133,52 @@ export default async function HelpPage() {
               to add, move or
               remove them. They&apos;re just for organising and don&apos;t change any numbers.
             </p>
+          </Section>
+
+          <Section id="claude" title="Using Buildweeks with Claude">
+            <p>
+              Connect Buildweeks to Claude to ask about your plans in a chat, for example “What plans do I
+              have?”. Claude asks you to sign in to Buildweeks and allow access first, and it only ever sees
+              your own plans.
+            </p>
+            <Disclosure title="Connect from claude.ai or Claude Desktop">
+              <ol className="list-decimal pl-5 flex flex-col gap-1">
+                <li>
+                  In Claude, open <strong>Settings → Connectors</strong> and add a custom connector.
+                </li>
+                <li>
+                  Name it Buildweeks and enter <code className="break-all">{mcpResource}</code> as the URL.
+                </li>
+                <li>
+                  Choose <strong>Connect</strong>, sign in to Buildweeks and select <strong>Allow</strong>.
+                </li>
+              </ol>
+            </Disclosure>
+            <Disclosure title="Connect from Claude Code">
+              <ol className="list-decimal pl-5 flex flex-col gap-1">
+                <li>
+                  In a terminal, run{" "}
+                  <code className="break-all">claude mcp add --transport http buildweeks {mcpResource}</code>
+                </li>
+                <li>
+                  In Claude Code, type <code>/mcp</code>, choose <strong>buildweeks</strong> and then{" "}
+                  <strong>Authenticate</strong>.
+                </li>
+                <li>
+                  Sign in to Buildweeks in the browser window that opens and select <strong>Allow</strong>.
+                </li>
+              </ol>
+            </Disclosure>
+            <Disclosure title="Disconnecting">
+              <p>
+                Go to{" "}
+                <Link href="/account" className="text-blue-600 hover:text-blue-800">
+                  Account
+                </Link>{" "}
+                → <strong>Connected apps</strong> and select <strong>Disconnect</strong>. The app loses access
+                straight away. Removing the connector in Claude doesn&apos;t revoke its access on its own.
+              </p>
+            </Disclosure>
           </Section>
 
           <Section id="colours" title="Colours">

@@ -1,0 +1,101 @@
+import { describe, expect, it } from "vitest";
+import type { Activity, Plan } from "../types";
+import { formatPlan } from "./plan-text";
+
+const run = (id: string, date: string, distance: number, extra: Partial<Activity> = {}): Activity =>
+  ({ id, name: "Easy run", date, distance, intenseDistance: 0, type: "run", runType: "easy", ...extra }) as Activity;
+
+const plan = (extra: Partial<Plan> = {}): Plan => ({
+  id: "p1",
+  name: "Spring build",
+  startDate: "2026-12-07",
+  weekCount: 3,
+  activities: [],
+  priorWeeklyDistances: [],
+  priorLongestRun: null,
+  blockStarts: [],
+  version: 1,
+  ...extra,
+});
+
+describe("formatPlan", () => {
+  const withHistory = plan({
+    priorWeeklyDistances: [30, 30, 30, 30],
+    priorLongestRun: 10,
+    blockStarts: ["2026-12-14"],
+    activities: [
+      run("a", "2026-12-08", 8, { status: "completed" }),
+      { id: "g", name: "Gym", date: "2026-12-09", distance: 0, intenseDistance: 0, type: "gym" },
+      run("b", "2026-12-11", 10, { name: "Intervals", runType: "workout", intenseDistance: 4 }),
+      run("c", "2026-12-13", 12, { name: "Long run", runType: "long" }),
+      run("d", "2026-12-16", 6, { status: "missed" }),
+      run("e", "2026-12-20", 14, { name: "Long run", runType: "long" }),
+    ],
+  });
+
+  it("starts with the plan, its history and the thresholds", () => {
+    const [header, history, thresholds] = formatPlan(withHistory).split("\n\n");
+    expect(header).toBe("Spring build (id: p1): 2026-12-07 to 2026-12-27, 3 weeks, Monday to Sunday.");
+    expect(history).toBe(
+      "Prior weekly distances before the plan (oldest first): 30, 30, 30, 30 km. " +
+        "Longest run in the 6 weeks before the plan: 10 km."
+    );
+    expect(thresholds).toBe(
+      "Thresholds (app defaults, not advice): acute distance should be within 0.8–1.3× chronic distance " +
+        "(the average of the previous 4 weeks); at least 80% of distance easy; a run is a warning when it's " +
+        "more than 10% longer than the longest run in the previous 6 weeks, an alert above 15%, and never " +
+        "flagged for 1 km or less. Missed runs and gym sessions don't count toward any of these."
+    );
+  });
+
+  it("shows each week's load and activities, with status and long-run flags", () => {
+    const weeks = formatPlan(withHistory).split("\n\n").slice(3);
+    expect(weeks[0]).toBe(
+      [
+        "Week 1 (2026-12-07 to 2026-12-13):",
+        "- Distance: 30 km. Chronic 30 km (4 wks), ideal range 24–39 km: inside.",
+        "- Easy: 87% (4 km intense). Longest run: 12 km, +20% on the longest in the previous 6 weeks (10 km): alert.",
+        "- Activities:",
+        "  - Tue 2026-12-08: Easy run, 8 km, easy, done",
+        "  - Wed 2026-12-09: Gym, gym",
+        "  - Fri 2026-12-11: Intervals, 10 km (4 km intense), workout",
+        "  - Sun 2026-12-13: Long run, 12 km, long, ▲ +20% on the longest in the previous 6 weeks (10 km): alert",
+      ].join("\n")
+    );
+    expect(weeks[1]).toBe(
+      [
+        "Week 2 (2026-12-14 to 2026-12-20), a new block starts:",
+        "- Distance: 14 km, -53% on last week. Chronic 30 km (4 wks), ideal range 24–39 km: below.",
+        "- Easy: 100%. Longest run: 14 km, +17% on the longest in the previous 6 weeks (12 km): alert.",
+        "- Activities:",
+        "  - Wed 2026-12-16: Easy run, 6 km, easy, missed",
+        "  - Sun 2026-12-20: Long run, 14 km, long, ▲ +17% on the longest in the previous 6 weeks (12 km): alert",
+      ].join("\n")
+    );
+    expect(weeks[2]).toBe(
+      [
+        "Week 3 (2026-12-21 to 2026-12-27):",
+        "- Distance: 0 km, -100% on last week. Chronic 26 km (4 wks), ideal range 20.8–33.8 km: below.",
+        "- No activities.",
+      ].join("\n")
+    );
+  });
+
+  it("says when there's no history to compare against", () => {
+    const text = formatPlan(plan({ activities: [run("a", "2026-12-08", 8)] }));
+    expect(text).toContain("No prior weekly distances. No longest run before the plan.");
+    expect(text).toContain("- Distance: 8 km. No earlier weeks, so no chronic distance or ideal range.");
+  });
+
+  it("shows only the weeks overlapping from and to, with stats from the whole plan", () => {
+    const text = formatPlan(withHistory, { from: "2026-12-15", to: "2026-12-15" });
+    expect(text).not.toContain("Week 1 ");
+    expect(text).toContain("Week 2 (2026-12-14 to 2026-12-20), a new block starts:");
+    expect(text).toContain("-53% on last week");
+    expect(text).not.toContain("Week 3 ");
+  });
+
+  it("says so when no weeks are in the range", () => {
+    expect(formatPlan(withHistory, { from: "2027-06-01" })).toContain("No weeks in that date range.");
+  });
+});

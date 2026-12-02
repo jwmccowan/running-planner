@@ -1,5 +1,6 @@
 import { config } from "../lib/config";
 import { dialog, expect, run, test, week } from "./support/fixtures";
+import { e2e } from "./support/env";
 
 test("new users get an introduction and a button to create their first plan", async ({ page, signIn }) => {
   await signIn();
@@ -53,4 +54,18 @@ test("ⓘ next to each stat opens its help section in a new tab", async ({ page,
   await expect(week(page, "2026-12-07")).toContainText("Chronic distance: 20");
 
   await expect(page.getByRole("link", { name: "How it works" })).toHaveAttribute("target", "_blank");
+});
+
+test("the help page explains connecting Claude in collapsed sections with this app's MCP URL", async ({ page }) => {
+  await page.goto("/help");
+  const section = page.locator("#claude");
+  await expect(section.getByRole("heading", { name: "Using Buildweeks with Claude" })).toBeVisible();
+
+  const command = section.getByText(`claude mcp add --transport http buildweeks ${e2e.baseURL}/mcp`);
+  await expect(command).toBeHidden();
+  await section.getByText("Connect from Claude Code").click();
+  await expect(command).toBeVisible();
+
+  await section.getByText("Connect from claude.ai or Claude Desktop").click();
+  await expect(section.getByText(`${e2e.baseURL}/mcp`, { exact: true })).toBeVisible();
 });
