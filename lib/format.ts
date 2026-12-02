@@ -44,3 +44,25 @@ export function formatPlanRange(start: string, end: string): string {
   const startText = formatIso(start, { month: "short", day: "numeric", year: sameYear ? undefined : "numeric" });
   return `${startText} – ${formatShortDate(end)}`;
 }
+
+// "Dec 2, 2026, 2:14 PM" in the given time zone
+export function formatDateTime(date: Date, timeZone: string): string {
+  return date.toLocaleString(LOCALE, { dateStyle: "medium", timeStyle: "short", timeZone });
+}
+
+const TIME_AGO_UNITS: [Intl.RelativeTimeFormatUnit, number][] = [
+  ["day", 24 * 60 * 60 * 1000],
+  ["hour", 60 * 60 * 1000],
+  ["minute", 60 * 1000],
+];
+
+// "5 minutes ago", "yesterday", or "just now" under a minute
+export function formatTimeAgo(date: Date, now: Date): string {
+  const elapsed = now.getTime() - date.getTime();
+  for (const [unit, ms] of TIME_AGO_UNITS) {
+    if (elapsed >= ms) {
+      return new Intl.RelativeTimeFormat(LOCALE, { numeric: "auto" }).format(-Math.floor(elapsed / ms), unit);
+    }
+  }
+  return "just now";
+}

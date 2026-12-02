@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
+  formatDateTime,
   formatDistance,
   formatLongDate,
   formatNumber,
+  formatTimeAgo,
   formatPlanRange,
   formatShortDate,
   formatWeekRange,
@@ -40,5 +42,25 @@ describe("dates", () => {
   it("formats a plan's range, with the start year only when it differs", () => {
     expect(formatPlanRange("2027-03-01", "2027-06-20")).toBe("Mar 1 – Jun 20, 2027");
     expect(formatPlanRange("2026-12-07", "2027-03-28")).toBe("Dec 7, 2026 – Mar 28, 2027");
+  });
+});
+
+describe("times", () => {
+  const at = new Date("2026-12-02T03:14:00Z");
+
+  it("shows a date and time in the viewer's time zone", () => {
+    // Some ICU versions put a narrow no-break space before AM/PM
+    const dateTime = (timeZone: string) => formatDateTime(at, timeZone).replace(/\s/g, " ");
+    expect(dateTime("UTC")).toBe("Dec 2, 2026, 3:14 AM");
+    expect(dateTime("Australia/Sydney")).toBe("Dec 2, 2026, 2:14 PM");
+  });
+
+  it("says how long ago, in the largest whole unit", () => {
+    const ago = (ms: number) => formatTimeAgo(new Date(at.getTime() - ms), at);
+    expect(ago(30 * 1000)).toBe("just now");
+    expect(ago(5 * 60 * 1000)).toBe("5 minutes ago");
+    expect(ago(90 * 60 * 1000)).toBe("1 hour ago");
+    expect(ago(30 * 60 * 60 * 1000)).toBe("yesterday");
+    expect(ago(21 * 24 * 60 * 60 * 1000)).toBe("21 days ago");
   });
 });

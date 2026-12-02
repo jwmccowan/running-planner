@@ -33,7 +33,9 @@ beforeEach(async () => {
 async function connect(userId: string, clientId: string, at: string) {
   const id = `${userId}-${clientId}`;
   await db.insert(schema.oauthConsent).values({ id, userId, clientId, scopes: ["openid"], createdAt: new Date(at) });
-  await db.insert(schema.oauthRefreshToken).values({ id, token: `r-${id}`, userId, clientId, scopes: ["openid"] });
+  await db
+    .insert(schema.oauthRefreshToken)
+    .values({ id, token: `r-${id}`, userId, clientId, scopes: ["openid"], createdAt: new Date(at) });
   await db
     .insert(schema.oauthAccessToken)
     .values({ id, token: `a-${id}`, userId, clientId, refreshId: id, scopes: ["openid"] });
@@ -46,9 +48,33 @@ describe("listConnectedApps", () => {
     await connect(BOB, "claude-code", "2026-12-02T11:00:00Z");
 
     expect(await listConnectedApps(db, ALICE)).toEqual([
-      { clientId: "claude-ai", name: "Claude", connectedAt: new Date("2026-12-02T10:00:00Z") },
-      { clientId: "claude-code", name: "Claude Code", connectedAt: new Date("2026-12-01T10:00:00Z") },
+      {
+        clientId: "claude-ai",
+        name: "Claude",
+        connectedAt: new Date("2026-12-02T10:00:00Z"),
+        lastUsedAt: new Date("2026-12-02T10:00:00Z"),
+      },
+      {
+        clientId: "claude-code",
+        name: "Claude Code",
+        connectedAt: new Date("2026-12-01T10:00:00Z"),
+        lastUsedAt: new Date("2026-12-01T10:00:00Z"),
+      },
     ]);
+  });
+
+  it("is last used when it last got a refresh token", async () => {
+    await connect(ALICE, "claude-code", "2026-12-01T10:00:00Z");
+    await db.insert(schema.oauthRefreshToken).values({
+      id: "later",
+      token: "r-later",
+      userId: ALICE,
+      clientId: "claude-code",
+      scopes: ["openid"],
+      createdAt: new Date("2026-12-02T09:30:00Z"),
+    });
+    const [app] = await listConnectedApps(db, ALICE);
+    expect(app.lastUsedAt).toEqual(new Date("2026-12-02T09:30:00Z"));
   });
 
   it("is empty when you haven't connected anything", async () => {

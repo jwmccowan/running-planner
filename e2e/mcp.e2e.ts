@@ -192,6 +192,7 @@ test("the account page lists connected apps, and Disconnect cuts the app off str
   await page.goto("/account");
   const apps = page.getByRole("region", { name: "Connected apps" });
   await expect(apps.getByText("Test MCP client")).toBeVisible();
+  await expect(apps.getByText(/^Connected \w{3} \d{1,2}, \d{4}, \d{1,2}:\d{2}\s[AP]M · last used just now$/)).toBeVisible();
   await apps.getByRole("button", { name: "Disconnect Test MCP client" }).click();
   await expect(page.getByText("No apps can use your plans")).toBeVisible();
 

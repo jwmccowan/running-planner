@@ -1,4 +1,4 @@
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, max } from "drizzle-orm";
 import type { Db } from "./db";
 import { oauthAccessToken, oauthClient, oauthConsent, oauthRefreshToken } from "./db/schema";
 
@@ -8,6 +8,7 @@ export type ConnectedApp = {
   clientId: string;
   name: string | null; // chosen by the app itself, so only a hint
   connectedAt: Date | null;
+  lastUsedAt: Date | null; // when it last got tokens; apps refresh about hourly while in use
 };
 
 export async function listConnectedApps(db: Db, userId: string): Promise<ConnectedApp[]> {
@@ -21,7 +22,15 @@ export async function listConnectedApps(db: Db, userId: string): Promise<Connect
     .innerJoin(oauthClient, eq(oauthClient.clientId, oauthConsent.clientId))
     .where(eq(oauthConsent.userId, userId))
     .orderBy(oauthConsent.clientId, desc(oauthConsent.createdAt));
-  return rows.sort((a, b) => (b.connectedAt?.getTime() ?? 0) - (a.connectedAt?.getTime() ?? 0));
+  const tokens = await db
+    .select({ clientId: oauthRefreshToken.clientId, lastUsedAt: max(oauthRefreshToken.createdAt) })
+    .from(oauthRefreshToken)
+    .where(eq(oauthRefreshToken.userId, userId))
+    .groupBy(oauthRefreshToken.clientId);
+  const lastUsed = new Map(tokens.map((t) => [t.clientId, t.lastUsedAt]));
+  return rows
+    .map((row) => ({ ...row, lastUsedAt: lastUsed.get(row.clientId) ?? null }))
+    .sort((a, b) => (b.connectedAt?.getTime() ?? 0) - (a.connectedAt?.getTime() ?? 0));
 }
 
 export async function isConnected(db: Db, userId: string, clientId: string): Promise<boolean> {

@@ -3,9 +3,9 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import { disconnectAppAction } from "@/app/actions";
 import Button from "@/app/components/Button";
+import ConnectedAppTimes from "@/app/components/ConnectedAppTimes";
 import { listConnectedApps } from "@/lib/connected-apps";
 import { getDb } from "@/lib/db";
-import { formatShortDate } from "@/lib/format";
 import { countOwnedPlans } from "@/lib/plan-store";
 import { requireUser } from "@/lib/session";
 import DeleteAccountForm from "@/app/components/DeleteAccountForm";
@@ -19,6 +19,7 @@ export default async function AccountPage() {
   const user = await requireUser();
   const ownedPlanCount = await countOwnedPlans(getDb(), user.id);
   const connectedApps = await listConnectedApps(getDb(), user.id);
+  const renderedAt = new Date();
 
   return (
     <>
@@ -58,11 +59,11 @@ export default async function AccountPage() {
                   <li key={app.clientId} className="flex items-center justify-between gap-4 py-2">
                     <div className="min-w-0">
                       <div className="text-zinc-900 break-words">{app.name ?? "Unnamed app"}</div>
-                      {app.connectedAt && (
-                        <div className="text-zinc-500">
-                          Connected {formatShortDate(app.connectedAt.toISOString().slice(0, 10))}
-                        </div>
-                      )}
+                      <ConnectedAppTimes
+                        connectedAt={app.connectedAt}
+                        lastUsedAt={app.lastUsedAt}
+                        renderedAt={renderedAt}
+                      />
                     </div>
                     <form>
                       <Button
