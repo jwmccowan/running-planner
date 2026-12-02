@@ -23,6 +23,7 @@
 | 6e | Browser tests (Playwright in CI) | done | PR #23 |
 | 5g | Longest run check (+ prior longest run) | done | PR #57 |
 | 5h | Load chart for the whole plan | done | PR #62 |
+| 5i | Generate a week from a target volume | done | PR #71 |
 | 7  | Polish (color, layout)    | todo   |             |
 
 ## Decisions
@@ -38,6 +39,7 @@
 - **Blocks**: user-defined via `blockStarts` (ISO Mondays), edited in an "Edit blocks" mode; cosmetic only (no effect on calculations)
 - **Future features to keep in mind**: move workouts, bulk updates, copy/paste, undo (don't design these out)
 - **Training thresholds are defaults, not advice**: chronic weeks, the 0.8–1.3× acute range and the 80% easy target live in `lib/config.ts`, and UI/help text reads them from there. They should become configurable (per plan or per user) later; the help page says they're rules of thumb, not medical or coaching advice
+- **Week generation**: fixed rules in `lib/generate-week.ts`, not an LLM. The rules are simple enough to code, the output is predictable and always adds up, and there's no API cost or key. One week at a time; whole-plan generation can be built on top. An LLM could later turn a free-text request into the generator's inputs
 - **Activity status**: `status?: "completed" | "missed"` on Activity (undefined = pending). Missed activities excluded from all load calculations.
 
 ## Next steps: persistence, accounts, deploy (#6)

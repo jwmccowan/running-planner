@@ -95,6 +95,21 @@ export default async function HelpPage() {
             </p>
           </Section>
 
+          <Section id="generate" title="Generating a week">
+            <p>
+              Open a week and choose <strong>Generate week…</strong> to fill it with runs. Pick how many runs
+              and a weekly distance; the distance starts at{" "}
+              {`${config.generatedWeekMultiplier}× your chronic distance.`}
+            </p>
+            <p>
+              {`You get a long run on Sunday, a workout on Wednesday with about ${config.generatedIntensePercent}% of the week at an intense effort, and easy runs for the rest. With 4 or more runs, a second longer run goes on Friday. The long run grows by at most ${config.longRunWarningPercent}% (between ${config.generatedLongRunMinIncrease} and ${config.generatedLongRunMaxIncrease} km) over your longest run in the previous ${config.longRunLookbackWeeks} weeks.`}
+            </p>
+            <p>
+              It replaces anything already in the week, and you can undo it. It&apos;s a starting point: move
+              runs to the days that suit you and adjust the distances.
+            </p>
+          </Section>
+
           <Section id="status" title="Planned, done and missed">
             <p>
               Tap an activity&apos;s status to cycle it: ○ planned, ✓ done, ✗ missed. Missed runs are left out

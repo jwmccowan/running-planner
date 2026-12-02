@@ -101,6 +101,10 @@ The following values should be defined centrally so they're easy to change:
 | `longRunLookbackWeeks` | 6   | Weeks a run is compared against          |
 | `longRunWarningPercent` | 10 | Increase above which a run is a warning  |
 | `longRunAlertPercent` | 15   | Increase above which a run is an alert   |
+| `generatedWeekMultiplier` | 1.15 | Suggested target for a generated week, × chronic distance |
+| `generatedIntensePercent` | 10 | Intense part of a generated week's workout, % of the target |
+| `generatedLongRunMinIncrease` | 0.5 | Smallest increase (km) a generated long run can have over the previous longest |
+| `generatedLongRunMaxIncrease` | 2 | Largest increase (km) a generated long run can have over the previous longest |
 
 ## Views
 
@@ -140,6 +144,26 @@ Clicking a day cell opens an editor for that day's activities. The user can:
 - Add or remove activities on that day
 
 All stats update live as edits are made.
+
+### Generating a week
+
+An expanded week has **Generate week…**, which fills the week with runs. The user picks the number of runs (1–6) and a weekly distance, prefilled with chronic distance × 1.15 (blank with no history).
+
+| Runs | Long run share | Runs and days |
+| ---- | -------------- | ------------- |
+| 1    | all            | long (Sun) |
+| 2    | 55%            | easy (Wed), long (Sun) |
+| 3    | 45%            | workout (Wed), easy (Fri), long (Sun) |
+| 4    | 35%            | easy (Tue), workout (Wed), second (Fri), long (Sun) |
+| 5    | 30%            | as 4, plus easy (Thu) |
+| 6    | 27%            | as 5, plus easy (Sat) |
+
+- **Workout**: the intense part is 10% of the target; warm-up and cool-down are each half of that, rounded to 0.5 km and kept between 1 and 2 km.
+- **Second run**: 65% of the long run.
+- **Long run cap**: at most 10% (`longRunWarningPercent`) over the longest run it will be compared with, with the increase kept to 0.5–2 km. That longest run comes from the lookback window before the week's Sunday, ignoring the week itself.
+- **Easy runs** share what's left. If the cap would make an easy run longer than the long run, they're split evenly instead, and the longest-run check flags the jump.
+- Distances are multiples of 0.5 km and add up exactly to the target (rounded to 0.5 km).
+- Generating replaces every activity in the week, gym included. The dialog warns first if there are any. It's one undoable edit, and the runs can be moved or edited like any others.
 
 ## Data persistence
 
