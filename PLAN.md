@@ -53,7 +53,7 @@ Goal: ask Claude about your plans ("how's my load this week?", "generate next we
 - [x] OAuth: `mcp`/`jwt`/`cimd` plugins, migration `0004_mcp_oauth`, `.well-known` routes, `/consent` page, token check on `/mcp` (works on previews too)
 - [x] Browser tests for the whole connect flow (`e2e/mcp.e2e.ts`)
 - [x] **Connected apps on `/account`**: lists the apps you've allowed, with Disconnect (deletes the consent and the app's tokens). `/mcp` also checks the consent on every call, because access tokens are self-contained JWTs that would otherwise work until they expire
-- [ ] **Help and privacy pages**: help explains how to connect from claude.ai and Claude Code; privacy says what a connected app can read and change, and how to disconnect it
+- [x] **Help and privacy pages**: help explains how to connect from claude.ai, Claude Desktop and Claude Code (collapsed sections, with this deployment's `/mcp` URL); privacy says what a connected app can read and change, and how to disconnect it
 - [ ] `get_plan` (week summaries, chronic distance, ideal range, long-run checks), then tune tool descriptions and output with real Claude
 - [ ] Edit tools: `generate_week`, then add, update, move or delete an activity, all through `savePlan` and its checks
 - [ ] Limit unauthenticated client registration (#77)
