@@ -69,7 +69,7 @@ export default async function HelpPage() {
 
           <Section id="long-run" title="Longest run">
             <p>
-              {`Each run is compared with your longest run in the ${config.longRunLookbackWeeks} weeks before it. A run more than ${config.longRunWarningPercent}% longer gets an amber ▲, and more than ${config.longRunAlertPercent}% a red one. Hover or tap the ▲ to see the numbers.`}
+              {`Each run is compared with your longest run in the ${config.longRunLookbackWeeks} weeks before it. A run more than ${config.longRunWarningPercent}% longer gets an amber ▲, and more than ${config.longRunAlertPercent}% a red one. An increase of ${config.longRunMinFlaggedKm} km or less isn't flagged, so short runs can grow a little at a time. Hover or tap the ▲ to see the numbers.`}
             </p>
             <p>
               {`A week's longest run shows the same comparison as a percentage: green within ${config.longRunWarningPercent}%, amber or red above. Missed runs don't count, and a run with no earlier runs to compare against isn't checked.`}
