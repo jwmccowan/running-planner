@@ -8,6 +8,7 @@ import {
   moveBlock,
   removeBlock,
   replaceDay,
+  replaceWeek,
   setActivityStatus,
   setPriorWeeks,
   type PlanEdits,
@@ -47,6 +48,14 @@ describe("replaceDay", () => {
 
   it("clears the day when given no activities", () => {
     expect(ids(replaceDay(plan, "2026-12-11", []))).toEqual(["tue", "wed"]);
+  });
+});
+
+describe("replaceWeek", () => {
+  it("replaces every activity in that Monday-to-Sunday week and leaves other weeks alone", () => {
+    const withNextWeek = { ...plan, activities: [...plan.activities, run("next-mon", "2026-12-14")] };
+    const result = replaceWeek(withNextWeek, "2026-12-07", [run("new", "2026-12-13", 12)]);
+    expect(ids(result)).toEqual(["next-mon", "new"]);
   });
 });
 

@@ -101,6 +101,7 @@ The following values should be defined centrally so they're easy to change:
 | `longRunLookbackWeeks` | 6   | Weeks a run is compared against          |
 | `longRunWarningPercent` | 10 | Increase above which a run is a warning  |
 | `longRunAlertPercent` | 15   | Increase above which a run is an alert   |
+| `generatedIncreasePercent` | 7.5 | Suggested target for a generated week: increase on the bigger of the last two weeks |
 
 ## Views
 
@@ -140,6 +141,27 @@ Clicking a day cell opens an editor for that day's activities. The user can:
 - Add or remove activities on that day
 
 All stats update live as edits are made.
+
+### Generating a week
+
+An expanded week has **Generate week…**, which fills the week with runs. The user picks the number of runs (1–6, default 4) and a weekly distance, prefilled with the bigger of the last two weeks plus 7.5%, capped at the top of the ideal acute range (chronic distance × 1.3), and blank with no history. Taking the bigger of two weeks means a single down week doesn't pull the next week down; the cap stops a week from growing too far past what the runner is used to. Prior weekly distances count as earlier weeks.
+
+The distance is split by each run's share of the week. There's no adjustment for history: the week summary and long-run check already flag a week or run that grows too fast.
+
+| Runs | Long (Sun) | Workout (Wed; Fri with 4 runs) | Easy |
+| ---- | ---------- | ------------- | ---- |
+| 1    | 100%       |               | |
+| 2    | 55%        |               | 45% (Wed) |
+| 3    | 42%        | 25%           | 33% (Fri) |
+| 4    | 35%        | 22% (Fri)     | 24% (Tue), 19% (Thu) |
+| 5    | 30%        | 18.5%         | 18.5% (Tue), 18.5% (Fri), 14.5% (Sat) |
+| 6    | 27%        | 16.5%         | 16.5% (Tue), 12% (Thu), 16.5% (Fri), 11.5% (Sat) |
+
+The shares for 3–5 runs come from hand-made plans; 6 runs is extrapolated.
+
+- **Workout**: about the size of an easy run. Its warm-up and cool-down are 1 km each (workouts under 6 km), 1.5 km (under 11 km) or 2 km; the rest is intense.
+- Distances are multiples of 0.5 km and add up exactly to the target (rounded to 0.5 km). Each run gets its share rounded down, and the leftover goes to the runs that lost the most to rounding. Runs of 8 km or more are then rounded down to whole km (so an out-and-back turns at a whole km), and each spare 0.5 km goes to the first of: a 7.5 km run, the shortest run it makes whole, the shortest run under 8 km, the shortest run.
+- Generating replaces every activity in the week, gym included. The dialog warns first if there are any. It's one undoable edit, and the runs can be moved or edited like any others.
 
 ## Data persistence
 

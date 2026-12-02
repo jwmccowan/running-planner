@@ -9,4 +9,6 @@ export const config = {
   longRunLookbackWeeks: 6,
   longRunWarningPercent: 10,
   longRunAlertPercent: 15,
+  // Generating a week: the suggested target is the bigger of the last two weeks plus this much
+  generatedIncreasePercent: 7.5,
 } as const;

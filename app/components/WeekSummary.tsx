@@ -71,9 +71,11 @@ function HelpLink({ section, label }: { section: string; label: string }) {
 export function WeekStats({
   summary,
   onAddPriorWeeks,
+  onGenerate,
 }: {
   summary: WeekSummaryType;
   onAddPriorWeeks?: () => void;
+  onGenerate: () => void;
 }) {
   const easyEnough = summary.percentEasy >= config.easyTargetPercent;
 
@@ -113,6 +115,15 @@ export function WeekStats({
         {summary.longestRunCheck && ` (${formatIncrease(summary.longestRunCheck)})`}
         <HelpLink section="long-run" label="the longest run check" />
       </div>
+      <button
+        onClick={(e) => {
+          e.stopPropagation();
+          onGenerate();
+        }}
+        className="text-xs text-blue-600 hover:text-blue-800"
+      >
+        Generate week…
+      </button>
     </>
   );
 }
@@ -120,16 +131,18 @@ export function WeekStats({
 function ExpandedWeekSummary({
   summary,
   onAddPriorWeeks,
+  onGenerate,
 }: {
   summary: WeekSummaryType;
   onAddPriorWeeks?: () => void;
+  onGenerate: () => void;
 }) {
   return (
     <div className="text-sm leading-relaxed py-2 pr-4">
       <div className="font-semibold text-zinc-900">
         {formatWeekRange(summary.startDate, summary.endDate)}
       </div>
-      <WeekStats summary={summary} onAddPriorWeeks={onAddPriorWeeks} />
+      <WeekStats summary={summary} onAddPriorWeeks={onAddPriorWeeks} onGenerate={onGenerate} />
     </div>
   );
 }
@@ -138,13 +151,15 @@ export default function WeekSummary({
   summary,
   expanded,
   onAddPriorWeeks,
+  onGenerate,
 }: {
   summary: WeekSummaryType;
   expanded: boolean;
   onAddPriorWeeks?: () => void;
+  onGenerate: () => void;
 }) {
   if (expanded) {
-    return <ExpandedWeekSummary summary={summary} onAddPriorWeeks={onAddPriorWeeks} />;
+    return <ExpandedWeekSummary summary={summary} onAddPriorWeeks={onAddPriorWeeks} onGenerate={onGenerate} />;
   }
   return <CompactWeekSummary summary={summary} onAddPriorWeeks={onAddPriorWeeks} />;
 }

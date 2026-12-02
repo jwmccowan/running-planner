@@ -1,3 +1,4 @@
+import { addDays } from "./dates";
 import { limits } from "./limits";
 import type { PlanSettingsFields } from "./plan-settings";
 import type { Activity, ActivityStatus, Plan } from "./types";
@@ -12,6 +13,14 @@ export type PriorWeeks = Pick<Plan, "priorWeeklyDistances" | "priorLongestRun">;
 
 export function replaceDay(edits: PlanEdits, date: string, activities: Activity[]): PlanEdits {
   return { ...edits, activities: [...edits.activities.filter((a) => a.date !== date), ...activities] };
+}
+
+export function replaceWeek(edits: PlanEdits, weekStart: string, activities: Activity[]): PlanEdits {
+  const weekEnd = addDays(weekStart, 6);
+  return {
+    ...edits,
+    activities: [...edits.activities.filter((a) => a.date < weekStart || a.date > weekEnd), ...activities],
+  };
 }
 
 export function setActivityStatus(

@@ -14,7 +14,7 @@ export default function MobileWeekCard({
   activities,
   runChecks,
   expanded,
-  actions: { onToggle, onAddPriorWeeks, onDayEdit, onStatusChange },
+  actions: { onToggle, onAddPriorWeeks, onGenerate, onDayEdit, onStatusChange },
 }: {
   summary: WeekSummaryType;
   activities: Activity[];
@@ -39,7 +39,7 @@ export default function MobileWeekCard({
 
       {expanded ? (
         <div className="text-sm leading-relaxed mt-1">
-          <WeekStats summary={summary} onAddPriorWeeks={onAddPriorWeeks} />
+          <WeekStats summary={summary} onAddPriorWeeks={onAddPriorWeeks} onGenerate={onGenerate} />
         </div>
       ) : (
         onAddPriorWeeks && <AddPriorWeeksPrompt onClick={onAddPriorWeeks} />

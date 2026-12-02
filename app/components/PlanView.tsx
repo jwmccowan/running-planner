@@ -11,6 +11,7 @@ import {
   moveBlock,
   removeBlock,
   replaceDay,
+  replaceWeek,
   setActivityStatus,
   setPriorWeeks,
   type PlanEdits,
@@ -28,6 +29,7 @@ import WeekRow from "./WeekRow";
 import LoadChart from "./LoadChart";
 import MobileWeekCard from "./MobileWeekCard";
 import DayEditorModal from "./DayEditorModal";
+import GenerateWeekModal from "./GenerateWeekModal";
 import PriorWeeksModal from "./PriorWeeksModal";
 import PlanSettingsModal from "./PlanSettingsModal";
 import { AddBlockGap, BlockBar, BLOCK_MIME } from "./BlockBar";
@@ -57,6 +59,7 @@ export default function PlanView({ plan, email }: { plan: Plan; email: string })
   });
   const { name, startDate, weekCount, activities, priorWeeklyDistances, priorLongestRun, blockStarts } = edits;
   const [editingDate, setEditingDate] = useState<string | null>(null);
+  const [generatingWeek, setGeneratingWeek] = useState<string | null>(null);
   const [editingPriorWeeks, setEditingPriorWeeks] = useState(false);
   const [editingSettings, setEditingSettings] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -151,6 +154,11 @@ export default function PlanView({ plan, email }: { plan: Plan; email: string })
   function handleDayEdit(date: string, updated: Activity[]) {
     setEdits((prev) => replaceDay(prev, date, updated));
     setEditingDate(null);
+  }
+
+  function handleWeekGenerate(weekStart: string, generated: Activity[]) {
+    setEdits((prev) => replaceWeek(prev, weekStart, generated));
+    setGeneratingWeek(null);
   }
 
   function handlePriorWeeksEdit(updated: PriorWeeks) {
@@ -356,6 +364,7 @@ export default function PlanView({ plan, email }: { plan: Plan; email: string })
             onToggle: () => toggleWeek(summary.startDate),
             onAddPriorWeeks:
               i === 0 && missingPriorWeeks ? () => setEditingPriorWeeks(true) : undefined,
+            onGenerate: () => setGeneratingWeek(summary.startDate),
             onDayEdit: setEditingDate,
             onStatusChange: handleStatusChange,
             onActivityMove: handleActivityMove,
@@ -409,6 +418,19 @@ export default function PlanView({ plan, email }: { plan: Plan; email: string })
             activities={activities.filter((a) => a.date === editingDate)}
             onSave={(updated) => handleDayEdit(editingDate, updated)}
             onClose={() => setEditingDate(null)}
+          />
+        )}
+
+        {generatingWeek && (
+          <GenerateWeekModal
+            weekStart={generatingWeek}
+            lastTwoWeeks={[...priorWeeklyDistances, ...summaries.map((s) => s.acuteDistance)]
+              .slice(0, priorWeeklyDistances.length + summaries.findIndex((s) => s.startDate === generatingWeek))
+              .slice(-2)}
+            chronicDistance={summaries.find((s) => s.startDate === generatingWeek)?.chronicDistance ?? null}
+            existingCount={byWeek.get(generatingWeek)?.length ?? 0}
+            onSave={(generated) => handleWeekGenerate(generatingWeek, generated)}
+            onClose={() => setGeneratingWeek(null)}
           />
         )}
 
