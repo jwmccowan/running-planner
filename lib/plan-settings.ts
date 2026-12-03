@@ -1,7 +1,13 @@
-import { addDays, weeksBetween } from "./dates";
+import { addDays, mondayOf, weeksBetween } from "./dates";
 import type { Activity, Plan } from "./types";
 
 export type PlanSettingsFields = Pick<Plan, "startDate" | "weekCount" | "activities" | "blockStarts">;
+
+// The Monday of the plan week containing today, or null when today is outside the plan
+export function currentWeekStart(today: string, startDate: string, weekCount: number): string | null {
+  if (today < startDate || today > planEndDate(startDate, weekCount)) return null;
+  return mondayOf(today);
+}
 
 export function planEndDate(startDate: string, weekCount: number): string {
   return addDays(startDate, weekCount * 7 - 1);

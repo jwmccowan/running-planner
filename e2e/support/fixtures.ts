@@ -27,10 +27,24 @@ type Fixtures = {
   saveFromElsewhere: (planId: string, owner: TestUser, change: Partial<Plan>) => Promise<void>;
 };
 
+type Options = {
+  // The browser's date (YYYY-MM-DD), or null for the real one. Fixed by default, the week before the seeded
+  // plans start, so a plan page doesn't open at "this week" and behave differently as real dates pass
+  today: string | null;
+};
+
 let emailCounter = 0;
 
 // Fixture callbacks name Playwright's "use" as "provide" so React's hook lint rules don't mistake it for React.use
-export const test = base.extend<Fixtures>({
+export const test = base.extend<Fixtures & Options>({
+  today: ["2026-11-30", { option: true }],
+
+  page: async ({ page, today }, provide) => {
+    // Midday UTC is the same date in almost every time zone
+    if (today) await page.clock.setSystemTime(new Date(`${today}T12:00:00Z`));
+    await provide(page);
+  },
+
   signIn: async ({ context }, provide, testInfo) => {
     await provide(async (email) => {
       const ctx = (await testAuth.$context).test;

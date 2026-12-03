@@ -1,5 +1,8 @@
 import { dialog, expect, siteHeader, test } from "./support/fixtures";
 
+// Plan status follows the real date
+test.use({ today: null });
+
 function mondayOf(date: Date): string {
   const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
   d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7));

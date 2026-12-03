@@ -22,7 +22,7 @@ import { computeWeekSummaries, groupActivitiesByWeek, longRunChecks } from "@/li
 import { WEEKDAYS } from "@/lib/dates";
 import { formatPlanRange } from "@/lib/format";
 import { loadChart } from "@/lib/load-chart";
-import { planEndDate } from "@/lib/plan-settings";
+import { currentWeekStart, planEndDate } from "@/lib/plan-settings";
 import { useUndoHistory } from "@/lib/use-undo-history";
 import { deletePlanAction, savePlanAction } from "@/app/actions";
 import WeekRow from "./WeekRow";
@@ -35,6 +35,7 @@ import PlanSettingsModal from "./PlanSettingsModal";
 import { AddBlockGap, BlockBar, BLOCK_MIME } from "./BlockBar";
 import type { WeekActions } from "./week-actions";
 import SiteHeader from "./SiteHeader";
+import { useToday } from "./use-today";
 
 type SaveState = { version: number; conflict: boolean; failed: boolean };
 
@@ -132,9 +133,9 @@ export default function PlanView({ plan, email }: { plan: Plan; email: string })
     });
   }
 
-  // Expands a week and scrolls to it (from the load chart), clear of the sticky header.
-  // Expanding a week doesn't move its top, so the scroll can be worked out before the re-render.
-  function showWeek(weekStart: string) {
+  // Expands a week and scrolls to it (from the load chart, or the current week on opening), clear of the
+  // sticky header. Expanding a week doesn't move its top, so the scroll can be worked out before the re-render.
+  function showWeek(weekStart: string, { instant = false } = {}) {
     setExpandedWeeks((prev) => new Set(prev).add(weekStart));
     const target = [
       ...document.querySelectorAll(`[data-week-start="${weekStart}"], [data-mobile-week="${weekStart}"]`),
@@ -147,9 +148,23 @@ export default function PlanView({ plan, email }: { plan: Plan; email: string })
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     window.scrollTo({
       top: target.getBoundingClientRect().top + window.scrollY - covered - 8,
-      behavior: reduceMotion ? "auto" : "smooth",
+      behavior: instant || reduceMotion ? "auto" : "smooth",
     });
   }
+
+  // A plan that's under way opens at the current week, once the browser knows the date. The first week is
+  // already in view under the chart, so it's only expanded
+  const today = useToday(null);
+  const openedAtToday = useRef(false);
+  useEffect(() => {
+    if (!today || openedAtToday.current) return;
+    openedAtToday.current = true;
+    const week = currentWeekStart(today, startDate, weekCount);
+    if (week === startDate) setExpandedWeeks((prev) => new Set(prev).add(week));
+    else if (week) showWeek(week, { instant: true });
+    // Only when the date first becomes known, not after later edits to the plan's dates
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [today]);
 
   function handleDayEdit(date: string, updated: Activity[]) {
     setEdits((prev) => replaceDay(prev, date, updated));
@@ -399,6 +414,7 @@ export default function PlanView({ plan, email }: { plan: Plan; email: string })
                 dayOffset={i * 7}
                 runChecks={runChecks}
                 expanded={expandedWeeks.has(summary.startDate)}
+                today={today}
                 actions={weekActions}
               />
               <MobileWeekCard
@@ -406,6 +422,7 @@ export default function PlanView({ plan, email }: { plan: Plan; email: string })
                 activities={weekActivities}
                 runChecks={runChecks}
                 expanded={expandedWeeks.has(summary.startDate)}
+                today={today}
                 actions={weekActions}
               />
             </div>

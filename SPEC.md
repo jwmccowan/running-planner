@@ -122,6 +122,8 @@ A calendar grid, one row per week, columns for Mon–Sun. Each cell shows the da
 - Longest run (with its increase on the previous 6 weeks)
 - Ran vs planned, e.g. "Ran: 35 of 36 planned", once the week has runs marked done or missed. Planned is every run in the week as planned (missed and done ones included); ran is what was run on done runs
 
+While the plan is under way (today is between its first Monday and last Sunday, by the browser's date), today's day is outlined in blue with "Today", and the current week is labelled **This week**. The plan opens with the current week expanded and scrolled into view, just below the sticky header; in the first week it's only expanded, so the load chart stays in view.
+
 Color coding:
 - Acute distance: **green** if within ideal range, **red** if outside
 - Percent easy: **green** if >= 80%, **red** if below
