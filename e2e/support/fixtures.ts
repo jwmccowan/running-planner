@@ -110,7 +110,14 @@ export const accountMenuButton = (page: Page) => siteHeader(page).getByRole("but
 // "Saved", "Saving…" or "Not saved" in the plan header
 export const saveStatus = (page: Page) => header(page).locator("[data-save-status]");
 
-// Plans save themselves a moment after each edit
+// Saves the plan's edits now, as leaving the page does, instead of waiting out autosave's one-second delay.
+// For tests that need the edits saved, not tests of autosave itself
 export async function waitForSave(page: Page) {
+  await page.evaluate(() => window.dispatchEvent(new Event("pagehide")));
+  await expect(saveStatus(page)).toHaveText("Saved");
+}
+
+// Waits for autosave to save the edits by itself, a moment after the last one
+export async function waitForAutosave(page: Page) {
   await expect(saveStatus(page)).toHaveText("Saved");
 }

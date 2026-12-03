@@ -4,8 +4,10 @@ import { e2e } from "./e2e/support/env";
 export default defineConfig({
   testDir: "./e2e",
   testMatch: /.*\.e2e\.ts/,
-  // One worker: tests share the e2e database (each uses its own users, so order doesn't matter)
-  workers: 1,
+  // Tests share the e2e database and the server, but each signs in as its own users, so they run in parallel,
+  // tests in a file included. 3 workers on CI's 4 CPUs leaves room for the server and Postgres
+  fullyParallel: true,
+  workers: process.env.CI ? 3 : undefined,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? [["github"], ["html", { open: "never" }]] : [["list"]],

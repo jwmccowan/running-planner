@@ -1,4 +1,4 @@
-import { createHash, randomBytes } from "node:crypto";
+import { createHash, randomBytes, randomInt } from "node:crypto";
 import type { APIRequestContext, Page } from "@playwright/test";
 import { day, expect, test } from "./support/fixtures";
 import { e2e } from "./support/env";
@@ -12,6 +12,13 @@ const ISSUER = `${e2e.baseURL}/api/auth`;
 const CALLBACK = "http://127.0.0.1:43123/callback";
 
 const base64url = (bytes: Buffer) => bytes.toString("base64url");
+
+// The OAuth endpoints limit requests from each IP (registration to 5 a minute), which retries and repeated
+// runs against one server would reach, so each test's requests come from its own made-up address
+test.use({
+  extraHTTPHeaders: async ({}, provide) =>
+    provide({ "x-forwarded-for": `10.${randomInt(256)}.${randomInt(256)}.${randomInt(256)}` }),
+});
 
 async function registerClient(request: APIRequestContext): Promise<string> {
   const response = await request.post(`${ISSUER}/oauth2/register`, {
