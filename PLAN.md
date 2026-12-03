@@ -29,7 +29,7 @@
 | 5k | Today: mark today and the current week, open at it (#60) | done | PR #81 |
 | 5l | Notes on activities       | done   | PR #82      |
 | 5m | Autosave (#69)            | done   | PR #82      |
-| 5n | Reload a plan changed elsewhere when you come back to it | in progress | |
+| 5n | Reload a plan changed elsewhere when you come back to it | in progress | PR #83 |
 | 7  | Polish (color, layout)    | todo   |             |
 
 ## Decisions
