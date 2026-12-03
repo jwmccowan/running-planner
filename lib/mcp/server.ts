@@ -4,6 +4,7 @@ import type { Db } from "../db";
 import { todayIso } from "../dates";
 import { formatDistance } from "../format";
 import { listPlans, loadPlan } from "../plan-store";
+import { registerEditTools } from "./edit-tools";
 import { formatPlan } from "./plan-text";
 import { planStatus, sortPlanSummaries, summarizePlan, type PlanSummary } from "../plan-summary";
 
@@ -66,5 +67,6 @@ export function createMcpServer(db: Db, userId: string): McpServer {
     }
   );
 
+  registerEditTools(server, db, userId);
   return server;
 }

@@ -6,7 +6,8 @@ import { migrate } from "drizzle-orm/pglite/migrator";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type { Db } from "../db";
 import * as schema from "../db/schema";
-import { createPlan } from "../plan-store";
+import { createPlan, loadPlan, savePlan } from "../plan-store";
+import type { Activity } from "../types";
 import type { PlanSummary } from "../plan-summary";
 import { createMcpServer, formatPlanList } from "./server";
 
@@ -63,11 +64,16 @@ describe("list_plans", () => {
 });
 
 describe("tools/list", () => {
-  it("lists the read-only tools", async () => {
+  it("lists the read-only tools, then the edit tools", async () => {
     const { tools } = await call(ALICE, "tools/list");
-    expect(tools.map((t: { name: string; annotations?: { readOnlyHint?: boolean } }) => [t.name, t.annotations?.readOnlyHint])).toEqual([
-      ["list_plans", true],
-      ["get_plan", true],
+    type Tool = { name: string; annotations?: { readOnlyHint?: boolean; destructiveHint?: boolean } };
+    expect(tools.map((t: Tool) => [t.name, t.annotations?.readOnlyHint, t.annotations?.destructiveHint])).toEqual([
+      ["list_plans", true, undefined],
+      ["get_plan", true, undefined],
+      ["add_activity", false, false],
+      ["update_activity", false, true],
+      ["move_activity", false, false],
+      ["delete_activity", false, true],
     ]);
   });
 });
@@ -101,6 +107,184 @@ describe("get_plan", () => {
     const plan = await createPlan(db, { name: "Spring build", startDate: "2026-12-07", weekCount: 8 }, ALICE);
     const result = await call(ALICE, "tools/call", { name: "get_plan", arguments: { planId: plan.id, from: "next week" } });
     expect(result.isError).toBe(true);
+  });
+});
+
+describe("activity edit tools", () => {
+  const easy: Activity = {
+    id: "easy-1",
+    name: "Easy run",
+    date: "2026-12-08",
+    distance: 6,
+    intenseDistance: 0,
+    type: "run",
+    runType: "easy",
+  };
+
+  // Alice's 4-week plan from Monday 2026-12-07, with an easy run on the Tuesday
+  async function alicesPlan(activities: Activity[] = [easy]) {
+    const plan = await createPlan(db, { name: "Spring build", startDate: "2026-12-07", weekCount: 4 }, ALICE);
+    await savePlan(db, { ...plan, activities }, ALICE);
+    return plan.id;
+  }
+
+  const edit = (name: string, args: object, userId = ALICE) =>
+    call(userId, "tools/call", { name, arguments: args });
+  const saved = async (planId: string) => (await loadPlan(db, planId, ALICE))!;
+
+  describe("add_activity", () => {
+    it("saves the activity and shows its week's new stats", async () => {
+      const planId = await alicesPlan();
+      const result = await edit("add_activity", {
+        planId,
+        date: "2026-12-10",
+        type: "workout",
+        distance: 10,
+        intenseDistance: 4,
+        name: "5x1km",
+      });
+
+      expect(result.isError).toBeUndefined();
+      const plan = await saved(planId);
+      expect(plan.version).toBe(3);
+      const added = plan.activities.find((a) => a.name === "5x1km")!;
+      expect(added).toMatchObject({ date: "2026-12-10", distance: 10, intenseDistance: 4, type: "run", runType: "workout" });
+      expect(added.status).toBeUndefined();
+
+      const text: string = result.content[0].text;
+      expect(text).toMatch(new RegExp(`^Added 5x1km \\(id: ${added.id}\\) on 2026-12-10\\.\n\nWeek 1 `));
+      expect(text).toContain("- Distance: 16 km.");
+      expect(text).toContain(`Thu 2026-12-10: 5x1km (id: ${added.id}), 10 km (4 km intense), workout`);
+      expect(text).not.toContain("Week 2 ");
+    });
+
+    it("names it after its type and gives gym sessions no distance", async () => {
+      const planId = await alicesPlan([]);
+      await edit("add_activity", { planId, date: "2026-12-08", type: "long", distance: 14, status: "completed" });
+      await edit("add_activity", { planId, date: "2026-12-09", type: "gym", distance: 5 });
+
+      expect((await saved(planId)).activities).toMatchObject([
+        { name: "Long run", runType: "long", distance: 14, intenseDistance: 0, status: "completed" },
+        { name: "Gym", type: "gym", distance: 0, intenseDistance: 0 },
+      ]);
+    });
+
+    it("refuses days outside the plan, full days, runs without a distance and too much intense distance", async () => {
+      const planId = await alicesPlan([
+        easy,
+        { ...easy, id: "easy-2" },
+        { ...easy, id: "easy-3" },
+      ]);
+      const cases: [object, string][] = [
+        [{ date: "2027-01-04", type: "easy", distance: 5 }, "2027-01-04 is outside the plan, which runs from 2026-12-07 to 2027-01-03."],
+        [{ date: "2026-12-08", type: "easy", distance: 5 }, "2026-12-08 already has 3 activities, the most a day can have."],
+        [{ date: "2026-12-09", type: "easy" }, "A run needs a distance."],
+        [
+          { date: "2026-12-09", type: "workout", distance: 5, intenseDistance: 6 },
+          "Not saved: Activity on 2026-12-09: intense distance must be 0–5 km.",
+        ],
+      ];
+      for (const [args, message] of cases) {
+        const result = await edit("add_activity", { planId, ...args });
+        expect(result.isError).toBe(true);
+        expect(result.content[0].text).toBe(message);
+      }
+      expect((await saved(planId)).version).toBe(2);
+    });
+  });
+
+  describe("update_activity", () => {
+    it("changes only the given fields", async () => {
+      const planId = await alicesPlan([{ ...easy, name: "Recovery jog", status: "completed" }]);
+      const result = await edit("update_activity", { planId, activityId: "easy-1", distance: 8, type: "long" });
+
+      expect(result.content[0].text).toMatch(/^Updated Recovery jog \(id: easy-1\) on 2026-12-08\.\n\nWeek 1 /);
+      expect((await saved(planId)).activities).toEqual([
+        { ...easy, name: "Recovery jog", distance: 8, runType: "long", status: "completed" },
+      ]);
+    });
+
+    it("renames a default name with the type, and planned clears the status", async () => {
+      const planId = await alicesPlan([{ ...easy, status: "missed" }]);
+      await edit("update_activity", { planId, activityId: "easy-1", type: "race", status: "planned" });
+
+      const [activity] = (await saved(planId)).activities;
+      expect(activity).toEqual({ ...easy, name: "Race", runType: "race" });
+    });
+
+    it("refuses unknown activities, empty changes and intense distance over the distance", async () => {
+      const planId = await alicesPlan([{ ...easy, intenseDistance: 4 }]);
+      const cases: [object, string][] = [
+        [{ activityId: "nope", distance: 5 }, "No activity with id nope in this plan. Use get_plan to see activity ids."],
+        [{ activityId: "easy-1" }, "Nothing to change."],
+        [{ activityId: "easy-1", distance: 3 }, "Not saved: Activity on 2026-12-08: intense distance must be 0–3 km."],
+      ];
+      for (const [args, message] of cases) {
+        const result = await edit("update_activity", { planId, ...args });
+        expect(result.isError).toBe(true);
+        expect(result.content[0].text).toBe(message);
+      }
+    });
+  });
+
+  describe("move_activity", () => {
+    it("moves the activity and shows both weeks", async () => {
+      const planId = await alicesPlan();
+      const result = await edit("move_activity", { planId, activityId: "easy-1", date: "2026-12-26" });
+
+      const text: string = result.content[0].text;
+      expect(text).toMatch(/^Moved Easy run \(id: easy-1\) from 2026-12-08 to 2026-12-26\.\n\n/);
+      expect(text).toContain("Week 1 (2026-12-07 to 2026-12-13):\n- Distance: 0 km.");
+      expect(text).not.toContain("Week 2 ");
+      expect(text).toContain("Sat 2026-12-26: Easy run (id: easy-1), 6 km, easy");
+      expect((await saved(planId)).activities).toEqual([{ ...easy, date: "2026-12-26" }]);
+    });
+
+    it("refuses the same day, days outside the plan and full days", async () => {
+      const planId = await alicesPlan([
+        easy,
+        ...["a", "b", "c"].map((id) => ({ ...easy, id, date: "2026-12-09" })),
+      ]);
+      const cases: [string, string][] = [
+        ["2026-12-08", "Easy run (id: easy-1) is already on 2026-12-08."],
+        ["2026-12-06", "2026-12-06 is outside the plan, which runs from 2026-12-07 to 2027-01-03."],
+        ["2026-12-09", "2026-12-09 already has 3 activities, the most a day can have."],
+      ];
+      for (const [date, message] of cases) {
+        const result = await edit("move_activity", { planId, activityId: "easy-1", date });
+        expect(result.isError).toBe(true);
+        expect(result.content[0].text).toBe(message);
+      }
+    });
+  });
+
+  describe("delete_activity", () => {
+    it("deletes the activity", async () => {
+      const planId = await alicesPlan([easy, { ...easy, id: "easy-2", date: "2026-12-10" }]);
+      const result = await edit("delete_activity", { planId, activityId: "easy-1" });
+
+      expect(result.content[0].text).toMatch(/^Deleted Easy run \(id: easy-1\) from 2026-12-08\.\n\nWeek 1 /);
+      expect((await saved(planId)).activities.map((a) => a.id)).toEqual(["easy-2"]);
+    });
+  });
+
+  it("treats someone else's plan as not found", async () => {
+    const planId = await alicesPlan();
+    const result = await edit("delete_activity", { planId, activityId: "easy-1" }, BOB);
+    expect(result.isError).toBe(true);
+    expect(result.content[0].text).toBe(`No plan with id ${planId}. Use list_plans to see the user's plans.`);
+    expect((await saved(planId)).activities).toHaveLength(1);
+  });
+
+  it("doesn't let a viewer edit", async () => {
+    const planId = await alicesPlan();
+    await db.insert(schema.planMembers).values({ planId, userId: BOB, role: "viewer" });
+
+    const result = await edit("delete_activity", { planId, activityId: "easy-1" }, BOB);
+
+    expect(result.isError).toBe(true);
+    expect(result.content[0].text).toBe("Not saved: the user can view this plan but not edit it.");
+    expect((await saved(planId)).activities).toHaveLength(1);
   });
 });
 

@@ -3,6 +3,7 @@
 import { useId, useState } from "react";
 import { DISTANCE_UNIT, formatLongDate } from "@/lib/format";
 import { limits } from "@/lib/limits";
+import { DEFAULT_NAMES } from "@/lib/plan-edits";
 import type { Activity, ActivityStatus, RunType } from "@/lib/types";
 import Button from "./Button";
 import Dialog from "./Dialog";
@@ -41,15 +42,6 @@ function fromDraft(d: DraftActivity, date: string): Activity {
   if (d.type === "gym") return { ...base, type: "gym" };
   return { ...base, type: "run", runType: d.runType };
 }
-
-const DEFAULT_NAMES: Record<RunType | "gym", string> = {
-  easy: "Easy run",
-  workout: "Workout",
-  long: "Long run",
-  race: "Race",
-  gym: "Gym",
-};
-
 
 function draftProblem(d: DraftActivity): string | null {
   if (d.name.trim() === "") return "Name can't be empty";
