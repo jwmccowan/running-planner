@@ -6,7 +6,7 @@ import { formatDistance, formatWeekRange } from "@/lib/format";
 import type { Activity, LongRunCheck, WeekSummary as WeekSummaryType } from "@/lib/types";
 import { chipColor, nextStatus, plannedNote, statusIcon } from "./DayCell";
 import LongRunMarker from "./LongRunMarker";
-import { acuteColor, AddPriorWeeksPrompt, WeekStats } from "./WeekSummary";
+import { acuteColor, AddPriorWeeksPrompt, ThisWeekBadge, WeekStats } from "./WeekSummary";
 import type { WeekActions } from "./week-actions";
 
 // Phone layout for one week: activities as rows, plus a strip for opening any day
@@ -15,25 +15,35 @@ export default function MobileWeekCard({
   activities,
   runChecks,
   expanded,
+  today,
   actions: { onToggle, onAddPriorWeeks, onGenerate, onDayEdit, onStatusChange },
 }: {
   summary: WeekSummaryType;
   activities: Activity[];
   runChecks: Map<string, LongRunCheck>;
   expanded: boolean;
+  today: string | null; // the user's local date, once the browser knows it
   actions: WeekActions;
 }) {
   const dates = weekDates(summary.startDate);
+  const current = today !== null && dates.includes(today);
   const sorted = [...activities].sort((a, b) => a.date.localeCompare(b.date));
 
   return (
-    <div data-mobile-week={summary.startDate} className="md:hidden border-b border-zinc-200 py-3">
+    <div
+      data-mobile-week={summary.startDate}
+      data-current-week={current || undefined}
+      className="md:hidden border-b border-zinc-200 py-3"
+    >
       <button
         onClick={onToggle}
         aria-expanded={expanded}
         className="w-full flex items-baseline gap-2 text-left text-sm"
       >
-        <span className="font-semibold text-zinc-900">{formatWeekRange(summary.startDate, summary.endDate)}</span>
+        <span className="font-semibold text-zinc-900">
+          {formatWeekRange(summary.startDate, summary.endDate)}
+          {current && <ThisWeekBadge />}
+        </span>
         <span className={`ml-auto ${acuteColor(summary)}`}>{formatDistance(summary.acuteDistance)}</span>
         <span className="text-zinc-400 w-3">{expanded ? "▾" : "▸"}</span>
       </button>
@@ -88,9 +98,12 @@ export default function MobileWeekCard({
             <button
               key={date}
               data-mobile-date={date}
+              aria-current={date === today ? "date" : undefined}
               onClick={() => onDayEdit(date)}
-              aria-label={`Edit ${WEEKDAYS[i]} ${date}`}
-              className="relative flex-1 h-9 rounded border border-zinc-200 text-xs text-zinc-600 active:bg-zinc-100"
+              aria-label={`Edit ${WEEKDAYS[i]} ${date}${date === today ? " (today)" : ""}`}
+              className={`relative flex-1 h-9 rounded border text-xs active:bg-zinc-100 ${
+                date === today ? "border-blue-500 bg-blue-50 text-blue-700 font-semibold" : "border-zinc-200 text-zinc-600"
+              }`}
             >
               {WEEKDAY_LETTERS[i]}
               {hasActivities && (

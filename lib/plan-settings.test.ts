@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyPlanSettings, planEndDate } from "./plan-settings";
+import { applyPlanSettings, currentWeekStart, planEndDate } from "./plan-settings";
 import type { PlanSettingsFields } from "./plan-settings";
 import type { Activity } from "./types";
 
@@ -21,6 +21,19 @@ const plan: PlanSettingsFields = {
 };
 
 const dates = (activities: Activity[]) => activities.map((a) => a.date);
+
+describe("currentWeekStart", () => {
+  it("is the Monday of today's week while the plan is under way, from its first Monday to its last Sunday", () => {
+    expect(currentWeekStart("2026-12-07", "2026-12-07", 2)).toBe("2026-12-07");
+    expect(currentWeekStart("2026-12-17", "2026-12-07", 2)).toBe("2026-12-14");
+    expect(currentWeekStart("2026-12-20", "2026-12-07", 2)).toBe("2026-12-14");
+  });
+
+  it("is null before and after the plan", () => {
+    expect(currentWeekStart("2026-12-06", "2026-12-07", 2)).toBeNull();
+    expect(currentWeekStart("2026-12-21", "2026-12-07", 2)).toBeNull();
+  });
+});
 
 describe("planEndDate", () => {
   it("ends a plan on the Sunday of its last week", () => {

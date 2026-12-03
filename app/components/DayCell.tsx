@@ -109,20 +109,25 @@ function CompactDayCell({
 
 function ExpandedDayCell({
   dayNumber,
+  isToday,
   activities,
   weekTotal,
   runChecks,
   onStatusChange,
 }: {
   dayNumber: number;
+  isToday: boolean;
   activities: Activity[];
   weekTotal: number;
   runChecks: Map<string, LongRunCheck>;
   onStatusChange: (id: string, status: ActivityStatus | undefined) => void;
 }) {
   return (
-    <div className="h-full border border-zinc-300 min-h-20 p-2 text-sm">
-      <div className="text-zinc-500 text-xs mb-1">Day #{dayNumber}</div>
+    <div className={`h-full border min-h-20 p-2 text-sm ${isToday ? "border-blue-500 bg-blue-50/60" : "border-zinc-300"}`}>
+      <div className={`text-xs mb-1 ${isToday ? "text-blue-700 font-semibold" : "text-zinc-500"}`}>
+        Day #{dayNumber}
+        {isToday && " · Today"}
+      </div>
       <div className="flex flex-col gap-1">
         {activities.map((a) => {
           const { distance, intenseDistance } = countedDistances(a);
@@ -147,6 +152,7 @@ function ExpandedDayCell({
 export default function DayCell({
   date,
   dayNumber,
+  isToday,
   activities,
   weekTotal,
   runChecks,
@@ -157,6 +163,7 @@ export default function DayCell({
 }: {
   date: string;
   dayNumber: number;
+  isToday: boolean;
   activities: Activity[];
   weekTotal: number;
   runChecks: Map<string, LongRunCheck>;
@@ -198,12 +205,14 @@ export default function DayCell({
     return (
       <div
         data-date={date}
+        aria-current={isToday ? "date" : undefined}
         onClick={handleClick}
         {...dropProps}
         className={`h-full cursor-pointer hover:ring-1 hover:ring-blue-300 rounded ${dropRing}`}
       >
         <ExpandedDayCell
           dayNumber={dayNumber}
+          isToday={isToday}
           activities={activities}
           weekTotal={weekTotal}
           runChecks={runChecks}
@@ -215,9 +224,11 @@ export default function DayCell({
   return (
     <div
       data-date={date}
+      aria-current={isToday ? "date" : undefined}
+      title={isToday ? "Today" : undefined}
       onClick={handleClick}
       {...dropProps}
-      className={`cursor-pointer hover:bg-zinc-100 rounded ${dropRing}`}
+      className={`cursor-pointer rounded ${isToday ? "bg-blue-50 ring-1 ring-inset ring-blue-400 hover:bg-blue-100" : "hover:bg-zinc-100"} ${dropRing}`}
     >
       <CompactDayCell activities={activities} runChecks={runChecks} onStatusChange={onStatusChange} />
     </div>

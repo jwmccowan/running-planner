@@ -1,10 +1,9 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
 import Link from "next/link";
-import { todayIso } from "@/lib/dates";
 import { formatDistance, formatPlanRange } from "@/lib/format";
 import { planStatus, sortPlanSummaries, type PlanStatus, type PlanSummary } from "@/lib/plan-summary";
+import { useToday } from "./use-today";
 
 const STATUS_LABEL: Record<PlanStatus, string> = {
   current: "Now",
@@ -18,11 +17,9 @@ const STATUS_STYLE: Record<PlanStatus, string> = {
   past: "bg-zinc-100 text-zinc-600",
 };
 
-const subscribeNever = () => () => {};
-
 // The server only knows its own (UTC) date, so it renders with that and the browser re-renders with the user's local date
 export default function PlanList({ summaries, serverToday }: { summaries: PlanSummary[]; serverToday: string }) {
-  const today = useSyncExternalStore(subscribeNever, todayIso, () => serverToday);
+  const today = useToday(serverToday);
 
   return (
     <ul className="flex flex-col gap-2">

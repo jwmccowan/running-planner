@@ -136,6 +136,11 @@ export default async function HelpPage() {
               you actually did and later weeks build on it. Once a week has runs marked done or missed, its
               summary shows what you ran against the plan, e.g. “Ran: 35 of 36 planned”.
             </p>
+            <p>
+              While a plan is under way, today is outlined in blue and the current week is labelled{" "}
+              <strong>This week</strong>. The plan opens at that week, so today&apos;s runs are the first thing
+              you see. Today follows your device&apos;s date.
+            </p>
           </Section>
 
           <Section id="blocks" title="Blocks">

@@ -11,6 +11,7 @@ export default function WeekRow({
   dayOffset,
   runChecks,
   expanded,
+  today,
   actions: { onToggle, onAddPriorWeeks, onGenerate, onDayEdit, onStatusChange, onActivityMove },
 }: {
   summary: WeekSummaryType;
@@ -18,8 +19,10 @@ export default function WeekRow({
   dayOffset: number;
   runChecks: Map<string, LongRunCheck>;
   expanded: boolean;
+  today: string | null; // the user's local date, once the browser knows it
   actions: WeekActions;
 }) {
+  const current = today !== null && today >= summary.startDate && today <= summary.endDate;
   const actsByDate = new Map<string, Activity[]>();
   for (const a of activities) {
     const existing = actsByDate.get(a.date);
@@ -30,6 +33,7 @@ export default function WeekRow({
   return (
     <div
       data-week-start={summary.startDate}
+      data-current-week={current || undefined}
       className="hidden md:grid gap-px"
       style={{ gridTemplateColumns: 'minmax(0, 1.3fr) repeat(7, minmax(0, 1fr))' }}
     >
@@ -40,6 +44,7 @@ export default function WeekRow({
         <WeekSummary
           summary={summary}
           expanded={expanded}
+          current={current}
           onAddPriorWeeks={onAddPriorWeeks}
           onGenerate={onGenerate}
         />
@@ -51,6 +56,7 @@ export default function WeekRow({
             key={date}
             date={date}
             dayNumber={dayOffset + i + 1}
+            isToday={date === today}
             activities={dayActivities}
             weekTotal={summary.acuteDistance}
             runChecks={runChecks}

@@ -11,6 +11,14 @@ export function acuteColor(summary: WeekSummaryType): string {
   return summary.acuteDistance >= low && summary.acuteDistance <= high ? "text-green-700" : "text-red-600";
 }
 
+export function ThisWeekBadge() {
+  return (
+    <span className="ml-2 inline-block whitespace-nowrap text-xs font-medium px-1.5 py-0.5 rounded bg-blue-100 text-blue-800">
+      This week
+    </span>
+  );
+}
+
 export function AddPriorWeeksPrompt({ onClick }: { onClick: () => void }) {
   return (
     <button
@@ -28,9 +36,11 @@ export function AddPriorWeeksPrompt({ onClick }: { onClick: () => void }) {
 
 function CompactWeekSummary({
   summary,
+  current,
   onAddPriorWeeks,
 }: {
   summary: WeekSummaryType;
+  current: boolean;
   onAddPriorWeeks?: () => void;
 }) {
   return (
@@ -38,6 +48,7 @@ function CompactWeekSummary({
       <span className="font-semibold text-zinc-900">
         {formatWeekRange(summary.startDate, summary.endDate)}
       </span>
+      {current && <ThisWeekBadge />}
       <span className={`ml-2 ${acuteColor(summary)}`}>
         {formatDistance(summary.acuteDistance)}
       </span>
@@ -136,10 +147,12 @@ export function WeekStats({
 
 function ExpandedWeekSummary({
   summary,
+  current,
   onAddPriorWeeks,
   onGenerate,
 }: {
   summary: WeekSummaryType;
+  current: boolean;
   onAddPriorWeeks?: () => void;
   onGenerate: () => void;
 }) {
@@ -147,6 +160,7 @@ function ExpandedWeekSummary({
     <div className="text-sm leading-relaxed py-2 pr-4">
       <div className="font-semibold text-zinc-900">
         {formatWeekRange(summary.startDate, summary.endDate)}
+        {current && <ThisWeekBadge />}
       </div>
       <WeekStats summary={summary} onAddPriorWeeks={onAddPriorWeeks} onGenerate={onGenerate} />
     </div>
@@ -156,16 +170,25 @@ function ExpandedWeekSummary({
 export default function WeekSummary({
   summary,
   expanded,
+  current,
   onAddPriorWeeks,
   onGenerate,
 }: {
   summary: WeekSummaryType;
   expanded: boolean;
+  current: boolean;
   onAddPriorWeeks?: () => void;
   onGenerate: () => void;
 }) {
   if (expanded) {
-    return <ExpandedWeekSummary summary={summary} onAddPriorWeeks={onAddPriorWeeks} onGenerate={onGenerate} />;
+    return (
+      <ExpandedWeekSummary
+        summary={summary}
+        current={current}
+        onAddPriorWeeks={onAddPriorWeeks}
+        onGenerate={onGenerate}
+      />
+    );
   }
-  return <CompactWeekSummary summary={summary} onAddPriorWeeks={onAddPriorWeeks} />;
+  return <CompactWeekSummary summary={summary} current={current} onAddPriorWeeks={onAddPriorWeeks} />;
 }
