@@ -1,3 +1,4 @@
+import { countedDistances } from "./actuals";
 import { config } from "./config";
 import { addDays, mondayOf } from "./dates";
 import type { Activity, LongRunCheck, LongRunLevel, WeekStats, WeekSummary } from "./types";
@@ -6,9 +7,11 @@ function runsOnly(activities: Activity[]): Activity[] {
   return activities.filter((a) => a.type === "run");
 }
 
-// Runs that count toward load: missed runs don't
+// Runs that count toward load, with what was run for done runs. Missed runs don't count
 function countedRuns(activities: Activity[]): Activity[] {
-  return runsOnly(activities).filter((a) => a.status !== "missed");
+  return runsOnly(activities)
+    .filter((a) => a.status !== "missed")
+    .map((a) => ({ ...a, ...countedDistances(a) }));
 }
 
 // Rounding first means exactly +10% (11 km after 10 km) isn't "more than 10%" because of floating point

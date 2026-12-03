@@ -1,4 +1,5 @@
 import { and, asc, count, eq, inArray, isNull, sql } from "drizzle-orm";
+import { syncActual } from "./actuals";
 import type { Db } from "./db";
 import { activities, planMembers, plans, user } from "./db/schema";
 import type { Activity, Plan } from "./types";
@@ -41,13 +42,19 @@ function toActivity(row: ActivityRow): Activity {
     distance: row.distance,
     intenseDistance: row.intenseDistance,
     ...(row.status ? { status: row.status } : {}),
+    ...(row.actualDistance !== null &&
+      row.actualIntenseDistance !== null && {
+        actual: { distance: row.actualDistance, intenseDistance: row.actualIntenseDistance },
+      }),
   };
   return row.type === "run"
     ? { ...base, type: "run", runType: row.runType ?? "easy" }
     : { ...base, type: "gym" };
 }
 
-function toActivityRow(planId: string, a: Activity): typeof activities.$inferInsert {
+// Done runs without actual distances (e.g. from a plan file or an older tab) were run as planned
+function toActivityRow(planId: string, activity: Activity): typeof activities.$inferInsert {
+  const a = syncActual(activity);
   return {
     planId,
     id: a.id,
@@ -58,6 +65,8 @@ function toActivityRow(planId: string, a: Activity): typeof activities.$inferIns
     distance: a.distance,
     intenseDistance: a.intenseDistance,
     status: a.status ?? null,
+    actualDistance: a.actual?.distance ?? null,
+    actualIntenseDistance: a.actual?.intenseDistance ?? null,
   };
 }
 

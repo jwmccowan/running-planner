@@ -90,7 +90,12 @@ describe("savePlan", () => {
       blockStarts: ["2026-12-21", "2027-01-18"],
       activities: [
         run("a", "2026-12-08", 6),
-        run("b", "2026-12-10", 10, { runType: "workout", intenseDistance: 4.5, status: "completed" }),
+        run("b", "2026-12-10", 10, {
+          runType: "workout",
+          intenseDistance: 4.5,
+          status: "completed",
+          actual: { distance: 9, intenseDistance: 4 },
+        }),
         run("c", "2026-12-13", 16, { runType: "long", status: "missed" }),
         gym("d", "2026-12-09"),
       ],
@@ -103,6 +108,25 @@ describe("savePlan", () => {
       version: 2,
       activities: [...edited.activities].sort((x, y) => x.date.localeCompare(y.date)),
     });
+  });
+
+  it("records a done run without a distance run as run to plan, and drops it from anything else", async () => {
+    const created = await createPlan(db, fields, ALICE);
+    await savePlan(
+      db,
+      {
+        ...created,
+        activities: [
+          run("a", "2026-12-08", 6, { intenseDistance: 1, status: "completed" }),
+          run("b", "2026-12-09", 8, { status: "missed", actual: { distance: 3, intenseDistance: 0 } }),
+        ],
+      },
+      ALICE
+    );
+    expect((await loadPlan(db, created.id, ALICE))?.activities).toEqual([
+      run("a", "2026-12-08", 6, { intenseDistance: 1, status: "completed", actual: { distance: 6, intenseDistance: 1 } }),
+      run("b", "2026-12-09", 8, { status: "missed" }),
+    ]);
   });
 
   it("replaces activities on each save", async () => {

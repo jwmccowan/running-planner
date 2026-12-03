@@ -1,4 +1,4 @@
-import { day, dialog, expect, run, savePlanAndWait, test } from "./support/fixtures";
+import { day, dialog, expect, run, savePlanAndWait, test, week } from "./support/fixtures";
 
 test("add an activity in the day editor and save it", async ({ page, signIn, seedPlan, dbPlan }) => {
   const me = await signIn();
@@ -85,4 +85,36 @@ test("the status button cycles without opening the day editor", async ({ page, s
 
   await savePlanAndWait(page);
   expect((await dbPlan(plan.id, me)).activities[0].status).toBe("missed");
+});
+
+test("a run marked done records what was run, editable in the day editor without changing the plan", async ({
+  page,
+  signIn,
+  seedPlan,
+  dbPlan,
+}) => {
+  const me = await signIn();
+  const plan = await seedPlan(me, { activities: [run("easy", "2026-12-08", 8)] });
+  await page.goto(`/plans/${plan.id}`);
+
+  // Done logs it as planned
+  await day(page, "2026-12-08").getByTitle("Toggle status").click();
+  await expect(day(page, "2026-12-08")).toContainText("(8 km)");
+
+  // Tapping the chip opens the editor, where the distance run can differ from the plan
+  await day(page, "2026-12-08").click();
+  await expect(dialog(page).getByLabel("Planned distance", { exact: true })).toHaveValue("8");
+  await dialog(page).getByLabel("Distance run", { exact: true }).fill("7");
+  await dialog(page).getByRole("button", { name: "Save" }).click();
+
+  await expect(day(page, "2026-12-08")).toContainText("(7 km, 8 km planned)");
+  // The week counts what was run
+  await week(page, "2026-12-07").locator("> div").first().click();
+  await expect(week(page, "2026-12-07")).toContainText("Acute distance: 7");
+  await savePlanAndWait(page);
+  expect((await dbPlan(plan.id, me)).activities[0]).toMatchObject({
+    distance: 8,
+    status: "completed",
+    actual: { distance: 7, intenseDistance: 0 },
+  });
 });

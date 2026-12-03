@@ -16,6 +16,7 @@ export default function GenerateWeekModal({
   lastTwoWeeks,
   chronicDistance,
   existingCount,
+  doneOrMissedCount,
   onSave,
   onClose,
 }: {
@@ -23,6 +24,7 @@ export default function GenerateWeekModal({
   lastTwoWeeks: number[];
   chronicDistance: number | null;
   existingCount: number;
+  doneOrMissedCount: number; // generating would replace them, and lose what was run
   onSave: (activities: Activity[]) => void;
   onClose: () => void;
 }) {
@@ -38,9 +40,26 @@ export default function GenerateWeekModal({
     onSave(generateWeek(weekStart, target, runCount));
   }
 
+  const title = `Generate ${formatWeekRange(weekStart, addDays(weekStart, 6))}`;
+  if (doneOrMissedCount > 0) {
+    return (
+      <Dialog title={title} onClose={onClose}>
+        <p className="text-sm text-zinc-700">
+          This week has runs marked done or missed. Generating replaces the whole week, so it would lose them. Edit the
+          days you haven&apos;t run yet instead.
+        </p>
+        <div className="flex justify-end mt-6">
+          <Button variant="primary" onClick={onClose}>
+            OK
+          </Button>
+        </div>
+      </Dialog>
+    );
+  }
+
   return (
     <Dialog
-      title={`Generate ${formatWeekRange(weekStart, addDays(weekStart, 6))}`}
+      title={title}
       description="Fills the week with runs you can edit afterwards."
       onClose={onClose}
     >

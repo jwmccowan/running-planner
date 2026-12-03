@@ -66,6 +66,21 @@ describe("planProblems", () => {
     expect(planProblems(plan({ activities: [run("a", "2026-12-08", { intenseDistance: 7 })] }))).toHaveLength(1);
   });
 
+  it("allows a distance run only on done runs, within the same limits", () => {
+    const done = (actual: { distance: number; intenseDistance: number }, extra = {}) =>
+      plan({ activities: [run("a", "2026-12-08", { status: "completed", actual, ...extra })] });
+    expect(planProblems(done({ distance: 7, intenseDistance: 2 }))).toEqual([]);
+    expect(planProblems(done({ distance: 301, intenseDistance: 0 }))).toEqual([
+      "Activity on 2026-12-08: distance run must be 0–300 km",
+    ]);
+    expect(planProblems(done({ distance: 5, intenseDistance: 6 }))).toEqual([
+      "Activity on 2026-12-08: intense distance run must be 0–5 km",
+    ]);
+    expect(planProblems(done({ distance: 5, intenseDistance: 0 }, { status: "missed" }))).toEqual([
+      "Activity on 2026-12-08: only done runs have a distance run",
+    ]);
+  });
+
   it("limits activity names to 100 characters", () => {
     expect(planProblems(plan({ activities: [run("a", "2026-12-08", { name: "x".repeat(101) })] }))).toEqual([
       "Activity on 2026-12-08: name must be at most 100 characters",

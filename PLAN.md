@@ -25,6 +25,7 @@
 | 5h | Load chart for the whole plan | done | PR #62 |
 | 5i | Generate a week from a target volume | done | PR #71 |
 | 8  | MCP server: connect Claude to your plans | in progress | PR #76, #78 (#75) |
+| 5j | Planned vs ran: record what was run on done runs | in progress | |
 | 7  | Polish (color, layout)    | todo   |             |
 
 ## Decisions
@@ -44,6 +45,18 @@
 - **MCP auth**: Buildweeks is the OAuth authorization server for its own `/mcp`, using Better Auth's `mcp` plugin (with `jwt` and `cimd`) rather than hand-written endpoints. Clients identify themselves with a client ID metadata document, or dynamic registration as a fallback (Claude Code uses it; see #77). Users sign in with Google as usual and allow access on `/consent`. Access tokens are JWTs for the `/mcp` resource; the route verifies them with an explicit issuer and audience (`mcpIssuer`, `mcpResource` in `lib/auth.ts`) because previews resolve their base URL per request
 - **MCP server**: version 2 of the MCP TypeScript SDK (`@modelcontextprotocol/server`), stateless (a new server per request), 2025-era clients still served. Tools call the same `lib/` code as the UI and return compact text for Claude to read, not raw JSON
 - **Activity status**: `status?: "completed" | "missed"` on Activity (undefined = pending). Missed activities excluded from all load calculations.
+- **Planned vs ran**: a done run keeps the plan in `distance`/`intenseDistance` and what was run in `actual` (columns `actual_distance`, `actual_intense_distance`), set to the plan when it's marked done. Stats count `actual` for done runs. `syncActual` keeps `actual` on done runs only; the store applies it on every save, so a plan file or an older tab sending a done run without `actual` means "run to plan", and a database check enforces it. Generating is turned off for weeks with done or missed activities rather than replacing them
+
+## Next steps: planned vs ran (step 5j)
+
+Goal: keep what was planned and what was run, and let the stats follow what was run.
+
+- [x] `actual` on done runs (migration `0005_planned_vs_actual`, backfilled as run to plan), counted by all stats
+- [x] Chips show what was run, and the plan when it differs; the day editor has Planned/Ran fields for done runs
+- [x] MCP: `get_plan` shows what was run; `update_activity` takes `actualDistance`/`actualIntenseDistance`
+- [x] Generate week is turned off for weeks with done or missed activities
+- [ ] Week summary: planned vs ran for past and current weeks (e.g. "Ran 35 of 36 km")
+- [ ] Load chart: planned as an outline, what was run filled in
 
 ## Next steps: MCP server (step 8, #75)
 

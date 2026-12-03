@@ -48,7 +48,8 @@ export default async function HelpPage() {
         <div className="flex flex-col gap-6">
           <Section id="acute" title="Acute distance">
             <p>
-              This week&apos;s planned running distance. Gym sessions and runs marked missed don&apos;t count.
+              This week&apos;s running distance: what you ran for runs marked done, the plan for the rest. Gym
+              sessions and runs marked missed don&apos;t count.
             </p>
           </Section>
 
@@ -122,8 +123,13 @@ export default async function HelpPage() {
 
           <Section id="status" title="Planned, done and missed">
             <p>
-              Tap an activity&apos;s status to cycle it: ○ planned, ✓ done, ✗ missed. Missed runs are left out
-              of the stats, so a week you didn&apos;t finish shows the load you actually did.
+              Tap an activity&apos;s status to cycle it: ○ planned, ✓ done, ✗ missed. A run marked done is
+              recorded as run to plan; if it went differently, tap the day and change what you ran. The plan
+              stays as it was, and the run shows both, e.g. “7 km, 8 km planned”.
+            </p>
+            <p>
+              The stats count what you ran for done runs and leave missed runs out, so past weeks show the load
+              you actually did and later weeks build on it.
             </p>
           </Section>
 

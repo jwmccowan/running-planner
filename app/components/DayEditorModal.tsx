@@ -3,6 +3,7 @@
 import { useId, useState } from "react";
 import { DISTANCE_UNIT, formatLongDate } from "@/lib/format";
 import { limits } from "@/lib/limits";
+import { syncActual } from "@/lib/actuals";
 import { DEFAULT_NAMES } from "@/lib/plan-edits";
 import type { Activity, ActivityStatus, RunType } from "@/lib/types";
 import Button from "./Button";
@@ -16,7 +17,13 @@ type DraftActivity = {
   distance: string;
   intenseDistance: string;
   status?: ActivityStatus;
+  // What was run, for a done run
+  actualDistance: string;
+  actualIntenseDistance: string;
 };
+
+const isDone = (d: DraftActivity) => d.type === "run" && d.status === "completed";
+const km = (value: string) => parseFloat(value) || 0;
 
 function toDraft(a: Activity): DraftActivity {
   return {
@@ -27,6 +34,8 @@ function toDraft(a: Activity): DraftActivity {
     distance: String(a.distance),
     intenseDistance: String(a.intenseDistance),
     status: a.status,
+    actualDistance: String(a.actual?.distance ?? a.distance),
+    actualIntenseDistance: String(a.actual?.intenseDistance ?? a.intenseDistance),
   };
 }
 
@@ -35,23 +44,32 @@ function fromDraft(d: DraftActivity, date: string): Activity {
     id: d.id,
     name: d.name,
     date,
-    distance: parseFloat(d.distance) || 0,
-    intenseDistance: parseFloat(d.intenseDistance) || 0,
+    distance: km(d.distance),
+    intenseDistance: km(d.intenseDistance),
     status: d.status,
+    actual: { distance: km(d.actualDistance), intenseDistance: km(d.actualIntenseDistance) },
   };
-  if (d.type === "gym") return { ...base, type: "gym" };
-  return { ...base, type: "run", runType: d.runType };
+  // Only done runs keep what was run
+  if (d.type === "gym") return syncActual({ ...base, type: "gym" });
+  return syncActual({ ...base, type: "run", runType: d.runType });
 }
 
 function draftProblem(d: DraftActivity): string | null {
   if (d.name.trim() === "") return "Name can't be empty";
   if (d.type === "gym") return null;
-  const distance = parseFloat(d.distance) || 0;
-  const intense = parseFloat(d.intenseDistance) || 0;
+  const distance = km(d.distance);
+  const intense = km(d.intenseDistance);
   if (distance < 0 || distance > limits.maxActivityDistanceKm) {
     return `Distance must be 0–${limits.maxActivityDistanceKm} ${DISTANCE_UNIT}`;
   }
   if (intense < 0 || intense > distance) return "Intense distance can't be more than the distance";
+  if (!isDone(d)) return null;
+  const ran = km(d.actualDistance);
+  const ranIntense = km(d.actualIntenseDistance);
+  if (ran < 0 || ran > limits.maxActivityDistanceKm) {
+    return `Distance run must be 0–${limits.maxActivityDistanceKm} ${DISTANCE_UNIT}`;
+  }
+  if (ranIntense < 0 || ranIntense > ran) return "Intense distance run can't be more than the distance run";
   return null;
 }
 
@@ -63,7 +81,35 @@ function newDraft(): DraftActivity {
     runType: "easy",
     distance: "0",
     intenseDistance: "0",
+    actualDistance: "0",
+    actualIntenseDistance: "0",
   };
+}
+
+function KmInput({
+  id,
+  label,
+  value,
+  onChange,
+}: {
+  id?: string;
+  label?: string;
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  return (
+    <input
+      id={id}
+      aria-label={label}
+      type="number"
+      min={0}
+      max={limits.maxActivityDistanceKm}
+      step={0.1}
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+      className="w-20 border border-zinc-300 rounded px-2 py-0.5 text-sm"
+    />
+  );
 }
 
 export default function DayEditorModal({
@@ -146,39 +192,58 @@ export default function DayEditorModal({
               </button>
             </div>
 
-            {draft.type !== "gym" && (
+            {draft.type !== "gym" && !isDone(draft) && (
               <div className="flex gap-3 items-center text-sm">
                 <label htmlFor={`${idPrefix}-${draft.id}-distance`} className="text-zinc-500 w-24">
                   Distance ({DISTANCE_UNIT})
                 </label>
-                <input
+                <KmInput
                   id={`${idPrefix}-${draft.id}-distance`}
-                  type="number"
-                  min={0}
-                  max={limits.maxActivityDistanceKm}
-                  step={0.1}
                   value={draft.distance}
-                  onChange={(e) => updateDraft(draft.id, { distance: e.target.value })}
-                  className="w-20 border border-zinc-300 rounded px-2 py-0.5 text-sm"
+                  onChange={(distance) => updateDraft(draft.id, { distance })}
                 />
               </div>
             )}
 
-            {draft.type !== "gym" && (
+            {draft.type !== "gym" && !isDone(draft) && (
               <div className="flex gap-3 items-center text-sm">
                 <label htmlFor={`${idPrefix}-${draft.id}-intense`} className="text-zinc-500 w-24">
                   Intense ({DISTANCE_UNIT})
                 </label>
-                <input
+                <KmInput
                   id={`${idPrefix}-${draft.id}-intense`}
-                  type="number"
-                  min={0}
-                  step={0.1}
                   value={draft.intenseDistance}
-                  onChange={(e) =>
-                    updateDraft(draft.id, { intenseDistance: e.target.value })
-                  }
-                  className="w-20 border border-zinc-300 rounded px-2 py-0.5 text-sm"
+                  onChange={(intenseDistance) => updateDraft(draft.id, { intenseDistance })}
+                />
+              </div>
+            )}
+
+            {isDone(draft) && (
+              <div className="grid grid-cols-[6rem_5rem_5rem] gap-x-3 gap-y-1 items-center text-sm">
+                <span />
+                <span className="text-xs text-zinc-500">Planned</span>
+                <span className="text-xs text-zinc-500">Ran</span>
+                <span className="text-zinc-500">Distance ({DISTANCE_UNIT})</span>
+                <KmInput
+                  label="Planned distance"
+                  value={draft.distance}
+                  onChange={(distance) => updateDraft(draft.id, { distance })}
+                />
+                <KmInput
+                  label="Distance run"
+                  value={draft.actualDistance}
+                  onChange={(actualDistance) => updateDraft(draft.id, { actualDistance })}
+                />
+                <span className="text-zinc-500">Intense ({DISTANCE_UNIT})</span>
+                <KmInput
+                  label="Planned intense distance"
+                  value={draft.intenseDistance}
+                  onChange={(intenseDistance) => updateDraft(draft.id, { intenseDistance })}
+                />
+                <KmInput
+                  label="Intense distance run"
+                  value={draft.actualIntenseDistance}
+                  onChange={(actualIntenseDistance) => updateDraft(draft.id, { actualIntenseDistance })}
                 />
               </div>
             )}

@@ -67,6 +67,14 @@ describe("setActivityStatus", () => {
     expect(setActivityStatus(completed, "tue", undefined).activities.find((a) => a.id === "tue")?.status).toBeUndefined();
     expect(plan.activities[0].status).toBeUndefined();
   });
+
+  it("records a run marked done as run to plan, and forgets it when it's no longer done", () => {
+    const done = setActivityStatus(plan, "tue", "completed");
+    const tue = done.activities.find((a) => a.id === "tue")!;
+    expect(tue.actual).toEqual({ distance: tue.distance, intenseDistance: tue.intenseDistance });
+    const missed = setActivityStatus(done, "tue", "missed");
+    expect(missed.activities.find((a) => a.id === "tue")).not.toHaveProperty("actual");
+  });
 });
 
 describe("moveActivity", () => {
