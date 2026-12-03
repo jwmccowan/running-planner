@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { countedDistances, ranDifferently } from "@/lib/actuals";
 import { formatDistance } from "@/lib/format";
 import { limits } from "@/lib/limits";
 import type { Activity, ActivityStatus, LongRunCheck } from "@/lib/types";
@@ -24,6 +25,11 @@ export function chipColor(activity: Activity): string {
     case "long":    return done ? "bg-green-200 text-green-800" : "bg-green-100 text-green-800";
     case "race":    return done ? "bg-red-200 text-red-800"     : "bg-red-100 text-red-800";
   }
+}
+
+// "8 km planned", for a done run whose distance differs from the plan
+export function plannedNote(activity: Activity): string | null {
+  return ranDifferently(activity) ? `${formatDistance(activity.distance)} planned` : null;
 }
 
 export function statusIcon(status: ActivityStatus | undefined): string {
@@ -84,14 +90,19 @@ function CompactDayCell({
 
   return (
     <div className="p-1 min-h-8 flex flex-col gap-0.5">
-      {activities.map((a) => (
-        <ActivityChip key={a.id} activity={a} onStatusChange={onStatusChange}>
-          <span className="truncate block">
-            <LongRunMarker distance={a.distance} check={runChecks.get(a.id)} />
-            {a.distance > 0 ? `${a.name} (${formatDistance(a.distance)})` : a.name}
-          </span>
-        </ActivityChip>
-      ))}
+      {activities.map((a) => {
+        const { distance } = countedDistances(a);
+        const planned = plannedNote(a);
+        const label = distance > 0 || planned ? `${a.name} (${[formatDistance(distance), planned].filter(Boolean).join(", ")})` : a.name;
+        return (
+          <ActivityChip key={a.id} activity={a} onStatusChange={onStatusChange}>
+            <span className="truncate block" title={label}>
+              <LongRunMarker distance={distance} check={runChecks.get(a.id)} />
+              {label}
+            </span>
+          </ActivityChip>
+        );
+      })}
     </div>
   );
 }
@@ -114,17 +125,17 @@ function ExpandedDayCell({
       <div className="text-zinc-500 text-xs mb-1">Day #{dayNumber}</div>
       <div className="flex flex-col gap-1">
         {activities.map((a) => {
-          const pct =
-            weekTotal > 0 ? Math.round((a.distance / weekTotal) * 100) : 0;
+          const { distance, intenseDistance } = countedDistances(a);
+          const planned = plannedNote(a);
+          const pct = weekTotal > 0 ? Math.round((distance / weekTotal) * 100) : 0;
           return (
             <ActivityChip key={a.id} activity={a} onStatusChange={onStatusChange}>
               <div>
-                <LongRunMarker distance={a.distance} check={runChecks.get(a.id)} />
-                {a.distance > 0 ? `${a.name} (${formatDistance(a.distance)} · ${pct}%)` : a.name}
+                <LongRunMarker distance={distance} check={runChecks.get(a.id)} />
+                {distance > 0 || planned ? `${a.name} (${formatDistance(distance)} · ${pct}%)` : a.name}
               </div>
-              {a.intenseDistance > 0 && (
-                <div className="text-xs opacity-70">{formatDistance(a.intenseDistance)} intense</div>
-              )}
+              {intenseDistance > 0 && <div className="text-xs opacity-70">{formatDistance(intenseDistance)} intense</div>}
+              {planned && <div className="text-xs opacity-70">{planned}</div>}
             </ActivityChip>
           );
         })}

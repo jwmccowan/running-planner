@@ -429,6 +429,7 @@ export default function PlanView({ plan, email }: { plan: Plan; email: string })
               .slice(-2)}
             chronicDistance={summaries.find((s) => s.startDate === generatingWeek)?.chronicDistance ?? null}
             existingCount={byWeek.get(generatingWeek)?.length ?? 0}
+            doneOrMissedCount={byWeek.get(generatingWeek)?.filter((a) => a.status !== undefined).length ?? 0}
             onSave={(generated) => handleWeekGenerate(generatingWeek, generated)}
             onClose={() => setGeneratingWeek(null)}
           />

@@ -164,7 +164,14 @@ describe("activity edit tools", () => {
       await edit("add_activity", { planId, date: "2026-12-09", type: "gym", distance: 5 });
 
       expect((await saved(planId)).activities).toMatchObject([
-        { name: "Long run", runType: "long", distance: 14, intenseDistance: 0, status: "completed" },
+        {
+          name: "Long run",
+          runType: "long",
+          distance: 14,
+          intenseDistance: 0,
+          status: "completed",
+          actual: { distance: 14, intenseDistance: 0 },
+        },
         { name: "Gym", type: "gym", distance: 0, intenseDistance: 0 },
       ]);
     });
@@ -194,14 +201,44 @@ describe("activity edit tools", () => {
   });
 
   describe("update_activity", () => {
-    it("changes only the given fields", async () => {
-      const planId = await alicesPlan([{ ...easy, name: "Recovery jog", status: "completed" }]);
+    it("changes only the given fields, and changing the plan of a done run keeps what was run", async () => {
+      const ran = { distance: 6, intenseDistance: 0 };
+      const planId = await alicesPlan([{ ...easy, name: "Recovery jog", status: "completed", actual: ran }]);
       const result = await edit("update_activity", { planId, activityId: "easy-1", distance: 8, type: "long" });
 
       expect(result.content[0].text).toMatch(/^Updated Recovery jog \(id: easy-1\) on 2026-12-08\.\n\nWeek 1 /);
       expect((await saved(planId)).activities).toEqual([
-        { ...easy, name: "Recovery jog", distance: 8, runType: "long", status: "completed" },
+        { ...easy, name: "Recovery jog", distance: 8, runType: "long", status: "completed", actual: ran },
       ]);
+    });
+
+    it("records what was run, keeping the plan", async () => {
+      const planId = await alicesPlan([{ ...easy, distance: 8 }]);
+      const result = await edit("update_activity", { planId, activityId: "easy-1", status: "completed", actualDistance: 7 });
+
+      expect(result.content[0].text).toContain("Easy run (id: easy-1), 8 km, easy, done, ran 7 km");
+      expect(result.content[0].text).toContain("- Distance: 7 km.");
+      expect((await saved(planId)).activities).toEqual([
+        { ...easy, distance: 8, status: "completed", actual: { distance: 7, intenseDistance: 0 } },
+      ]);
+    });
+
+    it("records a run marked completed as run to plan, and forgets it when it's no longer done", async () => {
+      const planId = await alicesPlan();
+      await edit("update_activity", { planId, activityId: "easy-1", status: "completed" });
+      expect((await saved(planId)).activities[0].actual).toEqual({ distance: 6, intenseDistance: 0 });
+
+      await edit("update_activity", { planId, activityId: "easy-1", status: "missed" });
+      expect((await saved(planId)).activities[0]).toEqual({ ...easy, status: "missed" });
+    });
+
+    it("refuses a distance run for a run that isn't completed", async () => {
+      const planId = await alicesPlan();
+      const result = await edit("update_activity", { planId, activityId: "easy-1", actualDistance: 5 });
+      expect(result.isError).toBe(true);
+      expect(result.content[0].text).toBe(
+        "Only runs marked completed have a distance run. Give status completed as well."
+      );
     });
 
     it("renames a default name with the type, and planned clears the status", async () => {

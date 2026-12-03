@@ -1,13 +1,20 @@
 export type RunType = "easy" | "workout" | "long" | "race";
 export type ActivityStatus = "completed" | "missed";
 
+// What was actually run, as opposed to planned
+export type ActualDistances = {
+  distance: number; // km
+  intenseDistance: number; // km
+};
+
 type BaseActivity = {
   id: string;
   name: string;
   date: string; // ISO date YYYY-MM-DD
-  distance: number; // km
-  intenseDistance: number; // km, portion of distance that is intense
+  distance: number; // km, as planned
+  intenseDistance: number; // km, portion of distance that is intense, as planned
   status?: ActivityStatus;
+  actual?: ActualDistances; // set on runs marked completed, and only on those (see syncActual)
 };
 
 export type Activity = BaseActivity & (
@@ -37,6 +44,9 @@ export type WeekStats = {
   easyDistance: number;
   percentEasy: number;
   longestRun: number;
+  plannedDistance: number; // every run in the week as planned, missed and done ones included
+  ranDistance: number; // what was run on runs marked done
+  loggedRuns: number; // runs marked done or missed
 };
 
 export type LongRunLevel = "ok" | "warning" | "alert";

@@ -1,9 +1,10 @@
 "use client";
 
+import { countedDistances } from "@/lib/actuals";
 import { WEEKDAY_LETTERS, WEEKDAYS, weekDates } from "@/lib/dates";
 import { formatDistance, formatWeekRange } from "@/lib/format";
 import type { Activity, LongRunCheck, WeekSummary as WeekSummaryType } from "@/lib/types";
-import { chipColor, nextStatus, statusIcon } from "./DayCell";
+import { chipColor, nextStatus, plannedNote, statusIcon } from "./DayCell";
 import LongRunMarker from "./LongRunMarker";
 import { acuteColor, AddPriorWeeksPrompt, WeekStats } from "./WeekSummary";
 import type { WeekActions } from "./week-actions";
@@ -57,10 +58,15 @@ export default function MobileWeekCard({
               >
                 <span className="w-8 shrink-0 opacity-70">{WEEKDAYS[dates.indexOf(a.date)]}</span>
                 <span className="flex-1 truncate">
-                  <LongRunMarker distance={a.distance} check={runChecks.get(a.id)} />
+                  <LongRunMarker distance={countedDistances(a).distance} check={runChecks.get(a.id)} />
                   {a.name}
                 </span>
-                {a.distance > 0 && <span className="shrink-0">{formatDistance(a.distance)}</span>}
+                {(countedDistances(a).distance > 0 || plannedNote(a)) && (
+                  <span className="shrink-0">
+                    {formatDistance(countedDistances(a).distance)}
+                    {plannedNote(a) && <span className="text-xs opacity-70"> ({plannedNote(a)})</span>}
+                  </span>
+                )}
               </button>
               <button
                 onClick={() => onStatusChange(a.id, nextStatus(a.status))}

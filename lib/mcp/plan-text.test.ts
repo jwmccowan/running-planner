@@ -24,7 +24,7 @@ describe("formatPlan", () => {
     priorLongestRun: 10,
     blockStarts: ["2026-12-14"],
     activities: [
-      run("a", "2026-12-08", 8, { status: "completed" }),
+      run("a", "2026-12-08", 8, { status: "completed", actual: { distance: 8, intenseDistance: 0 } }),
       { id: "g", name: "Gym", date: "2026-12-09", distance: 0, intenseDistance: 0, type: "gym" },
       run("b", "2026-12-11", 10, { name: "Intervals", runType: "workout", intenseDistance: 4 }),
       run("c", "2026-12-13", 12, { name: "Long run", runType: "long" }),
@@ -44,7 +44,8 @@ describe("formatPlan", () => {
       "Thresholds (app defaults, not advice): acute distance should be within 0.8–1.3× chronic distance " +
         "(the average of the previous 4 weeks); at least 80% of distance easy; a run is a warning when it's " +
         "more than 10% longer than the longest run in the previous 6 weeks, an alert above 15%, and never " +
-        "flagged for 1 km or less. Missed runs and gym sessions don't count toward any of these."
+        "flagged for 1 km or less. Done runs count the distance actually run; missed runs and gym sessions " +
+        "don't count toward any of these."
     );
   });
 
@@ -79,6 +80,20 @@ describe("formatPlan", () => {
         "- No activities.",
       ].join("\n")
     );
+  });
+
+  it("shows what was run when it differs from the plan, and counts it", () => {
+    const text = formatPlan(
+      plan({
+        activities: [
+          run("a", "2026-12-08", 8, { status: "completed", actual: { distance: 7, intenseDistance: 2 } }),
+          run("b", "2026-12-10", 6, { status: "completed", actual: { distance: 6, intenseDistance: 0 } }),
+        ],
+      })
+    );
+    expect(text).toContain("- Distance: 13 km.");
+    expect(text).toContain("  - Tue 2026-12-08: Easy run (id: a), 8 km, easy, done, ran 7 km (2 km intense)");
+    expect(text).toContain("  - Thu 2026-12-10: Easy run (id: b), 6 km, easy, done\n");
   });
 
   it("says when there's no history to compare against", () => {

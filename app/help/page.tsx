@@ -48,7 +48,8 @@ export default async function HelpPage() {
         <div className="flex flex-col gap-6">
           <Section id="acute" title="Acute distance">
             <p>
-              This week&apos;s planned running distance. Gym sessions and runs marked missed don&apos;t count.
+              This week&apos;s running distance: what you ran for runs marked done, the plan for the rest. Gym
+              sessions and runs marked missed don&apos;t count.
             </p>
           </Section>
 
@@ -93,6 +94,10 @@ export default async function HelpPage() {
               lines mark where blocks start.
             </p>
             <p>
+              Each bar is solid for what you&apos;ve run and light for what&apos;s still to run, with an outline
+              around the whole plan for the week. A missed run leaves a gap between the bar and the outline.
+            </p>
+            <p>
               Hover over a week, or tap it on a phone, to see its numbers. Click it (or tap{" "}
               <strong>Show week</strong>) to jump to that week in the plan.
             </p>
@@ -122,8 +127,14 @@ export default async function HelpPage() {
 
           <Section id="status" title="Planned, done and missed">
             <p>
-              Tap an activity&apos;s status to cycle it: ○ planned, ✓ done, ✗ missed. Missed runs are left out
-              of the stats, so a week you didn&apos;t finish shows the load you actually did.
+              Tap an activity&apos;s status to cycle it: ○ planned, ✓ done, ✗ missed. A run marked done is
+              recorded as run to plan; if it went differently, tap the day and change what you ran. The plan
+              stays as it was, and the run shows both, e.g. “7 km, 8 km planned”.
+            </p>
+            <p>
+              The stats count what you ran for done runs and leave missed runs out, so past weeks show the load
+              you actually did and later weeks build on it. Once a week has runs marked done or missed, its
+              summary shows what you ran against the plan, e.g. “Ran: 35 of 36 planned”.
             </p>
           </Section>
 

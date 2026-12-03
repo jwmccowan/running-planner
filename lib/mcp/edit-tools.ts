@@ -1,5 +1,6 @@
 import type { CallToolResult, McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
+import { syncActual } from "../actuals";
 import type { Db } from "../db";
 import { addDays } from "../dates";
 import { limits } from "../limits";
@@ -26,10 +27,11 @@ const text = (t: string, isError = false): CallToolResult => ({
 const kindOf = (a: Activity): Kind => (a.type === "run" ? a.runType : "gym");
 const label = (a: Activity) => `${a.name} (id: ${a.id})`;
 
+// Only done runs keep a distance run (see syncActual)
 function withKind(base: Omit<Activity, "type" | "runType">, kind: Kind): Activity {
   // Gym sessions have no distance in the app
-  if (kind === "gym") return { ...base, type: "gym", distance: 0, intenseDistance: 0 };
-  return { ...base, type: "run", runType: kind };
+  if (kind === "gym") return syncActual({ ...base, type: "gym", distance: 0, intenseDistance: 0 });
+  return syncActual({ ...base, type: "run", runType: kind });
 }
 
 function statusFrom(status: "planned" | ActivityStatus | undefined): { status?: ActivityStatus } {
@@ -106,7 +108,9 @@ export function registerEditTools(server: McpServer, db: Db, userId: string): vo
           .optional()
           .describe("How much of the distance is intense (e.g. the reps of a workout or a race), in km. Default 0"),
         name: name.optional().describe('Display name, e.g. "6x800m" or "Parkrun". Defaults to the type, e.g. "Easy run"'),
-        status: status.optional().describe("Default planned. completed or missed for a run that's already happened"),
+        status: status
+          .optional()
+          .describe("Default planned. completed (as run, at this distance) or missed for a run that's already happened"),
       }),
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false },
     },
@@ -139,40 +143,59 @@ export function registerEditTools(server: McpServer, db: Db, userId: string): vo
     {
       title: "Update activity",
       description:
-        "Change an activity in one of the user's plans and save it: its type, distance, intense distance, name or " +
-        "status (e.g. mark a run completed or missed; missed runs don't count toward load). Only the fields you give " +
-        `change. To move it to another day, use move_activity. ${afterEdit}`,
+        "Change an activity in one of the user's plans and save it: its type, planned distance, name, status or the " +
+        "distance actually run. Only the fields you give change. distance and intenseDistance are the plan; to record " +
+        "a run that went differently (e.g. 7 km instead of 8), mark it completed and give actualDistance, and keep " +
+        "the plan as it was. Marking a run completed without actualDistance records it as run to plan. Done runs " +
+        "count toward load by the distance run; missed runs don't count. To move an activity to another day, use " +
+        `move_activity. ${afterEdit}`,
       inputSchema: z.object({
         planId,
         activityId,
         type: kind.optional(),
-        distance: distance.optional().describe("Total distance in km"),
-        intenseDistance: distance.optional().describe("How much of the distance is intense, in km"),
+        distance: distance.optional().describe("Planned total distance in km"),
+        intenseDistance: distance.optional().describe("How much of the planned distance is intense, in km"),
         name: name.optional().describe("Display name. If it's still the default for its type, it follows a type change"),
         status: status.optional(),
+        actualDistance: distance.optional().describe("Distance actually run in km, for a completed run"),
+        actualIntenseDistance: distance
+          .optional()
+          .describe("How much of the distance actually run was intense, in km, for a completed run"),
       }),
       annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true },
     },
-    ({ planId, activityId, ...changes }) =>
+    ({ planId, activityId, actualDistance, actualIntenseDistance, ...changes }) =>
       editPlan(db, userId, planId, (plan) => {
         const found = findActivity(plan, activityId);
         if ("error" in found) return found;
-        if (Object.values(changes).every((v) => v === undefined)) return { error: "Nothing to change." };
+        const givesActual = actualDistance !== undefined || actualIntenseDistance !== undefined;
+        if (!givesActual && Object.values(changes).every((v) => v === undefined)) return { error: "Nothing to change." };
 
         const newKind = changes.type ?? kindOf(found);
         // Like the app's day editor: a name that's still the default follows the type
         const keepsDefaultName = changes.name === undefined && found.name === DEFAULT_NAMES[kindOf(found)];
+        const plannedDistance = changes.distance ?? found.distance;
+        const plannedIntense = changes.intenseDistance ?? found.intenseDistance;
+        // What was run so far: the earlier record, or the plan for a run that's only now done
+        const ran = found.actual ?? { distance: plannedDistance, intenseDistance: plannedIntense };
         const updated = withKind(
           {
             id: found.id,
             date: found.date,
             name: changes.name ?? (keepsDefaultName ? DEFAULT_NAMES[newKind] : found.name),
-            distance: changes.distance ?? found.distance,
-            intenseDistance: changes.intenseDistance ?? found.intenseDistance,
+            distance: plannedDistance,
+            intenseDistance: plannedIntense,
             ...statusFrom(changes.status ?? found.status),
+            actual: {
+              distance: actualDistance ?? ran.distance,
+              intenseDistance: actualIntenseDistance ?? ran.intenseDistance,
+            },
           },
           newKind
         );
+        if (givesActual && !updated.actual) {
+          return { error: "Only runs marked completed have a distance run. Give status completed as well." };
+        }
         return {
           plan: { ...plan, activities: plan.activities.map((a) => (a.id === activityId ? updated : a)) },
           message: `Updated ${label(updated)} on ${updated.date}.`,

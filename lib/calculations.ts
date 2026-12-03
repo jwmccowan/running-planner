@@ -1,3 +1,4 @@
+import { countedDistances } from "./actuals";
 import { config } from "./config";
 import { addDays, mondayOf } from "./dates";
 import type { Activity, LongRunCheck, LongRunLevel, WeekStats, WeekSummary } from "./types";
@@ -6,9 +7,11 @@ function runsOnly(activities: Activity[]): Activity[] {
   return activities.filter((a) => a.type === "run");
 }
 
-// Runs that count toward load: missed runs don't
+// Runs that count toward load, with what was run for done runs. Missed runs don't count
 function countedRuns(activities: Activity[]): Activity[] {
-  return runsOnly(activities).filter((a) => a.status !== "missed");
+  return runsOnly(activities)
+    .filter((a) => a.status !== "missed")
+    .map((a) => ({ ...a, ...countedDistances(a) }));
 }
 
 // Rounding first means exactly +10% (11 km after 10 km) isn't "more than 10%" because of floating point
@@ -54,7 +57,9 @@ export function computeWeekStats(
   const start = weekStart;
   const end = addDays(weekStart, 6);
 
-  const runs = countedRuns(activities).filter((a) => a.date >= start && a.date <= end);
+  const inWeek = (a: Activity) => a.date >= start && a.date <= end;
+  const runs = countedRuns(activities).filter(inWeek);
+  const allRuns = runsOnly(activities).filter(inWeek);
 
   const acuteDistance = runs.reduce((sum, r) => sum + r.distance, 0);
   const intenseDistance = runs.reduce((sum, r) => sum + r.intenseDistance, 0);
@@ -70,6 +75,9 @@ export function computeWeekStats(
     easyDistance,
     percentEasy,
     longestRun,
+    plannedDistance: allRuns.reduce((sum, r) => sum + r.distance, 0),
+    ranDistance: allRuns.reduce((sum, r) => sum + (r.actual?.distance ?? 0), 0),
+    loggedRuns: allRuns.filter((r) => r.status !== undefined).length,
   };
 }
 

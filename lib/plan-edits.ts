@@ -1,3 +1,4 @@
+import { syncActual } from "./actuals";
 import { addDays } from "./dates";
 import { limits } from "./limits";
 import type { PlanSettingsFields } from "./plan-settings";
@@ -39,7 +40,7 @@ export function setActivityStatus(
 ): PlanEdits {
   return {
     ...edits,
-    activities: edits.activities.map((a) => (a.id === activityId ? { ...a, status } : a)),
+    activities: edits.activities.map((a) => (a.id === activityId ? syncActual({ ...a, status }) : a)),
   };
 }
 

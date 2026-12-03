@@ -18,9 +18,12 @@ A single workout on a single day.
 | `distance`       | number   | Total distance in km                                     |
 | `intenseDistance` | number   | Portion of distance that is intense (km). 0 for easy runs |
 | `type`           | enum     | `"run"` \| `"gym"` \| `"rest"`                           |
+| `status`         | enum     | `"completed"` \| `"missed"`, or unset while planned      |
+| `actual`         | object   | `{ distance, intenseDistance }` actually run (km), on done runs only |
 
 - Only activities with `type: "run"` count toward running volume.
 - `intenseDistance` is always <= `distance`.
+- `distance` and `intenseDistance` are the plan. Marking a run done records `actual` as the plan; changing it afterwards (e.g. 7 km instead of 8) leaves the plan as it was, and so does changing the plan. A run that's no longer done loses its `actual`.
 - Easy distance is derived: `distance - intenseDistance`.
 - A day can have multiple activities (e.g. "Gym + 6km" = one gym activity + one run activity).
 
@@ -48,7 +51,7 @@ The top-level object. Activities are grouped into the plan's weeks by their date
 
 ## Calculations
 
-All calculations operate on **running activities only** (type: "run").
+All calculations operate on **running activities only** (type: "run"). Done runs count their `actual` distances, missed runs don't count, and the rest count as planned, so past weeks show what was run and later weeks build on it.
 
 ### Weekly stats
 
@@ -117,6 +120,7 @@ A calendar grid, one row per week, columns for Mon–Sun. Each cell shows the da
 - Acute distance (with week-over-week % change)
 - Percent easy
 - Longest run (with its increase on the previous 6 weeks)
+- Ran vs planned, e.g. "Ran: 35 of 36 planned", once the week has runs marked done or missed. Planned is every run in the week as planned (missed and done ones included); ran is what was run on done runs
 
 Color coding:
 - Acute distance: **green** if within ideal range, **red** if outside
@@ -128,19 +132,22 @@ Color coding:
 
 Above the calendar, a chart shows the whole plan with one column per week:
 
-- **Acute distance** as bars, coloured like the week summary (green inside the ideal range, red outside, neutral with no history)
+- **Acute distance** as bars, coloured like the week summary (green inside the ideal range, red outside, neutral with no history). The bar is solid for what was run and light for what's still to run, with an outline at the week's planned distance, so a missed run or a short run shows as a gap
 - **Ideal acute range** as a shaded band behind the bars
 - **Longest run** as a line, with an amber or red ▲ on weeks whose longest run is a warning or alert. Weeks with no runs break the line
 - **Block bars** as vertical separators
 
-Hovering a week (or tapping it on a phone) shows its date range, acute distance with week-over-week change, ideal range and longest run. Clicking a week (or **Show week** after a tap) scrolls to it and expands it. The chart follows edits, undo and redo like the rest of the stats. On a phone it fits the width; long plans scroll inside the chart, never the page. A visually hidden table gives screen readers the same numbers.
+Hovering a week (or tapping it on a phone) shows its date range, acute distance with week-over-week change, ran vs planned (once the week has done or missed runs), ideal range and longest run. Clicking a week (or **Show week** after a tap) scrolls to it and expands it. The chart follows edits, undo and redo like the rest of the stats. On a phone it fits the width; long plans scroll inside the chart, never the page. A visually hidden table gives screen readers the same numbers.
 
 ### Editing
 
 Clicking a day cell opens an editor for that day's activities. The user can:
 
 - Change distance, intense distance, name, type
+- For a run marked done, change what was run (distance and intense distance) next to the plan
 - Add or remove activities on that day
+
+The status button on each activity cycles planned → done → missed. Done logs the run as planned; a run that went differently is edited in the day editor. A done run whose distance differs from the plan shows both, e.g. "Easy run (7 km, 8 km planned)". A run that wasn't planned is added and marked done the same way.
 
 All stats update live as edits are made.
 
@@ -164,13 +171,14 @@ The shares for 3–5 runs come from hand-made plans; 6 runs is extrapolated.
 - **Workout**: about the size of an easy run. Its warm-up and cool-down are 1 km each (workouts under 6 km), 1.5 km (under 11 km) or 2 km; the rest is intense.
 - Distances are multiples of 0.5 km and add up exactly to the target (rounded to 0.5 km). Each run gets its share rounded down, and the leftover goes to the runs that lost the most to rounding. Runs of 8 km or more are then rounded down to whole km (so an out-and-back turns at a whole km), and each spare 0.5 km goes to the first of: a 7.5 km run, the shortest run it makes whole, the shortest run under 8 km, the shortest run.
 - Generating replaces every activity in the week, gym included. The dialog warns first if there are any. It's one undoable edit, and the runs can be moved or edited like any others.
+- A week with activities marked done or missed can't be generated, so what was run isn't lost; the dialog says so.
 
 ## Connecting Claude (MCP)
 
 Users can connect Buildweeks to their own Claude (claude.ai, Claude Desktop, Claude Code) and ask about their plans in chat. Buildweeks is a remote MCP server at `/mcp`.
 
 - **Connecting**: the user adds `https://buildweeks.app/mcp` as a connector in Claude. Claude is sent to Buildweeks to sign in with Google as usual, then a consent page asks "Allow access to your plans?" with Allow and Cancel. Claude only ever acts as that user and sees only plans they're a member of.
-- **Tools**: `list_plans` lists the user's plans with their ids, dates, length, total planned distance and whether each is current, upcoming or past. `get_plan` returns one plan as text: its prior weeks and the thresholds, then each week's stats (the same as the week summary) and each day's activities with their ids, status and long-run flags. Optional `from` and `to` dates limit which weeks are shown; the stats still use the whole plan. `add_activity`, `update_activity` (type, distance, intense distance, name, status), `move_activity` and `delete_activity` change one activity and return the changed weeks with their new stats. Edits follow the same rules as the app: the plan's size limits, the version check, membership and roles (viewers can't edit). They're saved straight away, outside the browser's undo history, so a tab with unsaved edits gets the usual conflict banner. Planned: `generate_week`.
+- **Tools**: `list_plans` lists the user's plans with their ids, dates, length, total planned distance and whether each is current, upcoming or past. `get_plan` returns one plan as text: its prior weeks and the thresholds, then each week's stats (the same as the week summary) and each day's activities with their ids, status, what was run when it differs from the plan, and long-run flags. Optional `from` and `to` dates limit which weeks are shown; the stats still use the whole plan. `add_activity`, `update_activity` (type, planned distance, name, status, and the distance actually run), `move_activity` and `delete_activity` change one activity and return the changed weeks with their new stats. Edits follow the same rules as the app: the plan's size limits, the version check, membership and roles (viewers can't edit). They're saved straight away, outside the browser's undo history, so a tab with unsaved edits gets the usual conflict banner. Planned: `generate_week`.
 - **Disconnecting**: the account page lists connected apps (the name each app gave itself, and when it was connected), each with Disconnect. Disconnecting takes effect immediately: the app's next call is refused and it has to ask for access again.
 - Out of scope for now: creating or deleting plans and changing plan settings from Claude.
 

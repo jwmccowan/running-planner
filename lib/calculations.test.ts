@@ -43,6 +43,30 @@ describe("computeWeekStats", () => {
     expect(stats.longestRun).toBe(8);
   });
 
+  it("counts what was run for done runs and the plan for the rest", () => {
+    const activities: Activity[] = [
+      { ...run("2025-03-04", 8, 2), status: "completed", actual: { distance: 7, intenseDistance: 1 } },
+      run("2025-03-06", 10, 4),
+    ];
+    const stats = computeWeekStats(activities, "2025-03-03");
+    expect(stats).toMatchObject({ acuteDistance: 17, intenseDistance: 5, longestRun: 10 });
+  });
+
+  it("totals the plan and what was run, missed runs included in the plan", () => {
+    const activities: Activity[] = [
+      { ...run("2025-03-04", 8), status: "completed", actual: { distance: 7, intenseDistance: 0 } },
+      { ...run("2025-03-05", 6), status: "missed" },
+      run("2025-03-06", 10),
+      gym("2025-03-07"),
+    ];
+    expect(computeWeekStats(activities, "2025-03-03")).toMatchObject({
+      acuteDistance: 17,
+      plannedDistance: 24,
+      ranDistance: 7,
+      loggedRuns: 2,
+    });
+  });
+
   it("excludes gym activities from volume", () => {
     const activities = [
       run("2025-03-03", 6),
@@ -251,6 +275,14 @@ describe("longRunChecks", () => {
   it("only looks at earlier days, not other runs on the same day", () => {
     const checks = longRunChecks([run("2025-03-04", 10), run("2025-03-05", 8), { ...run("2025-03-05", 20), id: "pm" }], start);
     expect(checks.get("pm")).toMatchObject({ previousLongest: 10, level: "alert" });
+  });
+
+  it("compares done runs by the distance run", () => {
+    const activities: Activity[] = [
+      { ...run("2025-03-04", 10), status: "completed", actual: { distance: 14, intenseDistance: 0 } },
+      { ...run("2025-03-09", 12), status: "completed", actual: { distance: 15, intenseDistance: 0 } },
+    ];
+    expect(longRunChecks(activities, start).get("2025-03-09-12")).toMatchObject({ previousLongest: 14, level: "ok" });
   });
 
   it("ignores missed runs, gym sessions and zero-distance runs", () => {

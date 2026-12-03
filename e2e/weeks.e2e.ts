@@ -163,3 +163,18 @@ test("generating a week replaces its activities with runs that add up to the tar
     ["2026-12-13", 5, 0],
   ]);
 });
+
+test("a week with runs marked done or missed can't be generated over", async ({ page, signIn, seedPlan }) => {
+  const me = await signIn();
+  const plan = await seedPlan(me, { activities: [run("done", "2026-12-08", 10, { status: "completed" })] });
+  await page.goto(`/plans/${plan.id}`);
+
+  const firstWeek = week(page, "2026-12-07");
+  await firstWeek.locator("> div").first().click();
+  await firstWeek.getByRole("button", { name: "Generate week…" }).click();
+
+  await expect(dialog(page)).toContainText("This week has runs marked done or missed.");
+  await expect(dialog(page).getByLabel("Weekly distance")).toHaveCount(0);
+  await dialog(page).getByRole("button", { name: "OK" }).click();
+  await expect(day(page, "2026-12-08")).toContainText("Easy run (10 km");
+});

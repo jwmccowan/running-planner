@@ -300,6 +300,9 @@ export const activities = pgTable(
     distance: doublePrecision("distance").notNull(),
     intenseDistance: doublePrecision("intense_distance").notNull(),
     status: text("status", { enum: ["completed", "missed"] }),
+    // What was run, on runs marked completed (and only those)
+    actualDistance: doublePrecision("actual_distance"),
+    actualIntenseDistance: doublePrecision("actual_intense_distance"),
   },
   (t) => [
     primaryKey({ columns: [t.planId, t.id] }),
@@ -309,6 +312,14 @@ export const activities = pgTable(
     check("activities_status", sql`${t.status} is null or ${t.status} in ('completed', 'missed')`),
     check("activities_intense_within_distance", sql`${t.intenseDistance} <= ${t.distance}`),
     check("activities_intense_non_negative", sql`${t.intenseDistance} >= 0`),
+    check(
+      "activities_actual_on_completed_runs",
+      sql`(${t.actualDistance} is not null) = (${t.type} = 'run' and coalesce(${t.status} = 'completed', false)) and (${t.actualDistance} is null) = (${t.actualIntenseDistance} is null)`
+    ),
+    check(
+      "activities_actual_intense_within_distance",
+      sql`${t.actualIntenseDistance} >= 0 and ${t.actualIntenseDistance} <= ${t.actualDistance}`
+    ),
   ]
 );
 

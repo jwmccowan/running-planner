@@ -51,6 +51,11 @@ function WeekDetails({ week, onShowWeek }: { week: ChartWeek; onShowWeek?: () =>
           <span className="text-zinc-500"> ({signedPercent(s.weekOverWeekChange)} on last week)</span>
         )}
       </span>
+      {s.loggedRuns > 0 && (
+        <span className="text-zinc-700">
+          Ran {formatNumber(s.ranDistance)} of {formatDistance(s.plannedDistance)} planned
+        </span>
+      )}
       <span className="text-zinc-700">Ideal {rangeText(s.idealAcuteRange)}</span>
       <span className={longRunColor(s.longestRunCheck)}>
         Longest run {formatDistance(s.longestRun)}
@@ -70,7 +75,11 @@ function Legend() {
     <ul className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-zinc-500" aria-hidden>
       <li className="flex items-center gap-1.5">
         <span className="inline-block w-2.5 h-3 bg-green-700 opacity-75" />
-        Acute distance
+        Ran
+      </li>
+      <li className="flex items-center gap-1.5">
+        <span className="inline-block w-2.5 h-3 border border-green-700 bg-green-700/25" />
+        Planned
       </li>
       <li className="flex items-center gap-1.5">
         <span className="inline-block w-3 h-3 bg-green-100" />
@@ -100,6 +109,8 @@ function ChartTable({ weeks }: { weeks: ChartWeek[] }) {
           <tr>
             <th scope="col">Week</th>
             <th scope="col">Acute distance</th>
+            <th scope="col">Planned</th>
+            <th scope="col">Ran</th>
             <th scope="col">Ideal range</th>
             <th scope="col">Longest run</th>
             <th scope="col">{`Longest run vs previous ${config.longRunLookbackWeeks} weeks`}</th>
@@ -110,6 +121,8 @@ function ChartTable({ weeks }: { weeks: ChartWeek[] }) {
             <tr key={w.summary.startDate}>
               <th scope="row">{weekTitle(w)}</th>
               <td>{formatDistance(w.summary.acuteDistance)}</td>
+              <td>{formatDistance(w.summary.plannedDistance)}</td>
+              <td>{w.summary.loggedRuns > 0 ? formatDistance(w.summary.ranDistance) : "—"}</td>
               <td>{rangeText(w.summary.idealAcuteRange)}</td>
               <td>{formatDistance(w.summary.longestRun)}</td>
               <td>{w.summary.longestRunCheck ? formatIncrease(w.summary.longestRunCheck) : "—"}</td>
@@ -121,7 +134,8 @@ function ChartTable({ weeks }: { weeks: ChartWeek[] }) {
   );
 }
 
-// One column per week: acute distance as a bar over the ideal range, the longest run as a line,
+// One column per week: acute distance as a bar over the ideal range (what was run solid, the rest of the plan
+// light, and the whole plan outlined), the longest run as a line,
 // and block bars as separators. Hover (or tap on a phone) shows a week's numbers; clicking shows the week.
 export default function LoadChart({
   chart,
@@ -230,11 +244,24 @@ export default function LoadChart({
                           }}
                         />
                       )}
-                      <span
-                        className={`absolute bottom-0 left-1/2 -translate-x-1/2 w-3/5 max-w-12 ${acuteColor(s)}`}
-                        style={{ height: `${y(s.acuteDistance)}%` }}
-                      >
-                        <span className="block h-full bg-current opacity-75" />
+                      {/* What was run, solid; still to run, light; the plan as an outline */}
+                      <span className={`absolute inset-y-0 left-1/2 -translate-x-1/2 w-3/5 max-w-12 ${acuteColor(s)}`}>
+                        <span
+                          data-chart-ran
+                          className="absolute inset-x-0 bottom-0 bg-current opacity-75"
+                          style={{ height: `${y(s.ranDistance)}%` }}
+                        />
+                        <span
+                          className="absolute inset-x-0 bg-current opacity-25"
+                          style={{ bottom: `${y(s.ranDistance)}%`, height: `${y(s.acuteDistance) - y(s.ranDistance)}%` }}
+                        />
+                        {s.plannedDistance > 0 && (
+                          <span
+                            data-chart-planned
+                            className="absolute inset-x-0 bottom-0 border border-current"
+                            style={{ height: `${y(s.plannedDistance)}%` }}
+                          />
+                        )}
                       </span>
                       {w.blockStart && (
                         <span data-chart-block className="absolute inset-y-0 left-0 w-0.5 -translate-x-1/2 bg-zinc-300" />
