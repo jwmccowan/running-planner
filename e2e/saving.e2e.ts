@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { day, dialog, expect, header, run, saveStatus, siteHeader, test, waitForSave } from "./support/fixtures";
+import { day, dialog, expect, header, run, saveStatus, siteHeader, test, waitForAutosave, waitForSave } from "./support/fixtures";
 
 test("edits save themselves a moment later, and so do undo and redo", async ({ page, signIn, seedPlan, dbPlan }) => {
   const me = await signIn();
@@ -11,16 +11,16 @@ test("edits save themselves a moment later, and so do undo and redo", async ({ p
   await dialog(page).locator("input:not([type])").fill("Renamed");
   await dialog(page).getByRole("button", { name: "Save" }).click();
   await expect(saveStatus(page)).toHaveText("Saving…");
-  await waitForSave(page);
+  await waitForAutosave(page);
   expect(await dbPlan(plan.id, me)).toMatchObject({ name: "Renamed", version: 2 });
 
   await header(page).getByRole("button", { name: "Undo" }).click();
   await expect(page.locator("h1")).toHaveText("Original");
-  await waitForSave(page);
+  await waitForAutosave(page);
   expect(await dbPlan(plan.id, me)).toMatchObject({ name: "Original", version: 3 });
 
   await header(page).getByRole("button", { name: "Redo" }).click();
-  await waitForSave(page);
+  await waitForAutosave(page);
   await page.reload();
   await expect(page.locator("h1")).toHaveText("Renamed");
 });
@@ -33,7 +33,7 @@ test("quick edits are saved together", async ({ page, signIn, seedPlan, dbPlan }
   await day(page, "2026-12-08").getByTitle("Toggle status").click();
   await day(page, "2026-12-10").getByTitle("Toggle status").click();
   await day(page, "2026-12-10").getByTitle("Toggle status").click();
-  await waitForSave(page);
+  await waitForAutosave(page);
   const saved = await dbPlan(plan.id, me);
   expect(saved.version).toBe(2);
   expect(saved.activities.map((a) => a.status)).toEqual(["completed", "missed"]);
@@ -172,7 +172,7 @@ test("a failed save keeps the edits, and Retry or the next edit saves them", asy
 
   await page.unroute(planUrl);
   await page.getByRole("button", { name: "Retry" }).click();
-  await waitForSave(page);
+  await waitForAutosave(page);
   await expect(page.getByText("Your changes couldn't be saved")).toHaveCount(0);
   expect((await dbPlan(plan.id, me)).name).toBe("Renamed");
 
@@ -186,7 +186,7 @@ test("a failed save keeps the edits, and Retry or the next edit saves them", asy
   await header(page).getByRole("button", { name: "Plan settings" }).click();
   await dialog(page).locator("input:not([type])").fill("Back online");
   await dialog(page).getByRole("button", { name: "Save" }).click();
-  await waitForSave(page);
+  await waitForAutosave(page);
   expect((await dbPlan(plan.id, me)).name).toBe("Back online");
 });
 

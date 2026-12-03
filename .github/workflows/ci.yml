@@ -5,6 +5,11 @@ on:
   push:
     branches: [main]
 
+# A newer push to a PR cancels its older run; runs on main always finish
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   check:
     runs-on: ubuntu-latest
@@ -56,7 +61,8 @@ jobs:
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
-      - run: pnpm exec playwright install --with-deps --only-shell chromium
+      # The runner image already has the system libraries Chromium needs, so no --with-deps (it spent ~25s on apt)
+      - run: pnpm exec playwright install --only-shell chromium
 
       - run: pnpm test:e2e
 

@@ -18,7 +18,7 @@ async function seedWeek(seedPlan: (owner: TestUser, plan?: object) => Promise<{ 
 }
 
 test("pages fit the screen with no sideways scrolling", async ({ page, signIn, seedPlan }) => {
-  const me = await signIn("someone.with.a.rather.long.email.address@example.com");
+  const me = await signIn(`someone.with.a.rather.long.email.address.${crypto.randomUUID().slice(0, 8)}@example.com`);
   const plan = await seedWeek(seedPlan, me);
 
   await page.goto("/");
