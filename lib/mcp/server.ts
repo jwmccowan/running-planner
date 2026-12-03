@@ -14,7 +14,7 @@ export function formatPlanList(summaries: PlanSummary[], today: string): string 
     .map(
       (s) =>
         `- ${s.name} (id: ${s.id}): ${s.startDate} to ${s.endDate}, ${s.weekCount} weeks, ` +
-        `${formatDistance(s.totalDistance)} planned, ${planStatus(s, today)}`
+        `${formatDistance(s.totalDistance)} in total, ${planStatus(s, today)}`
     )
     .join("\n");
 }
@@ -28,7 +28,8 @@ export function createMcpServer(db: Db, userId: string): McpServer {
       title: "List plans",
       description:
         "List the user's Buildweeks running training plans with their ids, dates (ISO, weeks start on Monday), " +
-        "length, total planned running distance and whether each is current, upcoming or past.",
+        "length, total running distance (what was run on done runs, the plan for the rest, missed runs left out) " +
+        "and whether each is current, upcoming or past.",
       annotations: { readOnlyHint: true },
     },
     async () => {

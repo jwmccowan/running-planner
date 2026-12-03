@@ -56,6 +56,9 @@ function activityText(activity: Activity, check: LongRunCheck | undefined): stri
 function weekText(plan: Plan, week: WeekSummary, index: number, checks: Map<string, LongRunCheck>): string {
   const blockStart = plan.blockStarts.includes(week.startDate) ? ", a new block starts" : "";
   const lines = [`Week ${index + 1} (${week.startDate} to ${week.endDate})${blockStart}:`, `- ${loadLine(week)}`];
+  if (week.loggedRuns > 0) {
+    lines.push(`- Ran: ${formatNumber(week.ranDistance)} of ${formatDistance(week.plannedDistance)} planned.`);
+  }
   if (week.acuteDistance > 0) {
     lines.push(
       `- Easy: ${Math.round(week.percentEasy)}%` +
