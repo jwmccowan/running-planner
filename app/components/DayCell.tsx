@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { countedDistances, ranDifferently } from "@/lib/actuals";
-import { formatDistance } from "@/lib/format";
+import { formatDistance, formatNumber } from "@/lib/format";
 import { limits } from "@/lib/limits";
 import type { Activity, ActivityStatus, LongRunCheck } from "@/lib/types";
 import LongRunMarker from "./LongRunMarker";
@@ -27,9 +27,31 @@ export function chipColor(activity: Activity): string {
   }
 }
 
-// "8 km planned", for a done run whose distance differs from the plan
-export function plannedNote(activity: Activity): string | null {
-  return ranDifferently(activity) ? `${formatDistance(activity.distance)} planned` : null;
+// "7 km", or "7 km, 8 km planned" for a done run whose distance differs from the plan
+export function distanceLabel(activity: Activity): string {
+  const { distance } = countedDistances(activity);
+  return ranDifferently(activity)
+    ? `${formatDistance(distance)}, ${formatDistance(activity.distance)} planned`
+    : formatDistance(distance);
+}
+
+// Whether a chip shows a distance: runs with one, and done runs whose plan differs (e.g. none run)
+export function showsDistance(activity: Activity): boolean {
+  return countedDistances(activity).distance > 0 || ranDifferently(activity);
+}
+
+// The distance counted, with the plan struck out before it when a done run differs from it:
+// "~~8~~ 7 km". Screen readers hear "7 km, 8 km planned" instead
+export function ChipDistance({ activity }: { activity: Activity }) {
+  if (!ranDifferently(activity)) return formatDistance(countedDistances(activity).distance);
+  return (
+    <>
+      <span aria-hidden="true" className="whitespace-nowrap">
+        <s className="opacity-60">{formatNumber(activity.distance)}</s> {formatDistance(countedDistances(activity).distance)}
+      </span>
+      <span className="sr-only">{distanceLabel(activity)}</span>
+    </>
+  );
 }
 
 export function statusIcon(status: ActivityStatus | undefined): string {
@@ -92,13 +114,18 @@ function CompactDayCell({
     <div className="p-1 min-h-8 flex flex-col gap-0.5">
       {activities.map((a) => {
         const { distance } = countedDistances(a);
-        const planned = plannedNote(a);
-        const label = distance > 0 || planned ? `${a.name} (${[formatDistance(distance), planned].filter(Boolean).join(", ")})` : a.name;
+        const label = showsDistance(a) ? `${a.name} (${distanceLabel(a)})` : a.name;
         return (
           <ActivityChip key={a.id} activity={a} onStatusChange={onStatusChange}>
             <span className="truncate block" title={a.notes ? `${label}\n${a.notes}` : label}>
               <LongRunMarker distance={distance} check={runChecks.get(a.id)} />
-              {label}
+              {a.name}
+              {showsDistance(a) && (
+                <>
+                  {" ("}
+                  <ChipDistance activity={a} />)
+                </>
+              )}
             </span>
           </ActivityChip>
         );
@@ -131,16 +158,20 @@ function ExpandedDayCell({
       <div className="flex flex-col gap-1">
         {activities.map((a) => {
           const { distance, intenseDistance } = countedDistances(a);
-          const planned = plannedNote(a);
           const pct = weekTotal > 0 ? Math.round((distance / weekTotal) * 100) : 0;
           return (
             <ActivityChip key={a.id} activity={a} onStatusChange={onStatusChange}>
-              <div>
+              <div title={ranDifferently(a) ? `${a.name} (${distanceLabel(a)})` : undefined}>
                 <LongRunMarker distance={distance} check={runChecks.get(a.id)} />
-                {distance > 0 || planned ? `${a.name} (${formatDistance(distance)} · ${pct}%)` : a.name}
+                {a.name}
+                {showsDistance(a) && (
+                  <>
+                    {" ("}
+                    <ChipDistance activity={a} /> · {pct}%)
+                  </>
+                )}
               </div>
               {intenseDistance > 0 && <div className="text-xs opacity-70">{formatDistance(intenseDistance)} intense</div>}
-              {planned && <div className="text-xs opacity-70">{planned}</div>}
               {a.notes && (
                 <div data-activity-notes className="text-xs opacity-70 line-clamp-2 break-words whitespace-pre-line" title={a.notes}>
                   {a.notes}

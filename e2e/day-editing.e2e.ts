@@ -107,9 +107,16 @@ test("a run marked done records what was run, editable in the day editor without
   await dialog(page).getByLabel("Distance run", { exact: true }).fill("7");
   await dialog(page).getByRole("button", { name: "Save" }).click();
 
-  await expect(day(page, "2026-12-08")).toContainText("(7 km, 8 km planned)");
+  // The plan struck out before what was run; in words for screen readers and on hover
+  const chip = day(page, "2026-12-08").locator("[draggable=true]");
+  await expect(chip.locator("s")).toHaveText("8");
+  await expect(chip.locator("[aria-hidden=true]")).toHaveText("8 7 km");
+  await expect(chip.locator(".sr-only")).toHaveText("7 km, 8 km planned");
+  await expect(chip.getByTitle("Easy run (7 km, 8 km planned)")).toBeVisible();
   // The week counts what was run
   await week(page, "2026-12-07").locator("> div").first().click();
+  await expect(chip.locator("[aria-hidden=true]")).toHaveText("8 7 km");
+  await expect(chip.locator(".sr-only")).toHaveText("7 km, 8 km planned");
   await expect(week(page, "2026-12-07")).toContainText("Acute distance: 7");
   await expect(week(page, "2026-12-07")).toContainText("Ran: 7 of 8 planned");
   await waitForSave(page);
