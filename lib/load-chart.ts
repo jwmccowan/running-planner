@@ -31,7 +31,7 @@ export function niceScale(value: number): { max: number; ticks: number[] } {
 export function loadChart(summaries: WeekSummary[], blockStarts: string[]): LoadChart {
   const highest = Math.max(
     0,
-    ...summaries.flatMap((s) => [s.acuteDistance, s.longestRun, s.idealAcuteRange?.[1] ?? 0])
+    ...summaries.flatMap((s) => [s.acuteDistance, s.plannedDistance, s.longestRun, s.idealAcuteRange?.[1] ?? 0])
   );
   return {
     weeks: summaries.map((summary, i) => ({

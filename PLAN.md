@@ -55,8 +55,8 @@ Goal: keep what was planned and what was run, and let the stats follow what was 
 - [x] Chips show what was run, and the plan when it differs; the day editor has Planned/Ran fields for done runs
 - [x] MCP: `get_plan` shows what was run; `update_activity` takes `actualDistance`/`actualIntenseDistance`
 - [x] Generate week is turned off for weeks with done or missed activities
-- [ ] Week summary: planned vs ran for past and current weeks (e.g. "Ran 35 of 36 km")
-- [ ] Load chart: planned as an outline, what was run filled in
+- [x] Week summary: "Ran: 35 of 36 planned" once a week has done or missed runs
+- [x] Load chart: what was run solid, still to run light, the plan as an outline; ran vs planned on hover and in the table
 
 ## Next steps: MCP server (step 8, #75)
 

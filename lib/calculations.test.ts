@@ -52,6 +52,21 @@ describe("computeWeekStats", () => {
     expect(stats).toMatchObject({ acuteDistance: 17, intenseDistance: 5, longestRun: 10 });
   });
 
+  it("totals the plan and what was run, missed runs included in the plan", () => {
+    const activities: Activity[] = [
+      { ...run("2025-03-04", 8), status: "completed", actual: { distance: 7, intenseDistance: 0 } },
+      { ...run("2025-03-05", 6), status: "missed" },
+      run("2025-03-06", 10),
+      gym("2025-03-07"),
+    ];
+    expect(computeWeekStats(activities, "2025-03-03")).toMatchObject({
+      acuteDistance: 17,
+      plannedDistance: 24,
+      ranDistance: 7,
+      loggedRuns: 2,
+    });
+  });
+
   it("excludes gym activities from volume", () => {
     const activities = [
       run("2025-03-03", 6),

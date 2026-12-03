@@ -111,6 +111,7 @@ test("a run marked done records what was run, editable in the day editor without
   // The week counts what was run
   await week(page, "2026-12-07").locator("> div").first().click();
   await expect(week(page, "2026-12-07")).toContainText("Acute distance: 7");
+  await expect(week(page, "2026-12-07")).toContainText("Ran: 7 of 8 planned");
   await savePlanAndWait(page);
   expect((await dbPlan(plan.id, me)).activities[0]).toMatchObject({
     distance: 8,

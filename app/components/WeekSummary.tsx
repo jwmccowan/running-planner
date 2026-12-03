@@ -106,6 +106,12 @@ export function WeekStats({
         Acute distance: {formatNumber(summary.acuteDistance)} {chronicChangeStr}
         <HelpLink section="acute" label="acute distance" />
       </div>
+      {summary.loggedRuns > 0 && (
+        <div className="text-zinc-800">
+          Ran: {formatNumber(summary.ranDistance)} of {formatNumber(summary.plannedDistance)} planned
+          <HelpLink section="status" label="planned vs ran" />
+        </div>
+      )}
       <div className={easyEnough ? "text-green-700" : "text-red-600"}>
         Percent easy: {Math.round(summary.percentEasy)}%
         <HelpLink section="easy" label="percent easy" />

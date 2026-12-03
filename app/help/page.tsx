@@ -94,6 +94,10 @@ export default async function HelpPage() {
               lines mark where blocks start.
             </p>
             <p>
+              Each bar is solid for what you&apos;ve run and light for what&apos;s still to run, with an outline
+              around the whole plan for the week. A missed run leaves a gap between the bar and the outline.
+            </p>
+            <p>
               Hover over a week, or tap it on a phone, to see its numbers. Click it (or tap{" "}
               <strong>Show week</strong>) to jump to that week in the plan.
             </p>
@@ -129,7 +133,8 @@ export default async function HelpPage() {
             </p>
             <p>
               The stats count what you ran for done runs and leave missed runs out, so past weeks show the load
-              you actually did and later weeks build on it.
+              you actually did and later weeks build on it. Once a week has runs marked done or missed, its
+              summary shows what you ran against the plan, e.g. “Ran: 35 of 36 planned”.
             </p>
           </Section>
 

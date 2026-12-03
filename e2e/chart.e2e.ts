@@ -87,3 +87,27 @@ test("clicking a chart week scrolls to it and expands it", async ({ page, signIn
   await expectClearOfHeader(page, "2027-02-22");
   await expect(week(page, "2027-02-22")).toContainText("Chronic distance");
 });
+
+test("the chart shows what was run against the plan", async ({ page, signIn, seedPlan }) => {
+  const me = await signIn();
+  const plan = await seedPlan(me, {
+    weekCount: 2,
+    activities: [
+      run("done", "2026-12-08", 8, { status: "completed", actual: { distance: 7, intenseDistance: 0 } }),
+      run("missed", "2026-12-10", 6, { status: "missed" }),
+      run("next", "2026-12-15", 10),
+    ],
+  });
+  await page.goto(`/plans/${plan.id}`);
+
+  // Every week with runs has its plan outlined; only the first has anything run
+  await expect(chart(page).locator("[data-chart-planned]")).toHaveCount(2);
+  await column(page, "2026-12-07").hover();
+  await expect(details(page)).toContainText("Acute 7 km");
+  await expect(details(page)).toContainText("Ran 7 of 14 km planned");
+  await column(page, "2026-12-14").hover();
+  await expect(details(page)).not.toContainText("Ran");
+
+  const table = page.getByRole("table", { name: "Weekly load" });
+  await expect(table.getByRole("row", { name: /Week 1/ }).getByRole("cell")).toHaveText(["7 km", "14 km", "7 km", "—", "7 km", "—"]);
+});

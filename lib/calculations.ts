@@ -57,7 +57,9 @@ export function computeWeekStats(
   const start = weekStart;
   const end = addDays(weekStart, 6);
 
-  const runs = countedRuns(activities).filter((a) => a.date >= start && a.date <= end);
+  const inWeek = (a: Activity) => a.date >= start && a.date <= end;
+  const runs = countedRuns(activities).filter(inWeek);
+  const allRuns = runsOnly(activities).filter(inWeek);
 
   const acuteDistance = runs.reduce((sum, r) => sum + r.distance, 0);
   const intenseDistance = runs.reduce((sum, r) => sum + r.intenseDistance, 0);
@@ -73,6 +75,9 @@ export function computeWeekStats(
     easyDistance,
     percentEasy,
     longestRun,
+    plannedDistance: allRuns.reduce((sum, r) => sum + r.distance, 0),
+    ranDistance: allRuns.reduce((sum, r) => sum + (r.actual?.distance ?? 0), 0),
+    loggedRuns: allRuns.filter((r) => r.status !== undefined).length,
   };
 }
 

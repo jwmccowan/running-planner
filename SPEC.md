@@ -120,6 +120,7 @@ A calendar grid, one row per week, columns for Mon–Sun. Each cell shows the da
 - Acute distance (with week-over-week % change)
 - Percent easy
 - Longest run (with its increase on the previous 6 weeks)
+- Ran vs planned, e.g. "Ran: 35 of 36 planned", once the week has runs marked done or missed. Planned is every run in the week as planned (missed and done ones included); ran is what was run on done runs
 
 Color coding:
 - Acute distance: **green** if within ideal range, **red** if outside
@@ -131,12 +132,12 @@ Color coding:
 
 Above the calendar, a chart shows the whole plan with one column per week:
 
-- **Acute distance** as bars, coloured like the week summary (green inside the ideal range, red outside, neutral with no history)
+- **Acute distance** as bars, coloured like the week summary (green inside the ideal range, red outside, neutral with no history). The bar is solid for what was run and light for what's still to run, with an outline at the week's planned distance, so a missed run or a short run shows as a gap
 - **Ideal acute range** as a shaded band behind the bars
 - **Longest run** as a line, with an amber or red ▲ on weeks whose longest run is a warning or alert. Weeks with no runs break the line
 - **Block bars** as vertical separators
 
-Hovering a week (or tapping it on a phone) shows its date range, acute distance with week-over-week change, ideal range and longest run. Clicking a week (or **Show week** after a tap) scrolls to it and expands it. The chart follows edits, undo and redo like the rest of the stats. On a phone it fits the width; long plans scroll inside the chart, never the page. A visually hidden table gives screen readers the same numbers.
+Hovering a week (or tapping it on a phone) shows its date range, acute distance with week-over-week change, ran vs planned (once the week has done or missed runs), ideal range and longest run. Clicking a week (or **Show week** after a tap) scrolls to it and expands it. The chart follows edits, undo and redo like the rest of the stats. On a phone it fits the width; long plans scroll inside the chart, never the page. A visually hidden table gives screen readers the same numbers.
 
 ### Editing
 
