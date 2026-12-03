@@ -1,3 +1,4 @@
+import type { Page } from "@playwright/test";
 import { day, dialog, expect, header, run, saveStatus, siteHeader, test, waitForSave } from "./support/fixtures";
 
 test("edits save themselves a moment later, and so do undo and redo", async ({ page, signIn, seedPlan, dbPlan }) => {
@@ -56,6 +57,77 @@ test("a save from a stale tab is rejected and Reload shows the latest", async ({
   await page.getByRole("button", { name: "Reload" }).click();
   await expect(page.locator("h1")).toHaveText("Changed in another tab");
   await expect(page.getByText("This plan was changed somewhere else")).toHaveCount(0);
+});
+
+// What the browser sends when you switch back to the tab's window
+const comeBack = (page: Page) => page.evaluate(() => window.dispatchEvent(new Event("focus")));
+
+test("coming back to the plan loads changes made elsewhere, and later edits save", async ({
+  page,
+  signIn,
+  seedPlan,
+  dbPlan,
+  saveFromElsewhere,
+}) => {
+  const me = await signIn();
+  const plan = await seedPlan(me, { name: "Original" });
+  await page.goto(`/plans/${plan.id}`);
+  await comeBack(page);
+  await expect(page.getByText("This plan was changed somewhere else, e.g. by Claude")).toHaveCount(0);
+
+  await header(page).getByRole("button", { name: "Plan settings" }).click();
+  await dialog(page).locator("input:not([type])").fill("Renamed");
+  await dialog(page).getByRole("button", { name: "Save" }).click();
+  await waitForSave(page);
+  await saveFromElsewhere(plan.id, me, { name: "Changed by Claude" });
+  await comeBack(page);
+
+  await expect(page.locator("h1")).toHaveText("Changed by Claude");
+  await expect(page.getByText("This plan was changed somewhere else, e.g. by Claude")).toBeVisible();
+  await expect(saveStatus(page)).toHaveText("Saved");
+  // Undoing would bring back the old plan over the newer one
+  await expect(header(page).getByRole("button", { name: "Undo" })).toBeDisabled();
+
+  await header(page).getByRole("button", { name: "Plan settings" }).click();
+  await dialog(page).locator("input:not([type])").fill("Changed by Claude, then me");
+  await dialog(page).getByRole("button", { name: "Save" }).click();
+  await waitForSave(page);
+  expect(await dbPlan(plan.id, me)).toMatchObject({ name: "Changed by Claude, then me", version: 4 });
+
+  await page.getByRole("button", { name: "Dismiss" }).click();
+  await expect(page.getByText("This plan was changed somewhere else, e.g. by Claude")).toHaveCount(0);
+});
+
+test("coming back doesn't replace the plan under an open dialog or unsaved edits", async ({
+  page,
+  signIn,
+  seedPlan,
+  saveFromElsewhere,
+}) => {
+  const me = await signIn();
+  const plan = await seedPlan(me, { name: "Original" });
+  await page.goto(`/plans/${plan.id}`);
+  await saveFromElsewhere(plan.id, me, { name: "Changed by Claude" });
+
+  await day(page, "2026-12-08").click();
+  await comeBack(page);
+  await expect(dialog(page)).toBeVisible();
+  await expect(page.locator("h1")).toHaveText("Original");
+  await dialog(page).getByRole("button", { name: "Cancel" }).click();
+
+  // Edits that couldn't be saved stay; saving them finds the conflict
+  const planUrl = `**/plans/${plan.id}`;
+  await page.route(planUrl, (route) => (route.request().method() === "POST" ? route.abort() : route.continue()));
+  await header(page).getByRole("button", { name: "Plan settings" }).click();
+  await dialog(page).locator("input:not([type])").fill("Mine");
+  await dialog(page).getByRole("button", { name: "Save" }).click();
+  await expect(saveStatus(page)).toHaveText("Not saved");
+  await page.unroute(planUrl);
+  await comeBack(page);
+  await expect(page.locator("h1")).toHaveText("Mine");
+
+  await page.getByRole("button", { name: "Retry" }).click();
+  await expect(page.getByText("This plan was changed somewhere else since you opened it")).toBeVisible();
 });
 
 test("the undo shortcut leaves text fields alone but undoes the plan elsewhere", async ({ page, signIn, seedPlan }) => {

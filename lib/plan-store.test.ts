@@ -15,6 +15,7 @@ import {
   importPlan,
   listPlans,
   loadPlan,
+  loadPlanIfNewer,
   PlanConflictError,
   PlanLimitError,
   PlanNotFoundError,
@@ -62,6 +63,15 @@ describe("createPlan / loadPlan", () => {
     expect(created.id).toMatch(/^[0-9a-f-]{36}$/);
     expect(created).toMatchObject({ ...fields, version: 1, activities: [], priorWeeklyDistances: [], priorLongestRun: null, blockStarts: [] });
     expect(await loadPlan(db, created.id, ALICE)).toEqual(created);
+  });
+
+  it("loads a plan only if it's been saved since a version, and only for its members", async () => {
+    const created = await createPlan(db, fields, ALICE);
+    expect(await loadPlanIfNewer(db, created.id, ALICE, 1)).toBeNull();
+    await savePlan(db, { ...created, name: "Renamed" }, ALICE);
+    expect(await loadPlanIfNewer(db, created.id, ALICE, 1)).toMatchObject({ name: "Renamed", version: 2 });
+    expect(await loadPlanIfNewer(db, created.id, ALICE, 2)).toBeNull();
+    expect(await loadPlanIfNewer(db, created.id, BOB, 1)).toBeNull();
   });
 
   it("returns null for a missing plan", async () => {
