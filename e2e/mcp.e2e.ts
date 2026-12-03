@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 import type { APIRequestContext, Page } from "@playwright/test";
-import { expect, test } from "./support/fixtures";
+import { day, expect, test } from "./support/fixtures";
 import { e2e } from "./support/env";
 
 // Connecting an MCP client the way Claude does: discovery, registration, sign-in and consent
@@ -116,7 +116,7 @@ test("discovery documents point clients at this app's sign-in", async ({ request
   });
 });
 
-test("after you allow a client on the consent page, its token lists only your plans", async ({
+test("after you allow a client on the consent page, its token lists only your plans and can edit them", async ({
   page,
   request,
   signIn,
@@ -148,6 +148,19 @@ test("after you allow a client on the consent page, its token lists only your pl
   const plan = await toolText(request, access_token, "get_plan", { planId, to: "2026-12-13" });
   expect(plan).toContain("acute distance should be within 0.8–1.3× chronic distance (the average of the previous 4 weeks); at least 80% of distance easy;");
   expect(plan).toContain("Week 1 (2026-12-07 to 2026-12-13):");
+
+  const added = await toolText(request, access_token, "add_activity", {
+    planId,
+    date: "2026-12-08",
+    type: "easy",
+    distance: 6,
+  });
+  expect(added).toMatch(/^Added Easy run \(id: [^)]+\) on 2026-12-08\./);
+  expect(added).toContain("- Distance: 6 km.");
+
+  // Saved, so the app shows it
+  await page.goto(`/plans/${planId}`);
+  await expect(day(page, "2026-12-08").locator("[draggable=true]")).toContainText("Easy run");
 });
 
 test("a token with a bad signature is rejected", async ({ page, request, signIn }) => {

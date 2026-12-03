@@ -34,7 +34,7 @@ function loadLine(week: WeekSummary): string {
 }
 
 function activityText(activity: Activity, check: LongRunCheck | undefined): string {
-  const parts = [activity.name];
+  const parts = [`${activity.name} (id: ${activity.id})`];
   if (activity.type === "run") {
     const intense = activity.intenseDistance > 0 ? ` (${formatDistance(activity.intenseDistance)} intense)` : "";
     parts.push(`${formatDistance(activity.distance)}${intense}`, activity.runType);
@@ -68,16 +68,22 @@ function weekText(plan: Plan, week: WeekSummary, index: number, checks: Map<stri
   return lines.join("\n");
 }
 
+function planWeeks(plan: Plan): { weeks: WeekSummary[]; checks: Map<string, LongRunCheck> } {
+  return {
+    weeks: computeWeekSummaries(
+      plan.activities,
+      plan.startDate,
+      plan.weekCount,
+      plan.priorWeeklyDistances,
+      plan.priorLongestRun
+    ),
+    checks: longRunChecks(plan.activities, plan.startDate, plan.priorLongestRun),
+  };
+}
+
 // from/to (ISO dates) limit which weeks are shown; stats always use the whole plan and its history
 export function formatPlan(plan: Plan, { from, to }: { from?: string; to?: string } = {}): string {
-  const weeks = computeWeekSummaries(
-    plan.activities,
-    plan.startDate,
-    plan.weekCount,
-    plan.priorWeeklyDistances,
-    plan.priorLongestRun
-  );
-  const checks = longRunChecks(plan.activities, plan.startDate, plan.priorLongestRun);
+  const { weeks, checks } = planWeeks(plan);
 
   const prior = plan.priorWeeklyDistances.length
     ? `Prior weekly distances before the plan (oldest first): ${plan.priorWeeklyDistances.map(formatNumber).join(", ")} km.`
@@ -97,4 +103,14 @@ export function formatPlan(plan: Plan, { from, to }: { from?: string; to?: strin
     thresholdsText(),
     ...(shown.length > 0 ? shown.map(({ week, i }) => weekText(plan, week, i, checks)) : ["No weeks in that date range."]),
   ].join("\n\n");
+}
+
+// Just the weeks containing these dates, e.g. the weeks an edit changed
+export function formatWeeksContaining(plan: Plan, dates: string[]): string {
+  const { weeks, checks } = planWeeks(plan);
+  return weeks
+    .map((week, i) => ({ week, i }))
+    .filter(({ week }) => dates.some((d) => d >= week.startDate && d <= week.endDate))
+    .map(({ week, i }) => weekText(plan, week, i, checks))
+    .join("\n\n");
 }

@@ -1,7 +1,16 @@
 import { addDays } from "./dates";
 import { limits } from "./limits";
 import type { PlanSettingsFields } from "./plan-settings";
-import type { Activity, ActivityStatus, Plan } from "./types";
+import type { Activity, ActivityStatus, Plan, RunType } from "./types";
+
+// A new activity's name, which follows its type until the user renames it
+export const DEFAULT_NAMES: Record<RunType | "gym", string> = {
+  easy: "Easy run",
+  workout: "Workout",
+  long: "Long run",
+  race: "Race",
+  gym: "Gym",
+};
 
 // The parts of a plan the plan page edits (and undo/redo tracks)
 export type PlanEdits = Pick<

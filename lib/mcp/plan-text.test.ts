@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Activity, Plan } from "../types";
-import { formatPlan } from "./plan-text";
+import { formatPlan, formatWeeksContaining } from "./plan-text";
 
 const run = (id: string, date: string, distance: number, extra: Partial<Activity> = {}): Activity =>
   ({ id, name: "Easy run", date, distance, intenseDistance: 0, type: "run", runType: "easy", ...extra }) as Activity;
@@ -56,10 +56,10 @@ describe("formatPlan", () => {
         "- Distance: 30 km. Chronic 30 km (4 wks), ideal range 24–39 km: inside.",
         "- Easy: 87% (4 km intense). Longest run: 12 km, +20% on the longest in the previous 6 weeks (10 km): alert.",
         "- Activities:",
-        "  - Tue 2026-12-08: Easy run, 8 km, easy, done",
-        "  - Wed 2026-12-09: Gym, gym",
-        "  - Fri 2026-12-11: Intervals, 10 km (4 km intense), workout",
-        "  - Sun 2026-12-13: Long run, 12 km, long, ▲ +20% on the longest in the previous 6 weeks (10 km): alert",
+        "  - Tue 2026-12-08: Easy run (id: a), 8 km, easy, done",
+        "  - Wed 2026-12-09: Gym (id: g), gym",
+        "  - Fri 2026-12-11: Intervals (id: b), 10 km (4 km intense), workout",
+        "  - Sun 2026-12-13: Long run (id: c), 12 km, long, ▲ +20% on the longest in the previous 6 weeks (10 km): alert",
       ].join("\n")
     );
     expect(weeks[1]).toBe(
@@ -68,8 +68,8 @@ describe("formatPlan", () => {
         "- Distance: 14 km, -53% on last week. Chronic 30 km (4 wks), ideal range 24–39 km: below.",
         "- Easy: 100%. Longest run: 14 km, +17% on the longest in the previous 6 weeks (12 km): alert.",
         "- Activities:",
-        "  - Wed 2026-12-16: Easy run, 6 km, easy, missed",
-        "  - Sun 2026-12-20: Long run, 14 km, long, ▲ +17% on the longest in the previous 6 weeks (12 km): alert",
+        "  - Wed 2026-12-16: Easy run (id: d), 6 km, easy, missed",
+        "  - Sun 2026-12-20: Long run (id: e), 14 km, long, ▲ +17% on the longest in the previous 6 weeks (12 km): alert",
       ].join("\n")
     );
     expect(weeks[2]).toBe(
@@ -97,5 +97,20 @@ describe("formatPlan", () => {
 
   it("says so when no weeks are in the range", () => {
     expect(formatPlan(withHistory, { from: "2027-06-01" })).toContain("No weeks in that date range.");
+  });
+});
+
+describe("formatWeeksContaining", () => {
+  it("shows only the weeks containing the dates, without the plan header", () => {
+    const text = formatWeeksContaining(
+      plan({ activities: [run("a", "2026-12-08", 8), run("b", "2026-12-24", 10)] }),
+      ["2026-12-24", "2026-12-08"]
+    );
+    const weeks = text.split("\n\n");
+    expect(weeks.map((w) => w.split("\n")[0])).toEqual([
+      "Week 1 (2026-12-07 to 2026-12-13):",
+      "Week 3 (2026-12-21 to 2026-12-27):",
+    ]);
+    expect(text).toContain("Easy run (id: b), 10 km, easy");
   });
 });

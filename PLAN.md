@@ -24,7 +24,7 @@
 | 5g | Longest run check (+ prior longest run) | done | PR #57, #73 |
 | 5h | Load chart for the whole plan | done | PR #62 |
 | 5i | Generate a week from a target volume | done | PR #71 |
-| 8  | MCP server: connect Claude to your plans | in progress | PR #76 (#75) |
+| 8  | MCP server: connect Claude to your plans | in progress | PR #76, #78 (#75) |
 | 7  | Polish (color, layout)    | todo   |             |
 
 ## Decisions
@@ -56,7 +56,8 @@ Goal: ask Claude about your plans ("how's my load this week?", "generate next we
 - [x] **Help and privacy pages**: help explains how to connect from claude.ai, Claude Desktop and Claude Code (collapsed sections, with this deployment's `/mcp` URL); privacy says what a connected app can read and change, and how to disconnect it
 - [x] `get_plan`: each week's stats and activities as text (`lib/mcp/plan-text.ts`), optionally limited to a date range
 - [ ] Tune tool descriptions and output with real Claude
-- [ ] Edit tools: `generate_week`, then add, update, move or delete an activity, all through `savePlan` and its checks
+- [x] Activity edit tools: `add_activity`, `update_activity`, `move_activity`, `delete_activity` (`lib/mcp/edit-tools.ts`), checked with `planProblems` and saved through `savePlan`; `get_plan` shows activity ids for them
+- [ ] `generate_week`, through the same edit path
 - [ ] Limit unauthenticated client registration (#77)
 
 ## Next steps: persistence, accounts, deploy (#6)

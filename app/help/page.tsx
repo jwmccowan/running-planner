@@ -137,9 +137,10 @@ export default async function HelpPage() {
 
           <Section id="claude" title="Using Buildweeks with Claude">
             <p>
-              Connect Buildweeks to Claude to ask about your plans in a chat, for example “What plans do I
-              have?”. Claude asks you to sign in to Buildweeks and allow access first, and it only ever sees
-              your own plans.
+              Connect Buildweeks to Claude to ask about and change your plans in a chat, for example “How’s my
+              load this week?” or “Move Sunday’s long run to Saturday”. Claude’s changes are saved straight away,
+              so reload the plan if it’s open. Claude asks you to sign in to Buildweeks and allow access first,
+              and it only ever sees your own plans.
             </p>
             <Disclosure title="Connect from claude.ai or Claude Desktop">
               <ol className="list-decimal pl-5 flex flex-col gap-1">
