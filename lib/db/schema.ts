@@ -303,6 +303,7 @@ export const activities = pgTable(
     // What was run, on runs marked completed (and only those)
     actualDistance: doublePrecision("actual_distance"),
     actualIntenseDistance: doublePrecision("actual_intense_distance"),
+    notes: text("notes"),
   },
   (t) => [
     primaryKey({ columns: [t.planId, t.id] }),

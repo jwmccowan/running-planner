@@ -1,4 +1,4 @@
-import { day, dialog, expect, header, run, savePlanAndWait, test, week } from "./support/fixtures";
+import { day, dialog, expect, header, run, waitForSave, test, week } from "./support/fixtures";
 
 test("prior weeks feed the first week's chronic distance", async ({ page, signIn, seedPlan, dbPlan }) => {
   const me = await signIn();
@@ -31,7 +31,7 @@ test("prior weeks feed the first week's chronic distance", async ({ page, signIn
   await header(page).getByRole("button", { name: "Redo" }).click();
   await header(page).getByRole("button", { name: "Redo" }).click();
   await expect(firstWeek).toContainText("Longest run: 10 (-16.7%)");
-  await savePlanAndWait(page);
+  await waitForSave(page);
   expect(await dbPlan(plan.id, me)).toMatchObject({ priorWeeklyDistances: [30], priorLongestRun: 12 });
 });
 
@@ -75,7 +75,7 @@ test("runs over 10% and 15% longer than the previous 6 weeks' longest are flagge
   await expect(day(page, "2026-12-13").locator("[data-long-run]")).toHaveCount(0);
   await expect(week(page, "2026-12-07").getByRole("button", { name: "Add prior weeks" })).toBeVisible();
 
-  await savePlanAndWait(page);
+  await waitForSave(page);
   expect((await dbPlan(plan.id, me)).priorLongestRun).toBeNull();
 });
 
@@ -123,7 +123,7 @@ test("block bars are edited only in Edit blocks mode", async ({ page, signIn, se
   await header(page).getByRole("button", { name: "Edit blocks ✓" }).click();
   await expect(addButtons).toHaveCount(0);
 
-  await savePlanAndWait(page);
+  await waitForSave(page);
   expect((await dbPlan(plan.id, me)).blockStarts).toEqual(["2027-01-11"]);
 });
 
@@ -155,7 +155,7 @@ test("generating a week replaces its activities with runs that add up to the tar
   await header(page).getByRole("button", { name: "Undo" }).click();
   await expect(firstWeek).toContainText("Acute distance: 10");
   await header(page).getByRole("button", { name: "Redo" }).click();
-  await savePlanAndWait(page);
+  await waitForSave(page);
   const saved = await dbPlan(plan.id, me);
   expect(saved.activities.map((a) => [a.date, a.distance, a.intenseDistance]).sort()).toEqual([
     ["2026-12-09", 3, 1],

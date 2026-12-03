@@ -43,6 +43,13 @@
       "when": 1796259052492,
       "tag": "0005_planned_vs_actual",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796271700394,
+      "tag": "0006_activity_notes",
+      "breakpoints": true
     }
   ]
 }

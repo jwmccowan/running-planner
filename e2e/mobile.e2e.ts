@@ -1,4 +1,4 @@
-import { accountMenuButton, dialog, expect, run, savePlanAndWait, test, type TestUser } from "./support/fixtures";
+import { accountMenuButton, dialog, expect, run, waitForSave, test, type TestUser } from "./support/fixtures";
 import type { Page } from "@playwright/test";
 
 test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
@@ -88,8 +88,26 @@ test("week cards list activities; tapping one edits its day", async ({ page, sig
   await dialog(page).getByRole("button", { name: "Save" }).click();
   await expect(firstWeek).toContainText("22 km");
 
-  await savePlanAndWait(page);
+  await waitForSave(page);
   expect((await dbPlan(plan.id, me)).activities.find((a) => a.id === "long")?.distance).toBe(16);
+});
+
+test("week cards strike out the plan of a run that went differently", async ({ page, signIn, seedPlan }) => {
+  const me = await signIn();
+  const ran = run("easy", "2026-12-08", 8, { status: "completed", actual: { distance: 7, intenseDistance: 0 } });
+  const plan = await seedPlan(me, { weekCount: 3, activities: [ran] });
+  await page.goto(`/plans/${plan.id}`);
+  const row = mobileWeek(page, "2026-12-07").getByRole("listitem");
+  await expect(row.locator("s")).toHaveText("8");
+  await expect(row.locator(".sr-only")).toHaveText("7 km, 8 km planned");
+});
+
+test("week cards show an activity's notes under its name", async ({ page, signIn, seedPlan }) => {
+  const me = await signIn();
+  const plan = await seedPlan(me, { weekCount: 3, activities: [run("easy", "2026-12-08", 6, { notes: "Calf tight, kept it slow" })] });
+  await page.goto(`/plans/${plan.id}`);
+  await expect(mobileWeek(page, "2026-12-07").locator("[data-activity-notes]")).toHaveText("Calf tight, kept it slow");
+  await expectNoSidewaysScroll(page);
 });
 
 test("the day strip opens empty days, and the status button cycles", async ({ page, signIn, seedPlan, dbPlan }) => {
@@ -112,7 +130,7 @@ test("the day strip opens empty days, and the status button cycles", async ({ pa
   await status.click();
   await expect(status).toHaveText("✗");
 
-  await savePlanAndWait(page);
+  await waitForSave(page);
   const saved = await dbPlan(plan.id, me);
   expect(saved.activities.find((a) => a.id === "easy")?.status).toBe("missed");
   expect(saved.activities.some((a) => a.date === "2026-12-10")).toBe(true);

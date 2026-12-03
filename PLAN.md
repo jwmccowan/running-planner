@@ -26,7 +26,9 @@
 | 5i | Generate a week from a target volume | done | PR #71 |
 | 8  | MCP server: connect Claude to your plans | in progress | PR #76, #78 (#75) |
 | 5j | Planned vs ran: record what was run on done runs | done | PR #79, #80 |
-| 5k | Today: mark today and the current week, open at it (#60) | in progress | PR #81 |
+| 5k | Today: mark today and the current week, open at it (#60) | done | PR #81 |
+| 5l | Notes on activities       | in progress | PR #82   |
+| 5m | Autosave (#69)            | in progress | PR #82   |
 | 7  | Polish (color, layout)    | todo   |             |
 
 ## Decisions
@@ -47,6 +49,8 @@
 - **MCP server**: version 2 of the MCP TypeScript SDK (`@modelcontextprotocol/server`), stateless (a new server per request), 2025-era clients still served. Tools call the same `lib/` code as the UI and return compact text for Claude to read, not raw JSON
 - **Activity status**: `status?: "completed" | "missed"` on Activity (undefined = pending). Missed activities excluded from all load calculations.
 - **Today**: the browser's date (`useToday`), as on the home page; the server renders without it, so the marker and opening at the current week appear once the page hydrates. Browser tests pin the browser's date to 2026-11-30 by default (the `today` fixture option), so seeded plans aren't under way and tests don't change behaviour as real dates pass; tests that need the real date opt out with `test.use({ today: null })`
+- **Notes**: one free-text `notes` field per activity (up to 1000 characters) for both the session's details and how it went, rather than separate description and notes fields: a run's notes usually start as the plan and get added to after. Claude reads them in `get_plan` and sets them with `add_activity`/`update_activity`, whose description asks it to add to the user's notes rather than overwrite them
+- **Autosave**: the plan saves itself a second after the last edit (`useAutosave`), still as a whole plan with the version check, one save at a time. Leaving the page or hiding it saves straight away. The save action revalidates the plan's path, because the client cache reuses a page's last render on Back, which would otherwise show the plan from before the save at its old version. Per-change saves (#69) can wait for sharing, when whole-plan saves would conflict between editors
 - **Planned vs ran**: a done run keeps the plan in `distance`/`intenseDistance` and what was run in `actual` (columns `actual_distance`, `actual_intense_distance`), set to the plan when it's marked done. Stats count `actual` for done runs. `syncActual` keeps `actual` on done runs only; the store applies it on every save, so a plan file or an older tab sending a done run without `actual` means "run to plan", and a database check enforces it. Generating is turned off for weeks with done or missed activities rather than replacing them
 
 ## Next steps: planned vs ran (step 5j)

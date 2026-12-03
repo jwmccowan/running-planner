@@ -1,14 +1,14 @@
 import Link from "next/link";
 import AccountMenu from "./AccountMenu";
 
-// onLeave is for pages with unsaved work: it can cancel navigating away, and
-// help opens in a new tab instead so nothing is lost
+// onLeave is for pages with work to save: it can cancel navigating away, or return a promise
+// that signing out waits for. Help opens in a new tab instead so nothing is lost
 export default function SiteHeader({
   email,
   onLeave,
 }: {
   email?: string;
-  onLeave?: (e: React.MouseEvent) => void;
+  onLeave?: (e: React.MouseEvent) => Promise<void> | void;
 }) {
   return (
     <header className="bg-zinc-900 text-white">

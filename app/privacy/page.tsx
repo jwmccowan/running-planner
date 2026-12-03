@@ -30,7 +30,7 @@ export default async function PrivacyPage() {
           <Section title="What's stored">
             <ul className="list-disc pl-5 flex flex-col gap-1">
               <li>From your Google account: your name, email address and profile picture link.</li>
-              <li>The plans you create, with their activities.</li>
+              <li>The plans you create, with their activities and any notes you write on them.</li>
               <li>A sign-in session, for security. It ends when you sign out.</li>
               <li>The apps you&apos;ve connected, such as Claude, and the access tokens they use.</li>
             </ul>

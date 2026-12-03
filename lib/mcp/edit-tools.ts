@@ -38,6 +38,12 @@ function statusFrom(status: "planned" | ActivityStatus | undefined): { status?: 
   return status === undefined || status === "planned" ? {} : { status };
 }
 
+// Given notes replace the old ones, and an empty string clears them
+function notesFrom(given: string | undefined, old: string | undefined): { notes?: string } {
+  const notes = given ?? old;
+  return notes ? { notes } : {};
+}
+
 function outsidePlan(plan: Plan, date: string): string | null {
   if (date >= plan.startDate && date < addDays(plan.startDate, plan.weekCount * 7)) return null;
   return `${date} is outside the plan, which runs from ${plan.startDate} to ${planEndDate(plan.startDate, plan.weekCount)}.`;
@@ -90,6 +96,7 @@ export function registerEditTools(server: McpServer, db: Db, userId: string): vo
   const name = z.string().trim().min(1).max(limits.maxNameLength);
   const distance = z.number().min(0).max(limits.maxActivityDistanceKm);
   const status = z.enum(["planned", "completed", "missed"]);
+  const notes = z.string().trim().max(limits.maxNotesLength);
   const afterEdit = "Returns the changed week(s) with their updated stats.";
 
   server.registerTool(
@@ -111,6 +118,9 @@ export function registerEditTools(server: McpServer, db: Db, userId: string): vo
         status: status
           .optional()
           .describe("Default planned. completed (as run, at this distance) or missed for a run that's already happened"),
+        notes: notes
+          .optional()
+          .describe("Free text the user sees on the activity: the session's details (e.g. \"6 × 800 m at 5k pace, 90 s jog\")"),
       }),
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false },
     },
@@ -127,6 +137,7 @@ export function registerEditTools(server: McpServer, db: Db, userId: string): vo
             distance: args.distance ?? 0,
             intenseDistance: args.intenseDistance ?? 0,
             ...statusFrom(args.status),
+            ...(args.notes && { notes: args.notes }),
           },
           args.type
         );
@@ -143,8 +154,8 @@ export function registerEditTools(server: McpServer, db: Db, userId: string): vo
     {
       title: "Update activity",
       description:
-        "Change an activity in one of the user's plans and save it: its type, planned distance, name, status or the " +
-        "distance actually run. Only the fields you give change. distance and intenseDistance are the plan; to record " +
+        "Change an activity in one of the user's plans and save it: its type, planned distance, name, status, notes " +
+        "or the distance actually run. Only the fields you give change. distance and intenseDistance are the plan; to record " +
         "a run that went differently (e.g. 7 km instead of 8), mark it completed and give actualDistance, and keep " +
         "the plan as it was. Marking a run completed without actualDistance records it as run to plan. Done runs " +
         "count toward load by the distance run; missed runs don't count. To move an activity to another day, use " +
@@ -161,6 +172,12 @@ export function registerEditTools(server: McpServer, db: Db, userId: string): vo
         actualIntenseDistance: distance
           .optional()
           .describe("How much of the distance actually run was intense, in km, for a completed run"),
+        notes: notes
+          .optional()
+          .describe(
+            "Replaces the activity's notes (the session's details, or how it went). Keep what the user wrote unless " +
+              "they asked to change it: add to it rather than overwrite. An empty string clears them"
+          ),
       }),
       annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true },
     },
@@ -186,6 +203,7 @@ export function registerEditTools(server: McpServer, db: Db, userId: string): vo
             distance: plannedDistance,
             intenseDistance: plannedIntense,
             ...statusFrom(changes.status ?? found.status),
+            ...notesFrom(changes.notes, found.notes),
             actual: {
               distance: actualDistance ?? ran.distance,
               intenseDistance: actualIntenseDistance ?? ran.intenseDistance,

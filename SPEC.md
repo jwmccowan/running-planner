@@ -20,6 +20,7 @@ A single workout on a single day.
 | `type`           | enum     | `"run"` \| `"gym"` \| `"rest"`                           |
 | `status`         | enum     | `"completed"` \| `"missed"`, or unset while planned      |
 | `actual`         | object   | `{ distance, intenseDistance }` actually run (km), on done runs only |
+| `notes`          | string   | Free text, up to 1000 characters: the session's details or how it went. Unset when empty |
 
 - Only activities with `type: "run"` count toward running volume.
 - `intenseDistance` is always <= `distance`.
@@ -146,12 +147,19 @@ Hovering a week (or tapping it on a phone) shows its date range, acute distance 
 Clicking a day cell opens an editor for that day's activities. The user can:
 
 - Change distance, intense distance, name, type
+- Write notes: what the session is (e.g. "6 × 800 m at 5k pace") or how it went. They show under the activity in an expanded week (up to two lines) and on a phone's week card (one line), and in full on hover
 - For a run marked done, change what was run (distance and intense distance) next to the plan
 - Add or remove activities on that day
 
-The status button on each activity cycles planned → done → missed. Done logs the run as planned; a run that went differently is edited in the day editor. A done run whose distance differs from the plan shows both, e.g. "Easy run (7 km, 8 km planned)". A run that wasn't planned is added and marked done the same way.
+The status button on each activity cycles planned → done → missed. Done logs the run as planned; a run that went differently is edited in the day editor. A done run whose distance differs from the plan shows the plan struck out before what was run, e.g. "Easy run (~~8~~ 7 km)"; screen readers and the hover text get "7 km, 8 km planned". A run that wasn't planned is added and marked done the same way.
 
 All stats update live as edits are made.
+
+Edits save themselves about a second after the last one (undo and redo too), so a run of quick edits is one save. The plan header shows **Saving…**, **Saved** or **Not saved** in place of a Save button. Saves go one at a time with the version check:
+
+- Leaving the plan (a link, Back, signing out) or hiding the page (switching apps on a phone) saves straight away; signing out waits for the save. Reloading or closing the tab while a save is pending asks first
+- A failed save keeps the edits with a **Retry** banner; the next edit also tries again. Leaving the plan then asks first
+- A conflict (the plan was saved elsewhere, e.g. by Claude or another tab) stops saving, with a banner to reload
 
 ### Generating a week
 
@@ -180,7 +188,7 @@ The shares for 3–5 runs come from hand-made plans; 6 runs is extrapolated.
 Users can connect Buildweeks to their own Claude (claude.ai, Claude Desktop, Claude Code) and ask about their plans in chat. Buildweeks is a remote MCP server at `/mcp`.
 
 - **Connecting**: the user adds `https://buildweeks.app/mcp` as a connector in Claude. Claude is sent to Buildweeks to sign in with Google as usual, then a consent page asks "Allow access to your plans?" with Allow and Cancel. Claude only ever acts as that user and sees only plans they're a member of.
-- **Tools**: `list_plans` lists the user's plans with their ids, dates, length, total distance (what was run on done runs, the plan for the rest) and whether each is current, upcoming or past. `get_plan` returns one plan as text: its prior weeks and the thresholds, then each week's stats (the same as the week summary, ran vs planned included) and each day's activities with their ids, status, what was run when it differs from the plan, and long-run flags. Optional `from` and `to` dates limit which weeks are shown; the stats still use the whole plan. `add_activity`, `update_activity` (type, planned distance, name, status, and the distance actually run), `move_activity` and `delete_activity` change one activity and return the changed weeks with their new stats. Edits follow the same rules as the app: the plan's size limits, the version check, membership and roles (viewers can't edit). They're saved straight away, outside the browser's undo history, so a tab with unsaved edits gets the usual conflict banner. Planned: `generate_week`.
+- **Tools**: `list_plans` lists the user's plans with their ids, dates, length, total distance (what was run on done runs, the plan for the rest) and whether each is current, upcoming or past. `get_plan` returns one plan as text: its prior weeks and the thresholds, then each week's stats (the same as the week summary, ran vs planned included) and each day's activities with their ids, status, what was run when it differs from the plan, notes, and long-run flags. Optional `from` and `to` dates limit which weeks are shown; the stats still use the whole plan. `add_activity`, `update_activity` (type, planned distance, name, status, notes, and the distance actually run), `move_activity` and `delete_activity` change one activity and return the changed weeks with their new stats. Edits follow the same rules as the app: the plan's size limits, the version check, membership and roles (viewers can't edit). They're saved straight away, outside the browser's undo history, so a tab open on the plan gets the usual conflict banner at its next save. Planned: `generate_week`.
 - **Disconnecting**: the account page lists connected apps (the name each app gave itself, and when it was connected), each with Disconnect. Disconnecting takes effect immediately: the app's next call is refused and it has to ask for access again.
 - Out of scope for now: creating or deleting plans and changing plan settings from Claude.
 

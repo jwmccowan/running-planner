@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, useActionState, startTransition, useTransition } from "react";
+import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import type { Activity, ActivityStatus, Plan } from "@/lib/types";
 import {
   addBlock,
@@ -35,9 +35,8 @@ import PlanSettingsModal from "./PlanSettingsModal";
 import { AddBlockGap, BlockBar, BLOCK_MIME } from "./BlockBar";
 import type { WeekActions } from "./week-actions";
 import SiteHeader from "./SiteHeader";
+import { useAutosave } from "./use-autosave";
 import { useToday } from "./use-today";
-
-type SaveState = { version: number; conflict: boolean; failed: boolean };
 
 export default function PlanView({ plan, email }: { plan: Plan; email: string }) {
   const {
@@ -47,8 +46,6 @@ export default function PlanView({ plan, email }: { plan: Plan; email: string })
     redo,
     canUndo,
     canRedo,
-    isSaved: saved,
-    markSaved,
   } = useUndoHistory<PlanEdits>({
     name: plan.name,
     startDate: plan.startDate,
@@ -80,21 +77,13 @@ export default function PlanView({ plan, email }: { plan: Plan; email: string })
     observer.observe(header);
     return () => observer.disconnect();
   }, []);
-  const [saveState, dispatch, saving] = useActionState(
-    async (prev: SaveState, toSave: PlanEdits): Promise<SaveState> => {
-      try {
-        const result = await savePlanAction({ ...plan, ...toSave, version: prev.version });
-        if (!result.ok) return { ...prev, conflict: true, failed: false };
-        markSaved(toSave);
-        return { version: result.version, conflict: false, failed: false };
-      } catch {
-        return { ...prev, failed: true };
-      }
-    },
-    { version: plan.version, conflict: false, failed: false }
+  const savePlanEdits = useCallback(
+    (toSave: PlanEdits, version: number) => savePlanAction({ id: plan.id, ...toSave, version }),
+    [plan.id]
   );
-  // After a conflict the edits can't be saved, and the banner already says Reload loses them
-  const hasUnsavedEdits = !saved && !saveState.conflict;
+  const { status: saveStatus, saveNow } = useAutosave({ value: edits, version: plan.version, save: savePlanEdits });
+  // Edits not saved yet, or still saving. After a conflict they can't be saved, and the banner says so
+  const hasUnsavedEdits = saveStatus === "unsaved" || saveStatus === "saving" || saveStatus === "failed";
 
   useEffect(() => {
     if (!hasUnsavedEdits) return;
@@ -105,10 +94,13 @@ export default function PlanView({ plan, email }: { plan: Plan; email: string })
     return () => window.removeEventListener("beforeunload", warnBeforeLeaving);
   }, [hasUnsavedEdits]);
 
-  function confirmLeave(e: React.MouseEvent) {
-    if (hasUnsavedEdits && !window.confirm("You have unsaved changes. Leave without saving?")) {
-      e.preventDefault();
+  // Leaving inside the app saves straight away; only edits whose save failed need asking about
+  function handleLeave(e: React.MouseEvent): Promise<void> | void {
+    if (saveStatus === "failed") {
+      if (!window.confirm("Your latest changes couldn't be saved. Leave without them?")) e.preventDefault();
+      return;
     }
+    return saveNow();
   }
 
   const summaries = computeWeekSummaries(activities, startDate, weekCount, priorWeeklyDistances, priorLongestRun);
@@ -116,10 +108,6 @@ export default function PlanView({ plan, email }: { plan: Plan; email: string })
   // Week 1 nudges toward prior weeks until both the weekly distances and the longest run are filled in
   const missingPriorWeeks = priorWeeklyDistances.length === 0 || priorLongestRun === null;
   const byWeek = groupActivitiesByWeek(activities);
-
-  function save() {
-    startTransition(() => dispatch(edits));
-  }
 
   function toggleWeek(startDate: string) {
     setExpandedWeeks((prev) => {
@@ -237,7 +225,7 @@ export default function PlanView({ plan, email }: { plan: Plan; email: string })
   return (
     <>
       <div ref={stickyHeader} className="md:sticky top-0 z-30 bg-white">
-        <SiteHeader email={email} onLeave={confirmLeave} />
+        <SiteHeader email={email} onLeave={handleLeave} />
         <div data-plan-header className="flex flex-wrap items-end gap-x-4 gap-y-3 px-4 md:px-6 pt-4 pb-3 border-b md:border-b-0 border-zinc-200">
           <div className="w-full md:w-auto">
             <h1 className="text-2xl font-bold tracking-tight">{name}</h1>
@@ -316,31 +304,33 @@ export default function PlanView({ plan, email }: { plan: Plan; email: string })
               </div>
             )}
           </div>
-          <button
-            onClick={save}
-            disabled={saved || saving || saveState.conflict}
-            className="ml-auto md:ml-0 px-3 py-1 text-sm rounded bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-40 disabled:cursor-not-allowed"
+          <span
+            role="status"
+            data-save-status={saveStatus}
+            className={`ml-auto md:ml-0 px-1 py-1 text-sm whitespace-nowrap ${
+              saveStatus === "failed" || saveStatus === "conflict" ? "text-red-600" : "text-zinc-500"
+            }`}
           >
-            {saving ? "Saving…" : saved ? "Saved" : "Save"}
-          </button>
+            {saveStatus === "saved" ? "Saved" : saveStatus === "failed" || saveStatus === "conflict" ? "Not saved" : "Saving…"}
+          </span>
         </div>
       </div>
       <div className="px-4 md:px-6 py-4">
-        {saveState.failed && !saving && (
+        {saveStatus === "failed" && (
           <div className="mb-4 text-sm border border-red-200 bg-red-50 rounded p-3 flex items-center gap-3">
             <p className="text-red-700">
               Your changes couldn&apos;t be saved. They&apos;re still here, so check your connection and
               try again.
             </p>
             <button
-              onClick={save}
+              onClick={() => void saveNow()}
               className="ml-auto px-3 py-1 rounded bg-red-600 text-white hover:bg-red-700 whitespace-nowrap"
             >
               Retry
             </button>
           </div>
         )}
-        {saveState.conflict && (
+        {saveStatus === "conflict" && (
           <div className="mb-4 text-sm border border-red-200 bg-red-50 rounded p-3 flex items-center gap-3">
             <p className="text-red-700">
               This plan was changed somewhere else since you opened it, so your changes weren&apos;t

@@ -46,6 +46,7 @@ function toActivity(row: ActivityRow): Activity {
       row.actualIntenseDistance !== null && {
         actual: { distance: row.actualDistance, intenseDistance: row.actualIntenseDistance },
       }),
+    ...(row.notes && { notes: row.notes }),
   };
   return row.type === "run"
     ? { ...base, type: "run", runType: row.runType ?? "easy" }
@@ -67,6 +68,7 @@ function toActivityRow(planId: string, activity: Activity): typeof activities.$i
     status: a.status ?? null,
     actualDistance: a.actual?.distance ?? null,
     actualIntenseDistance: a.actual?.intenseDistance ?? null,
+    notes: a.notes?.trim() ? a.notes : null,
   };
 }
 

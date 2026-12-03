@@ -158,6 +158,20 @@ describe("activity edit tools", () => {
       expect(text).not.toContain("Week 2 ");
     });
 
+    it("saves notes", async () => {
+      const planId = await alicesPlan([]);
+      const result = await edit("add_activity", {
+        planId,
+        date: "2026-12-10",
+        type: "workout",
+        distance: 10,
+        intenseDistance: 6,
+        notes: " 6 × 1 km at 10k pace ",
+      });
+      expect(result.content[0].text).toContain('notes: "6 × 1 km at 10k pace"');
+      expect((await saved(planId)).activities[0].notes).toBe("6 × 1 km at 10k pace");
+    });
+
     it("names it after its type and gives gym sessions no distance", async () => {
       const planId = await alicesPlan([]);
       await edit("add_activity", { planId, date: "2026-12-08", type: "long", distance: 14, status: "completed" });
@@ -230,6 +244,18 @@ describe("activity edit tools", () => {
 
       await edit("update_activity", { planId, activityId: "easy-1", status: "missed" });
       expect((await saved(planId)).activities[0]).toEqual({ ...easy, status: "missed" });
+    });
+
+    it("replaces notes, keeps them when not given, and clears them with an empty string", async () => {
+      const planId = await alicesPlan([{ ...easy, notes: "Flat route" }]);
+      await edit("update_activity", { planId, activityId: "easy-1", status: "completed" });
+      expect((await saved(planId)).activities[0].notes).toBe("Flat route");
+
+      await edit("update_activity", { planId, activityId: "easy-1", notes: "Flat route. Felt easy" });
+      expect((await saved(planId)).activities[0].notes).toBe("Flat route. Felt easy");
+
+      await edit("update_activity", { planId, activityId: "easy-1", notes: "" });
+      expect((await saved(planId)).activities[0]).not.toHaveProperty("notes");
     });
 
     it("refuses a distance run for a run that isn't completed", async () => {

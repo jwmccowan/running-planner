@@ -1,4 +1,4 @@
-import { day, dialog, expect, header, run, savePlanAndWait, test } from "./support/fixtures";
+import { day, dialog, expect, header, run, waitForSave, test } from "./support/fixtures";
 
 test("growing adds empty weeks; shrinking warns, deletes, and undo brings it back", async ({ page, signIn, seedPlan, dbPlan }) => {
   const me = await signIn();
@@ -21,7 +21,7 @@ test("growing adds empty weeks; shrinking warns, deletes, and undo brings it bac
   await expect(weeks).toHaveCount(6);
   await expect(day(page, "2026-12-29").locator("[draggable=true]")).toHaveCount(1);
 
-  await savePlanAndWait(page);
+  await waitForSave(page);
   expect((await dbPlan(plan.id, me)).weekCount).toBe(6);
 });
 
@@ -49,7 +49,7 @@ test("changing the start date can move activities or keep them on their dates", 
   await expect(page.locator("[data-week-start]")).toHaveCount(6);
   await expect(day(page, "2026-12-15").locator("[draggable=true]")).toHaveCount(1);
 
-  await savePlanAndWait(page);
+  await waitForSave(page);
   const saved = await dbPlan(plan.id, me);
   expect([saved.startDate, saved.weekCount, saved.activities[0].date]).toEqual(["2026-11-30", 6, "2026-12-15"]);
 });

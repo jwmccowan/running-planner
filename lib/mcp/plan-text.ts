@@ -50,6 +50,8 @@ function activityText(activity: Activity, check: LongRunCheck | undefined): stri
   if (activity.status === "completed") parts.push(actual && !asPlanned ? `done, ran ${distanceText(actual)}` : "done");
   if (activity.status === "missed") parts.push("missed");
   if (check && check.level !== "ok") parts.push(`▲ ${longRunText(check)}`);
+  // Quoted, so line breaks and commas in the user's text can't run into the next field
+  if (activity.notes) parts.push(`notes: ${JSON.stringify(activity.notes)}`);
   return parts.join(", ");
 }
 

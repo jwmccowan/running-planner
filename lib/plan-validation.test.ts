@@ -87,6 +87,14 @@ describe("planProblems", () => {
     ]);
   });
 
+  it("limits notes to 1000 characters", () => {
+    expect(planProblems(plan({ activities: [run("a", "2026-12-08", { notes: "x".repeat(1000) })] }))).toEqual([]);
+    expect(planProblems(plan({ activities: [run("a", "2026-12-08", { notes: "x".repeat(1001) })] }))).toEqual([
+      "Activity on 2026-12-08: notes must be at most 1000 characters",
+    ]);
+    expect(planProblems(plan({ activities: [run("a", "2026-12-08", { notes: 5 } as never)] }))).toHaveLength(1);
+  });
+
   it("rejects activities outside the plan's weeks", () => {
     expect(planProblems(plan({ activities: [run("a", "2026-12-06")] }))).toEqual([
       "Activity on 2026-12-06 is outside the plan",

@@ -1,10 +1,10 @@
 "use client";
 
-import { countedDistances } from "@/lib/actuals";
+import { countedDistances, ranDifferently } from "@/lib/actuals";
 import { WEEKDAY_LETTERS, WEEKDAYS, weekDates } from "@/lib/dates";
 import { formatDistance, formatWeekRange } from "@/lib/format";
 import type { Activity, LongRunCheck, WeekSummary as WeekSummaryType } from "@/lib/types";
-import { chipColor, nextStatus, plannedNote, statusIcon } from "./DayCell";
+import { ChipDistance, chipColor, distanceLabel, nextStatus, showsDistance, statusIcon } from "./DayCell";
 import LongRunMarker from "./LongRunMarker";
 import { acuteColor, AddPriorWeeksPrompt, ThisWeekBadge, WeekStats } from "./WeekSummary";
 import type { WeekActions } from "./week-actions";
@@ -67,14 +67,20 @@ export default function MobileWeekCard({
                 }`}
               >
                 <span className="w-8 shrink-0 opacity-70">{WEEKDAYS[dates.indexOf(a.date)]}</span>
-                <span className="flex-1 truncate">
-                  <LongRunMarker distance={countedDistances(a).distance} check={runChecks.get(a.id)} />
-                  {a.name}
+                <span className="flex-1 min-w-0">
+                  <span className="block truncate">
+                    <LongRunMarker distance={countedDistances(a).distance} check={runChecks.get(a.id)} />
+                    {a.name}
+                  </span>
+                  {a.notes && (
+                    <span data-activity-notes className="block truncate text-xs opacity-70">
+                      {a.notes}
+                    </span>
+                  )}
                 </span>
-                {(countedDistances(a).distance > 0 || plannedNote(a)) && (
-                  <span className="shrink-0">
-                    {formatDistance(countedDistances(a).distance)}
-                    {plannedNote(a) && <span className="text-xs opacity-70"> ({plannedNote(a)})</span>}
+                {showsDistance(a) && (
+                  <span className="shrink-0" title={ranDifferently(a) ? distanceLabel(a) : undefined}>
+                    <ChipDistance activity={a} />
                   </span>
                 )}
               </button>
