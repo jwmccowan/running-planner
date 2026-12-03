@@ -129,7 +129,7 @@ export default async function HelpPage() {
             <p>
               Tap an activity&apos;s status to cycle it: ○ planned, ✓ done, ✗ missed. A run marked done is
               recorded as run to plan; if it went differently, tap the day and change what you ran. The plan
-              stays as it was, and the run shows both, e.g. “7 km, 8 km planned”.
+              stays as it was, and the run shows the plan crossed out before what you ran, e.g. <s>8</s> 7 km.
             </p>
             <p>
               Each activity has notes, in the day editor: what the session is, e.g. “6 × 800 m at 5k pace”, or
