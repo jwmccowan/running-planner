@@ -13,7 +13,7 @@ function plan(id: string, startDate: string, weekCount: number, activities: Acti
 describe("summarizePlan", () => {
   const p = plan("a", "2026-12-07", 2, [
     run("2026-12-08", 10),
-    run("2026-12-15", 12),
+    { ...run("2026-12-15", 12), status: "completed", actual: { distance: 11, intenseDistance: 0 } },
     run("2026-12-16", 5, "missed"),
     run("2026-12-22", 99), // after the plan
     { id: "g", name: "Gym", date: "2026-12-09", distance: 0, intenseDistance: 0, type: "gym" },
@@ -23,8 +23,8 @@ describe("summarizePlan", () => {
     expect(summarizePlan(p).endDate).toBe("2026-12-20");
   });
 
-  it("totals run distance inside the plan, excluding missed runs", () => {
-    expect(summarizePlan(p).totalDistance).toBe(22);
+  it("totals run distance inside the plan: what was run on done runs, the plan for the rest, no missed runs", () => {
+    expect(summarizePlan(p).totalDistance).toBe(21);
   });
 
   it("is upcoming before the start date", () => {

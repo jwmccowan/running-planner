@@ -341,8 +341,8 @@ describe("formatPlanList", () => {
       "2026-12-02"
     );
     expect(text).toBe(
-      "- Plan now (id: now): 2026-11-30 to 2026-12-27, 4 weeks, 120.3 km planned, current\n" +
-        "- Plan past (id: past): 2026-01-05 to 2026-02-01, 4 weeks, 120.3 km planned, past"
+      "- Plan now (id: now): 2026-11-30 to 2026-12-27, 4 weeks, 120.3 km in total, current\n" +
+        "- Plan past (id: past): 2026-01-05 to 2026-02-01, 4 weeks, 120.3 km in total, past"
     );
   });
 
