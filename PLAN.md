@@ -24,7 +24,7 @@
 | 5g | Longest run check (+ prior longest run) | done | PR #57, #73 |
 | 5h | Load chart for the whole plan | done | PR #62 |
 | 5i | Generate a week from a target volume | done | PR #71 |
-| 8  | MCP server: connect Claude to your plans | in progress | PR #76 (#75) |
+| 8  | MCP server: connect Claude to your plans | in progress | PR #76, #78 (#75) |
 | 7  | Polish (color, layout)    | todo   |             |
 
 ## Decisions
