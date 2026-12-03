@@ -113,6 +113,18 @@ export async function loadPlan(db: Db, id: string, userId: string): Promise<Plan
   return toPlan(row.plan, byPlan.get(id) ?? []);
 }
 
+// The plan if it's been saved since `version` (by another tab, or by Claude), else null.
+// Checks the version first, so an unchanged plan costs one small query
+export async function loadPlanIfNewer(db: Db, id: string, userId: string, version: number): Promise<Plan | null> {
+  const [row] = await db
+    .select({ version: plans.version })
+    .from(plans)
+    .innerJoin(planMembers, isMember(plans.id, userId))
+    .where(eq(plans.id, id));
+  if (!row || row.version <= version) return null;
+  return loadPlan(db, id, userId);
+}
+
 export async function listPlans(db: Db, userId: string): Promise<Plan[]> {
   const rows = await db
     .select({ plan: plans })

@@ -12,15 +12,26 @@ export type AutosaveStatus = "saved" | "unsaved" | "saving" | "failed" | "confli
 // Saves `value` a moment after it stops changing, one save at a time, with the version check.
 // Edits made during a save are saved after it. A failed save waits for the next edit or saveNow();
 // a conflict stops saving (the page has to be reloaded). Hiding the page or leaving it saves straight away.
+//
+// Coming back to the page (it's shown or focused again) checks for a newer version saved elsewhere, e.g.
+// by Claude, when there's nothing unsaved and checking isn't paused (e.g. while a dialog is open). A newer
+// value becomes the saved one and goes to onNewer, which should show it. Unsaved edits are saved instead,
+// and their save is the conflict that says the plan changed.
 export function useAutosave<T>({
   value,
   version: initialVersion,
   save,
+  loadNewer,
+  onNewer,
+  paused = false,
   delay = AUTOSAVE_DELAY_MS,
 }: {
   value: T;
   version: number;
   save: (value: T, version: number) => Promise<SaveResult>;
+  loadNewer?: (version: number) => Promise<{ value: T; version: number } | null>;
+  onNewer?: (value: T) => void;
+  paused?: boolean;
   delay?: number;
 }): { status: AutosaveStatus; saveNow: () => Promise<void> } {
   const [saving, setSaving] = useState(false);
@@ -34,9 +45,11 @@ export function useAutosave<T>({
   const version = useRef(initialVersion);
   const stopped = useRef(false);
   const saveRef = useRef(save);
+  const reload = useRef({ loadNewer, onNewer, paused });
   useEffect(() => {
     latest.current = value;
     saveRef.current = save;
+    reload.current = { loadNewer, onNewer, paused };
   });
 
   const saveLatest = useCallback(async () => {
@@ -66,6 +79,25 @@ export function useAutosave<T>({
   const queue = useRef<Promise<void>>(Promise.resolve());
   const flush = useCallback(() => (queue.current = queue.current.then(saveLatest)), [saveLatest]);
 
+  const hasUnsaved = () => latest.current !== lastSaved.current;
+  const loadLatest = useCallback(async () => {
+    const { loadNewer, paused } = reload.current;
+    if (!loadNewer || paused || stopped.current || hasUnsaved()) return;
+    let newer: { value: T; version: number } | null;
+    try {
+      newer = await loadNewer(version.current);
+    } catch {
+      return; // Offline, say: the next save's version check still guards the plan
+    }
+    // Edited (or a dialog opened) while loading: keep those edits, and let their save find the conflict
+    if (!newer || reload.current.paused || stopped.current || hasUnsaved()) return;
+    version.current = newer.version;
+    latest.current = lastSaved.current = newer.value;
+    setSavedValue(newer.value);
+    setFailedValue(null);
+    reload.current.onNewer?.(newer.value);
+  }, []);
+
   // Save a moment after the last edit. After a failure, only a new edit (or retry) tries again
   useEffect(() => {
     if (value === savedValue || saving || conflict || value === failedValue) return;
@@ -77,7 +109,13 @@ export function useAutosave<T>({
   useEffect(() => {
     function handleVisibility() {
       if (document.visibilityState === "hidden") void flush();
+      else handleReturn();
     }
+    // After any save in flight, so the version it checks against is current
+    function handleReturn() {
+      queue.current = queue.current.then(loadLatest);
+    }
+    window.addEventListener("focus", handleReturn);
     document.addEventListener("visibilitychange", handleVisibility);
     function handlePageHide() {
       void flush();
@@ -85,11 +123,12 @@ export function useAutosave<T>({
     window.addEventListener("pagehide", handlePageHide);
     return () => {
       document.removeEventListener("visibilitychange", handleVisibility);
+      window.removeEventListener("focus", handleReturn);
       window.removeEventListener("pagehide", handlePageHide);
       // Leaving the plan inside the app unmounts it: save what's left
       void flush();
     };
-  }, [flush]);
+  }, [flush, loadLatest]);
 
   const status: AutosaveStatus = conflict
     ? "conflict"

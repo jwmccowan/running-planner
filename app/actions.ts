@@ -8,7 +8,7 @@ import { headers } from "next/headers";
 import { DELETE_ACCOUNT_CONFIRMATION } from "@/lib/account";
 import { auth } from "@/lib/auth";
 import { disconnectApp } from "@/lib/connected-apps";
-import { createPlan, deleteAccount, deletePlan, PlanConflictError, savePlan } from "@/lib/plan-store";
+import { createPlan, deleteAccount, deletePlan, loadPlanIfNewer, PlanConflictError, savePlan } from "@/lib/plan-store";
 import { planProblems, planSettingsProblems } from "@/lib/plan-validation";
 import { requireUser } from "@/lib/session";
 
@@ -28,6 +28,12 @@ export async function savePlanAction(plan: Plan): Promise<SavePlanResult> {
     if (error instanceof PlanConflictError) return { ok: false, reason: "conflict" };
     throw error;
   }
+}
+
+// The plan if it was saved elsewhere since `version`, for a tab coming back into view
+export async function loadNewerPlanAction(planId: string, version: number): Promise<Plan | null> {
+  const user = await requireUser();
+  return loadPlanIfNewer(getDb(), planId, user.id, version);
 }
 
 export async function createPlanAction(

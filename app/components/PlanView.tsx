@@ -24,7 +24,7 @@ import { formatPlanRange } from "@/lib/format";
 import { loadChart } from "@/lib/load-chart";
 import { currentWeekStart, planEndDate } from "@/lib/plan-settings";
 import { useUndoHistory } from "@/lib/use-undo-history";
-import { deletePlanAction, savePlanAction } from "@/app/actions";
+import { deletePlanAction, loadNewerPlanAction, savePlanAction } from "@/app/actions";
 import WeekRow from "./WeekRow";
 import LoadChart from "./LoadChart";
 import MobileWeekCard from "./MobileWeekCard";
@@ -38,15 +38,8 @@ import SiteHeader from "./SiteHeader";
 import { useAutosave } from "./use-autosave";
 import { useToday } from "./use-today";
 
-export default function PlanView({ plan, email }: { plan: Plan; email: string }) {
-  const {
-    value: edits,
-    set: setEdits,
-    undo,
-    redo,
-    canUndo,
-    canRedo,
-  } = useUndoHistory<PlanEdits>({
+function toEdits(plan: Plan): PlanEdits {
+  return {
     name: plan.name,
     startDate: plan.startDate,
     weekCount: plan.weekCount,
@@ -54,7 +47,19 @@ export default function PlanView({ plan, email }: { plan: Plan; email: string })
     priorWeeklyDistances: plan.priorWeeklyDistances ?? [],
     priorLongestRun: plan.priorLongestRun ?? null,
     blockStarts: plan.blockStarts ?? [],
-  });
+  };
+}
+
+export default function PlanView({ plan, email }: { plan: Plan; email: string }) {
+  const {
+    value: edits,
+    set: setEdits,
+    reset: resetEdits,
+    undo,
+    redo,
+    canUndo,
+    canRedo,
+  } = useUndoHistory<PlanEdits>(toEdits(plan));
   const { name, startDate, weekCount, activities, priorWeeklyDistances, priorLongestRun, blockStarts } = edits;
   const [editingDate, setEditingDate] = useState<string | null>(null);
   const [generatingWeek, setGeneratingWeek] = useState<string | null>(null);
@@ -81,7 +86,27 @@ export default function PlanView({ plan, email }: { plan: Plan; email: string })
     (toSave: PlanEdits, version: number) => savePlanAction({ id: plan.id, ...toSave, version }),
     [plan.id]
   );
-  const { status: saveStatus, saveNow } = useAutosave({ value: edits, version: plan.version, save: savePlanEdits });
+  const loadNewerEdits = useCallback(
+    async (version: number) => {
+      const newer = await loadNewerPlanAction(plan.id, version);
+      return newer && { value: toEdits(newer), version: newer.version };
+    },
+    [plan.id]
+  );
+  // Shown after the plan was reloaded with changes from elsewhere, until dismissed
+  const [reloaded, setReloaded] = useState(false);
+  const { status: saveStatus, saveNow } = useAutosave({
+    value: edits,
+    version: plan.version,
+    save: savePlanEdits,
+    loadNewer: loadNewerEdits,
+    onNewer: (newer) => {
+      resetEdits(newer);
+      setReloaded(true);
+    },
+    // A dialog's changes are based on the plan it opened with, so don't swap the plan under it
+    paused: editingDate !== null || generatingWeek !== null || editingPriorWeeks || editingSettings || draggingBlock !== null,
+  });
   // Edits not saved yet, or still saving. After a conflict they can't be saved, and the banner says so
   const hasUnsavedEdits = saveStatus === "unsaved" || saveStatus === "saving" || saveStatus === "failed";
 
@@ -327,6 +352,20 @@ export default function PlanView({ plan, email }: { plan: Plan; email: string })
               className="ml-auto px-3 py-1 rounded bg-red-600 text-white hover:bg-red-700 whitespace-nowrap"
             >
               Retry
+            </button>
+          </div>
+        )}
+        {reloaded && (
+          <div role="status" className="mb-4 text-sm border border-blue-200 bg-blue-50 rounded p-3 flex items-center gap-3">
+            <p className="text-blue-800">
+              This plan was changed somewhere else, e.g. by Claude, so it&apos;s been updated here. Undo starts
+              again from now.
+            </p>
+            <button
+              onClick={() => setReloaded(false)}
+              className="ml-auto px-3 py-1 rounded border border-blue-300 text-blue-800 hover:bg-blue-100 whitespace-nowrap"
+            >
+              Dismiss
             </button>
           </div>
         )}

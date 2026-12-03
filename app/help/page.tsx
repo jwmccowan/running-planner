@@ -159,7 +159,7 @@ export default async function HelpPage() {
             <p>
               Connect Buildweeks to Claude to ask about and change your plans in a chat, for example “How’s my
               load this week?” or “Move Sunday’s long run to Saturday”. Claude’s changes are saved straight away,
-              so reload the plan if it’s open. Claude asks you to sign in to Buildweeks and allow access first,
+              and a plan you have open picks them up when you switch back to it. Claude asks you to sign in to Buildweeks and allow access first,
               and it only ever sees your own plans.
             </p>
             <Disclosure title="Connect from claude.ai or Claude Desktop">

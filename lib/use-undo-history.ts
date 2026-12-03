@@ -22,6 +22,11 @@ export function useUndoHistory<T>(initialValue: T) {
     setHistory(UH.redo);
   }, []);
 
+  // Start again from a value, with nothing to undo or redo (e.g. the plan was reloaded)
+  const reset = useCallback((value: T) => {
+    setHistory(UH.init(value));
+  }, []);
+
   useEffect(() => {
     function handleKeyDown(e: KeyboardEvent) {
       if (isEditableTarget(e.target)) return;
@@ -44,6 +49,7 @@ export function useUndoHistory<T>(initialValue: T) {
     set,
     undo,
     redo,
+    reset,
     canUndo: UH.canUndo(history),
     canRedo: UH.canRedo(history),
   };
