@@ -11,12 +11,17 @@ export function acuteColor(summary: WeekSummaryType): string {
   return summary.acuteDistance >= low && summary.acuteDistance <= high ? "text-green-700" : "text-red-600";
 }
 
-export function ThisWeekBadge() {
-  return (
-    <span className="ml-2 inline-block whitespace-nowrap text-xs font-medium px-1.5 py-0.5 rounded bg-blue-100 text-blue-800">
-      This week
-    </span>
-  );
+// The week's date range turns blue instead of showing a visible badge, so the summary line doesn't wrap
+export function weekRangeColor(current: boolean) {
+  return current ? "text-blue-700" : "text-zinc-900";
+}
+
+export function ThisWeekLabel() {
+  return <span className="sr-only">, This week</span>;
+}
+
+function ThisWeekDot() {
+  return <span aria-hidden="true" className="ml-1.5 inline-block size-1.5 rounded-full bg-blue-600 align-middle" />;
 }
 
 export function AddPriorWeeksPrompt({ onClick }: { onClick: () => void }) {
@@ -45,10 +50,11 @@ function CompactWeekSummary({
 }) {
   return (
     <div className="text-sm py-1 pr-4">
-      <span className="font-semibold text-zinc-900">
+      <span className={`font-semibold ${weekRangeColor(current)}`}>
         {formatWeekRange(summary.startDate, summary.endDate)}
       </span>
-      {current && <ThisWeekBadge />}
+      {current && <ThisWeekDot />}
+      {current && <ThisWeekLabel />}
       <span className={`ml-2 ${acuteColor(summary)}`}>
         {formatDistance(summary.acuteDistance)}
       </span>
@@ -158,9 +164,10 @@ function ExpandedWeekSummary({
 }) {
   return (
     <div className="text-sm leading-relaxed py-2 pr-4">
-      <div className="font-semibold text-zinc-900">
+      <div className={`font-semibold ${weekRangeColor(current)}`}>
         {formatWeekRange(summary.startDate, summary.endDate)}
-        {current && <ThisWeekBadge />}
+        {current && <ThisWeekDot />}
+        {current && <ThisWeekLabel />}
       </div>
       <WeekStats summary={summary} onAddPriorWeeks={onAddPriorWeeks} onGenerate={onGenerate} />
     </div>
