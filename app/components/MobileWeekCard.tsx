@@ -6,7 +6,7 @@ import { formatDistance, formatWeekRange } from "@/lib/format";
 import type { Activity, LongRunCheck, WeekSummary as WeekSummaryType } from "@/lib/types";
 import { ChipDistance, chipColor, distanceLabel, nextStatus, showsDistance, statusIcon } from "./DayCell";
 import LongRunMarker from "./LongRunMarker";
-import { acuteColor, AddPriorWeeksPrompt, ThisWeekBadge, WeekStats } from "./WeekSummary";
+import { acuteColor, AddPriorWeeksPrompt, ThisWeekLabel, weekRangeColor, WeekStats } from "./WeekSummary";
 import type { WeekActions } from "./week-actions";
 
 // Phone layout for one week: activities as rows, plus a strip for opening any day
@@ -40,9 +40,9 @@ export default function MobileWeekCard({
         aria-expanded={expanded}
         className="w-full flex items-baseline gap-2 text-left text-sm"
       >
-        <span className="font-semibold text-zinc-900">
+        <span className={`font-semibold ${weekRangeColor(current)}`}>
           {formatWeekRange(summary.startDate, summary.endDate)}
-          {current && <ThisWeekBadge />}
+          {current && <ThisWeekLabel />}
         </span>
         <span className={`ml-auto ${acuteColor(summary)}`}>{formatDistance(summary.acuteDistance)}</span>
         <span className="text-zinc-400 w-3">{expanded ? "▾" : "▸"}</span>
