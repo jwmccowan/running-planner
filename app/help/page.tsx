@@ -132,6 +132,10 @@ export default async function HelpPage() {
               stays as it was, and the run shows both, e.g. “7 km, 8 km planned”.
             </p>
             <p>
+              Each activity has notes, in the day editor: what the session is, e.g. “6 × 800 m at 5k pace”, or
+              how it went. They show under the activity when its week is open, and Claude can read them.
+            </p>
+            <p>
               The stats count what you ran for done runs and leave missed runs out, so past weeks show the load
               you actually did and later weeks build on it. Once a week has runs marked done or missed, its
               summary shows what you ran against the plan, e.g. “Ran: 35 of 36 planned”.

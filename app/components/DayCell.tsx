@@ -96,7 +96,7 @@ function CompactDayCell({
         const label = distance > 0 || planned ? `${a.name} (${[formatDistance(distance), planned].filter(Boolean).join(", ")})` : a.name;
         return (
           <ActivityChip key={a.id} activity={a} onStatusChange={onStatusChange}>
-            <span className="truncate block" title={label}>
+            <span className="truncate block" title={a.notes ? `${label}\n${a.notes}` : label}>
               <LongRunMarker distance={distance} check={runChecks.get(a.id)} />
               {label}
             </span>
@@ -141,6 +141,11 @@ function ExpandedDayCell({
               </div>
               {intenseDistance > 0 && <div className="text-xs opacity-70">{formatDistance(intenseDistance)} intense</div>}
               {planned && <div className="text-xs opacity-70">{planned}</div>}
+              {a.notes && (
+                <div data-activity-notes className="text-xs opacity-70 line-clamp-2 break-words whitespace-pre-line" title={a.notes}>
+                  {a.notes}
+                </div>
+              )}
             </ActivityChip>
           );
         })}

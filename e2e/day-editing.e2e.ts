@@ -119,3 +119,30 @@ test("a run marked done records what was run, editable in the day editor without
     actual: { distance: 7, intenseDistance: 0 },
   });
 });
+
+test("notes written in the day editor show on the activity and are saved", async ({ page, signIn, seedPlan, dbPlan }) => {
+  const me = await signIn();
+  const plan = await seedPlan(me, { activities: [run("intervals", "2026-12-10", 10, { runType: "workout", name: "Intervals" })] });
+  await page.goto(`/plans/${plan.id}`);
+
+  await day(page, "2026-12-10").click();
+  await dialog(page).getByLabel("Notes").fill("  6 × 800 m at 5k pace\n90 s jog  ");
+  await dialog(page).getByRole("button", { name: "Save" }).click();
+
+  // On hover in the collapsed week, in full once it's expanded
+  await expect(day(page, "2026-12-10").getByTitle(/6 × 800 m at 5k pace/)).toBeVisible();
+  await week(page, "2026-12-07").locator("> div").first().click();
+  await expect(day(page, "2026-12-10").locator("[data-activity-notes]")).toHaveText("6 × 800 m at 5k pace 90 s jog");
+
+  await savePlanAndWait(page);
+  expect((await dbPlan(plan.id, me)).activities[0].notes).toBe("6 × 800 m at 5k pace\n90 s jog");
+
+  // Emptying them removes them
+  await day(page, "2026-12-10").click();
+  await expect(dialog(page).getByLabel("Notes")).toHaveValue("6 × 800 m at 5k pace\n90 s jog");
+  await dialog(page).getByLabel("Notes").fill(" ");
+  await dialog(page).getByRole("button", { name: "Save" }).click();
+  await expect(day(page, "2026-12-10").locator("[data-activity-notes]")).toHaveCount(0);
+  await savePlanAndWait(page);
+  expect((await dbPlan(plan.id, me)).activities[0]).not.toHaveProperty("notes");
+});

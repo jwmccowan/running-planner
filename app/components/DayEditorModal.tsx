@@ -20,6 +20,7 @@ type DraftActivity = {
   // What was run, for a done run
   actualDistance: string;
   actualIntenseDistance: string;
+  notes: string;
 };
 
 const isDone = (d: DraftActivity) => d.type === "run" && d.status === "completed";
@@ -36,6 +37,7 @@ function toDraft(a: Activity): DraftActivity {
     status: a.status,
     actualDistance: String(a.actual?.distance ?? a.distance),
     actualIntenseDistance: String(a.actual?.intenseDistance ?? a.intenseDistance),
+    notes: a.notes ?? "",
   };
 }
 
@@ -48,6 +50,7 @@ function fromDraft(d: DraftActivity, date: string): Activity {
     intenseDistance: km(d.intenseDistance),
     status: d.status,
     actual: { distance: km(d.actualDistance), intenseDistance: km(d.actualIntenseDistance) },
+    ...(d.notes.trim() && { notes: d.notes.trim() }),
   };
   // Only done runs keep what was run
   if (d.type === "gym") return syncActual({ ...base, type: "gym" });
@@ -83,6 +86,7 @@ function newDraft(): DraftActivity {
     intenseDistance: "0",
     actualDistance: "0",
     actualIntenseDistance: "0",
+    notes: "",
   };
 }
 
@@ -247,6 +251,16 @@ export default function DayEditorModal({
                 />
               </div>
             )}
+
+            <textarea
+              value={draft.notes}
+              maxLength={limits.maxNotesLength}
+              onChange={(e) => updateDraft(draft.id, { notes: e.target.value })}
+              placeholder={isDone(draft) ? "Notes: how it went" : "Notes: e.g. 6 × 800 m at 5k pace, 90 s jog"}
+              aria-label="Notes"
+              rows={2}
+              className="w-full text-sm border border-zinc-300 rounded px-2 py-1 resize-y"
+            />
 
             {draftProblem(draft) && (
               <p className="text-xs text-red-600">{draftProblem(draft)}</p>

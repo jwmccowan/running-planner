@@ -43,6 +43,9 @@ function activityProblem(a: Activity, startDate: string, endExclusive: string): 
   if (a.type !== "run" && a.type !== "gym") return `${where} has an unknown type`;
   if (a.type === "run" && !RUN_TYPES.includes(a.runType)) return `${where} has an unknown run type`;
   if (a.status !== undefined && !STATUSES.includes(a.status)) return `${where} has an unknown status`;
+  if (a.notes !== undefined && (typeof a.notes !== "string" || a.notes.length > limits.maxNotesLength)) {
+    return `${where}: notes must be at most ${limits.maxNotesLength} characters`;
+  }
   if (a.actual !== undefined) {
     if (a.type !== "run" || a.status !== "completed") return `${where}: only done runs have a distance run`;
     if (!isDistance(a.actual.distance, limits.maxActivityDistanceKm)) {

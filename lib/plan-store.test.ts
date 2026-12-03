@@ -79,7 +79,7 @@ describe("createPlan / loadPlan", () => {
 });
 
 describe("savePlan", () => {
-  it("round-trips every field, including run types, gym and status", async () => {
+  it("round-trips every field, including run types, gym, status and notes", async () => {
     const created = await createPlan(db, fields, ALICE);
     const edited: Plan = {
       ...created,
@@ -89,7 +89,7 @@ describe("savePlan", () => {
       priorLongestRun: 18.5,
       blockStarts: ["2026-12-21", "2027-01-18"],
       activities: [
-        run("a", "2026-12-08", 6),
+        run("a", "2026-12-08", 6, { notes: "Hilly route\nwith Sam" }),
         run("b", "2026-12-10", 10, {
           runType: "workout",
           intenseDistance: 4.5,

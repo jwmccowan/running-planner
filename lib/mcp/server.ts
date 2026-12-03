@@ -46,7 +46,7 @@ export function createMcpServer(db: Db, userId: string): McpServer {
       description:
         "Get one of the user's training plans: its prior weeks and the app's thresholds, then each week's load " +
         "(distance, change on last week, chronic distance, ideal range and whether the week is inside it, percent " +
-        "easy, longest run and how it compares with the previous weeks) and each day's activities with their status. " +
+        "easy, longest run and how it compares with the previous weeks) and each day's activities with their status and notes. " +
         "Use from and to to get only the weeks you need, e.g. this week and next; the stats still use the whole plan. " +
         "Get plan ids from list_plans.",
       inputSchema: z.object({

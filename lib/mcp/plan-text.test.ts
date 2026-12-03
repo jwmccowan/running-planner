@@ -84,6 +84,11 @@ describe("formatPlan", () => {
     );
   });
 
+  it("quotes an activity's notes", () => {
+    const text = formatPlan(plan({ activities: [run("a", "2026-12-08", 8, { notes: 'Felt "heavy",\ncalf tight' })] }));
+    expect(text).toContain('  - Tue 2026-12-08: Easy run (id: a), 8 km, easy, notes: "Felt \\"heavy\\",\\ncalf tight"');
+  });
+
   it("shows what was run when it differs from the plan, and counts it", () => {
     const text = formatPlan(
       plan({

@@ -92,6 +92,14 @@ test("week cards list activities; tapping one edits its day", async ({ page, sig
   expect((await dbPlan(plan.id, me)).activities.find((a) => a.id === "long")?.distance).toBe(16);
 });
 
+test("week cards show an activity's notes under its name", async ({ page, signIn, seedPlan }) => {
+  const me = await signIn();
+  const plan = await seedPlan(me, { weekCount: 3, activities: [run("easy", "2026-12-08", 6, { notes: "Calf tight, kept it slow" })] });
+  await page.goto(`/plans/${plan.id}`);
+  await expect(mobileWeek(page, "2026-12-07").locator("[data-activity-notes]")).toHaveText("Calf tight, kept it slow");
+  await expectNoSidewaysScroll(page);
+});
+
 test("the day strip opens empty days, and the status button cycles", async ({ page, signIn, seedPlan, dbPlan }) => {
   const me = await signIn();
   const plan = await seedWeek(seedPlan, me);

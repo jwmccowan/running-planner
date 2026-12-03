@@ -15,6 +15,7 @@ type BaseActivity = {
   intenseDistance: number; // km, portion of distance that is intense, as planned
   status?: ActivityStatus;
   actual?: ActualDistances; // set on runs marked completed, and only on those (see syncActual)
+  notes?: string; // free text: the session's details, or how it went. Omitted when empty
 };
 
 export type Activity = BaseActivity & (
