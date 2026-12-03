@@ -27,8 +27,8 @@
 | 8  | MCP server: connect Claude to your plans | in progress | PR #76, #78 (#75) |
 | 5j | Planned vs ran: record what was run on done runs | done | PR #79, #80 |
 | 5k | Today: mark today and the current week, open at it (#60) | done | PR #81 |
-| 5l | Notes on activities       | in progress |          |
-| 5m | Autosave (#69)            | in progress |          |
+| 5l | Notes on activities       | in progress | PR #82   |
+| 5m | Autosave (#69)            | in progress | PR #82   |
 | 7  | Polish (color, layout)    | todo   |             |
 
 ## Decisions
