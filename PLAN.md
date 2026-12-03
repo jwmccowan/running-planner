@@ -25,7 +25,7 @@
 | 5h | Load chart for the whole plan | done | PR #62 |
 | 5i | Generate a week from a target volume | done | PR #71 |
 | 8  | MCP server: connect Claude to your plans | in progress | PR #76, #78 (#75) |
-| 5j | Planned vs ran: record what was run on done runs | done | PR #79 |
+| 5j | Planned vs ran: record what was run on done runs | done | PR #79, #80 |
 | 7  | Polish (color, layout)    | todo   |             |
 
 ## Decisions
