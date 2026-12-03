@@ -1,27 +1,41 @@
-import { dialog, expect, header, mainSaveButton, siteHeader, test } from "./support/fixtures";
+import { day, dialog, expect, header, run, saveStatus, siteHeader, test, waitForSave } from "./support/fixtures";
 
-test("undo, redo and the saved state", async ({ page, signIn, seedPlan, dbPlan }) => {
+test("edits save themselves a moment later, and so do undo and redo", async ({ page, signIn, seedPlan, dbPlan }) => {
   const me = await signIn();
   const plan = await seedPlan(me, { name: "Original" });
   await page.goto(`/plans/${plan.id}`);
-  await expect(mainSaveButton(page)).toHaveText("Saved");
+  await expect(saveStatus(page)).toHaveText("Saved");
 
   await header(page).getByRole("button", { name: "Plan settings" }).click();
   await dialog(page).locator("input:not([type])").fill("Renamed");
   await dialog(page).getByRole("button", { name: "Save" }).click();
-  await expect(mainSaveButton(page)).toHaveText("Save");
+  await expect(saveStatus(page)).toHaveText("Saving…");
+  await waitForSave(page);
+  expect(await dbPlan(plan.id, me)).toMatchObject({ name: "Renamed", version: 2 });
 
   await header(page).getByRole("button", { name: "Undo" }).click();
   await expect(page.locator("h1")).toHaveText("Original");
-  await expect(mainSaveButton(page)).toHaveText("Saved");
+  await waitForSave(page);
+  expect(await dbPlan(plan.id, me)).toMatchObject({ name: "Original", version: 3 });
 
   await header(page).getByRole("button", { name: "Redo" }).click();
-  await mainSaveButton(page).click();
-  await expect(mainSaveButton(page)).toHaveText("Saved");
-  expect(await dbPlan(plan.id, me)).toMatchObject({ name: "Renamed", version: 2 });
-
+  await waitForSave(page);
   await page.reload();
   await expect(page.locator("h1")).toHaveText("Renamed");
+});
+
+test("quick edits are saved together", async ({ page, signIn, seedPlan, dbPlan }) => {
+  const me = await signIn();
+  const plan = await seedPlan(me, { activities: [run("a", "2026-12-08", 6), run("b", "2026-12-10", 8)] });
+  await page.goto(`/plans/${plan.id}`);
+
+  await day(page, "2026-12-08").getByTitle("Toggle status").click();
+  await day(page, "2026-12-10").getByTitle("Toggle status").click();
+  await day(page, "2026-12-10").getByTitle("Toggle status").click();
+  await waitForSave(page);
+  const saved = await dbPlan(plan.id, me);
+  expect(saved.version).toBe(2);
+  expect(saved.activities.map((a) => a.status)).toEqual(["completed", "missed"]);
 });
 
 test("a save from a stale tab is rejected and Reload shows the latest", async ({ page, signIn, seedPlan, dbPlan, saveFromElsewhere }) => {
@@ -34,10 +48,9 @@ test("a save from a stale tab is rejected and Reload shows the latest", async ({
   await header(page).getByRole("button", { name: "Plan settings" }).click();
   await dialog(page).locator("input:not([type])").fill("Stale edit");
   await dialog(page).getByRole("button", { name: "Save" }).click();
-  await mainSaveButton(page).click();
 
   await expect(page.getByText("This plan was changed somewhere else")).toBeVisible();
-  await expect(mainSaveButton(page)).toBeDisabled();
+  await expect(saveStatus(page)).toHaveText("Not saved");
   expect((await dbPlan(plan.id, me)).name).toBe("Changed in another tab");
 
   await page.getByRole("button", { name: "Reload" }).click();
@@ -70,30 +83,66 @@ test("the undo shortcut leaves text fields alone but undoes the plan elsewhere",
   await expect(page.locator("h1")).toHaveText("Original");
 });
 
-test("a failed save keeps the edits, and Retry saves them", async ({ page, signIn, seedPlan, dbPlan }) => {
+test("a failed save keeps the edits, and Retry or the next edit saves them", async ({ page, signIn, seedPlan, dbPlan }) => {
   const me = await signIn();
   const plan = await seedPlan(me, { name: "Original" });
   await page.goto(`/plans/${plan.id}`);
+  const planUrl = `**/plans/${plan.id}`;
+  await page.route(planUrl, (route) => (route.request().method() === "POST" ? route.abort() : route.continue()));
+
   await header(page).getByRole("button", { name: "Plan settings" }).click();
   await dialog(page).locator("input:not([type])").fill("Renamed");
   await dialog(page).getByRole("button", { name: "Save" }).click();
-
-  const planUrl = `**/plans/${plan.id}`;
-  await page.route(planUrl, (route) => (route.request().method() === "POST" ? route.abort() : route.continue()));
-  await mainSaveButton(page).click();
   await expect(page.getByText("Your changes couldn't be saved")).toBeVisible();
+  await expect(saveStatus(page)).toHaveText("Not saved");
   await expect(page.locator("h1")).toHaveText("Renamed");
-  await expect(mainSaveButton(page)).toHaveText("Save");
   expect((await dbPlan(plan.id, me)).name).toBe("Original");
 
   await page.unroute(planUrl);
   await page.getByRole("button", { name: "Retry" }).click();
-  await expect(mainSaveButton(page)).toHaveText("Saved");
+  await waitForSave(page);
   await expect(page.getByText("Your changes couldn't be saved")).toHaveCount(0);
   expect((await dbPlan(plan.id, me)).name).toBe("Renamed");
+
+  // After another failure, the next edit tries again by itself
+  await page.route(planUrl, (route) => (route.request().method() === "POST" ? route.abort() : route.continue()));
+  await header(page).getByRole("button", { name: "Plan settings" }).click();
+  await dialog(page).locator("input:not([type])").fill("Offline edit");
+  await dialog(page).getByRole("button", { name: "Save" }).click();
+  await expect(saveStatus(page)).toHaveText("Not saved");
+  await page.unroute(planUrl);
+  await header(page).getByRole("button", { name: "Plan settings" }).click();
+  await dialog(page).locator("input:not([type])").fill("Back online");
+  await dialog(page).getByRole("button", { name: "Save" }).click();
+  await waitForSave(page);
+  expect((await dbPlan(plan.id, me)).name).toBe("Back online");
 });
 
-test("leaving with unsaved edits asks first", async ({ page, signIn, seedPlan }) => {
+test("leaving the plan saves straight away, and Back shows the saved plan", async ({ page, signIn, seedPlan, dbPlan }) => {
+  const me = await signIn();
+  const plan = await seedPlan(me, { name: "Original" });
+  await page.goto(`/plans/${plan.id}`);
+  page.on("dialog", (d) => void d.dismiss());
+
+  await header(page).getByRole("button", { name: "Plan settings" }).click();
+  await dialog(page).locator("input:not([type])").fill("Renamed");
+  await dialog(page).getByRole("button", { name: "Save" }).click();
+  await siteHeader(page).getByRole("link", { name: "Buildweeks" }).click();
+  await expect(page).toHaveURL(/\/$/);
+  await expect.poll(async () => (await dbPlan(plan.id, me)).name).toBe("Renamed");
+
+  // Back shows the plan as saved, and saving again isn't a conflict
+  await page.goBack();
+  await expect(page.locator("h1")).toHaveText("Renamed");
+  await expect(saveStatus(page)).toHaveText("Saved");
+  await header(page).getByRole("button", { name: "Plan settings" }).click();
+  await dialog(page).locator("input:not([type])").fill("Renamed again");
+  await dialog(page).getByRole("button", { name: "Save" }).click();
+  await waitForSave(page);
+  expect((await dbPlan(plan.id, me)).name).toBe("Renamed again");
+});
+
+test("leaving with edits that couldn't be saved asks first", async ({ page, signIn, seedPlan }) => {
   const me = await signIn();
   const plan = await seedPlan(me, { name: "Original" });
   await page.goto(`/plans/${plan.id}`);
@@ -102,10 +151,12 @@ test("leaving with unsaved edits asks first", async ({ page, signIn, seedPlan })
     dialogs.push(d.type());
     void (dialogs.length === 1 ? d.dismiss() : d.accept());
   });
+  await page.route(`**/plans/${plan.id}`, (route) => (route.request().method() === "POST" ? route.abort() : route.continue()));
 
   await header(page).getByRole("button", { name: "Plan settings" }).click();
   await dialog(page).locator("input:not([type])").fill("Renamed");
   await dialog(page).getByRole("button", { name: "Save" }).click();
+  await expect(saveStatus(page)).toHaveText("Not saved");
 
   const allPlans = siteHeader(page).getByRole("link", { name: "Buildweeks" });
   await allPlans.click();

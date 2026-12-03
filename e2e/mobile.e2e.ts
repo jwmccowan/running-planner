@@ -1,4 +1,4 @@
-import { accountMenuButton, dialog, expect, run, savePlanAndWait, test, type TestUser } from "./support/fixtures";
+import { accountMenuButton, dialog, expect, run, waitForSave, test, type TestUser } from "./support/fixtures";
 import type { Page } from "@playwright/test";
 
 test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
@@ -88,7 +88,7 @@ test("week cards list activities; tapping one edits its day", async ({ page, sig
   await dialog(page).getByRole("button", { name: "Save" }).click();
   await expect(firstWeek).toContainText("22 km");
 
-  await savePlanAndWait(page);
+  await waitForSave(page);
   expect((await dbPlan(plan.id, me)).activities.find((a) => a.id === "long")?.distance).toBe(16);
 });
 
@@ -120,7 +120,7 @@ test("the day strip opens empty days, and the status button cycles", async ({ pa
   await status.click();
   await expect(status).toHaveText("✗");
 
-  await savePlanAndWait(page);
+  await waitForSave(page);
   const saved = await dbPlan(plan.id, me);
   expect(saved.activities.find((a) => a.id === "easy")?.status).toBe("missed");
   expect(saved.activities.some((a) => a.date === "2026-12-10")).toBe(true);

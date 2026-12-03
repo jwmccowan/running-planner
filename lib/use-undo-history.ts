@@ -9,7 +9,6 @@ function isEditableTarget(target: EventTarget | null): boolean {
 
 export function useUndoHistory<T>(initialValue: T) {
   const [history, setHistory] = useState(() => UH.init(initialValue));
-  const [savedValue, setSavedValue] = useState<T>(initialValue);
 
   const set = useCallback((value: T | ((prev: T) => T)) => {
     setHistory((h) => UH.push(h, value));
@@ -22,12 +21,6 @@ export function useUndoHistory<T>(initialValue: T) {
   const redo = useCallback(() => {
     setHistory(UH.redo);
   }, []);
-
-  const markSaved = useCallback((value: T) => {
-    setSavedValue(value);
-  }, []);
-
-  const isSaved = history.present === savedValue;
 
   useEffect(() => {
     function handleKeyDown(e: KeyboardEvent) {
@@ -53,7 +46,5 @@ export function useUndoHistory<T>(initialValue: T) {
     redo,
     canUndo: UH.canUndo(history),
     canRedo: UH.canRedo(history),
-    isSaved,
-    markSaved,
   };
 }

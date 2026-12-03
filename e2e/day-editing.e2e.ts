@@ -1,4 +1,4 @@
-import { day, dialog, expect, run, savePlanAndWait, test, week } from "./support/fixtures";
+import { day, dialog, expect, run, waitForSave, test, week } from "./support/fixtures";
 
 test("add an activity in the day editor and save it", async ({ page, signIn, seedPlan, dbPlan }) => {
   const me = await signIn();
@@ -12,7 +12,7 @@ test("add an activity in the day editor and save it", async ({ page, signIn, see
   await dialog(page).getByRole("button", { name: "Save" }).click();
 
   await expect(day(page, "2026-12-08").locator("[draggable=true]")).toContainText("Easy run");
-  await savePlanAndWait(page);
+  await waitForSave(page);
   const saved = await dbPlan(plan.id, me);
   expect(saved.activities).toMatchObject([{ date: "2026-12-08", distance: 8, name: "Easy run", type: "run" }]);
 });
@@ -65,7 +65,7 @@ test("drag an activity to another day, but not onto a full day", async ({ page, 
   await expect(chips("2026-12-11")).toHaveCount(3);
   await expect(chips("2026-12-09")).toHaveCount(1);
 
-  await savePlanAndWait(page);
+  await waitForSave(page);
   const saved = await dbPlan(plan.id, me);
   expect(saved.activities.find((a) => a.id === "mover")?.date).toBe("2026-12-10");
 });
@@ -83,7 +83,7 @@ test("the status button cycles without opening the day editor", async ({ page, s
   await expect(status).toHaveText("✗");
   await expect(dialog(page)).toHaveCount(0);
 
-  await savePlanAndWait(page);
+  await waitForSave(page);
   expect((await dbPlan(plan.id, me)).activities[0].status).toBe("missed");
 });
 
@@ -112,7 +112,7 @@ test("a run marked done records what was run, editable in the day editor without
   await week(page, "2026-12-07").locator("> div").first().click();
   await expect(week(page, "2026-12-07")).toContainText("Acute distance: 7");
   await expect(week(page, "2026-12-07")).toContainText("Ran: 7 of 8 planned");
-  await savePlanAndWait(page);
+  await waitForSave(page);
   expect((await dbPlan(plan.id, me)).activities[0]).toMatchObject({
     distance: 8,
     status: "completed",
@@ -134,7 +134,7 @@ test("notes written in the day editor show on the activity and are saved", async
   await week(page, "2026-12-07").locator("> div").first().click();
   await expect(day(page, "2026-12-10").locator("[data-activity-notes]")).toHaveText("6 × 800 m at 5k pace 90 s jog");
 
-  await savePlanAndWait(page);
+  await waitForSave(page);
   expect((await dbPlan(plan.id, me)).activities[0].notes).toBe("6 × 800 m at 5k pace\n90 s jog");
 
   // Emptying them removes them
@@ -143,6 +143,6 @@ test("notes written in the day editor show on the activity and are saved", async
   await dialog(page).getByLabel("Notes").fill(" ");
   await dialog(page).getByRole("button", { name: "Save" }).click();
   await expect(day(page, "2026-12-10").locator("[data-activity-notes]")).toHaveCount(0);
-  await savePlanAndWait(page);
+  await waitForSave(page);
   expect((await dbPlan(plan.id, me)).activities[0]).not.toHaveProperty("notes");
 });

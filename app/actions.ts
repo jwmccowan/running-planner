@@ -19,7 +19,11 @@ export async function savePlanAction(plan: Plan): Promise<SavePlanResult> {
   const problems = planProblems(plan);
   if (problems.length > 0) throw new Error(`Invalid plan: ${problems.join("; ")}`);
   try {
-    return { ok: true, version: await savePlan(getDb(), plan, user.id) };
+    const version = await savePlan(getDb(), plan, user.id);
+    // Browser Back reuses a page's last render: without this it would show the plan from before
+    // the save, at its old version, and its next save would be a conflict
+    revalidatePath(`/plans/${plan.id}`);
+    return { ok: true, version };
   } catch (error) {
     if (error instanceof PlanConflictError) return { ok: false, reason: "conflict" };
     throw error;

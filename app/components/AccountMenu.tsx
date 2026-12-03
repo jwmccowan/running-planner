@@ -10,7 +10,7 @@ export default function AccountMenu({
   onLeave,
 }: {
   email: string;
-  onLeave?: (e: React.MouseEvent) => void;
+  onLeave?: (e: React.MouseEvent) => Promise<void> | void;
 }) {
   const [open, setOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -33,9 +33,11 @@ export default function AccountMenu({
   }, [open]);
 
   async function handleSignOut(e: React.MouseEvent) {
-    onLeave?.(e);
+    const saving = onLeave?.(e);
     if (e.defaultPrevented) return;
     setOpen(false);
+    // Save the page's last edits while still signed in
+    await saving;
     await authClient.signOut();
     router.push("/sign-in");
   }

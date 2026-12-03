@@ -107,9 +107,10 @@ export const dialog = (page: Page) => page.getByRole("dialog");
 export const header = (page: Page) => page.locator("[data-plan-header]");
 export const siteHeader = (page: Page) => page.getByRole("banner");
 export const accountMenuButton = (page: Page) => siteHeader(page).getByRole("button");
-export const mainSaveButton = (page: Page) => header(page).getByRole("button", { name: /^(Save|Saved|Saving…)$/ });
+// "Saved", "Saving…" or "Not saved" in the plan header
+export const saveStatus = (page: Page) => header(page).locator("[data-save-status]");
 
-export async function savePlanAndWait(page: Page) {
-  await mainSaveButton(page).click();
-  await expect(mainSaveButton(page)).toHaveText("Saved");
+// Plans save themselves a moment after each edit
+export async function waitForSave(page: Page) {
+  await expect(saveStatus(page)).toHaveText("Saved");
 }

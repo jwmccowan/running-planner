@@ -1,4 +1,4 @@
-import { day, dialog, expect, header, mainSaveButton, test } from "./support/fixtures";
+import { day, dialog, expect, header, saveStatus, test } from "./support/fixtures";
 
 test("Escape closes a dialog without applying its changes, and it opens again", async ({ page, signIn, seedPlan }) => {
   const plan = await seedPlan(await signIn());
@@ -10,7 +10,7 @@ test("Escape closes a dialog without applying its changes, and it opens again", 
 
   await expect(dialog(page)).toHaveCount(0);
   await expect(day(page, "2026-12-08").locator("[draggable=true]")).toHaveCount(0);
-  await expect(mainSaveButton(page)).toHaveText("Saved");
+  await expect(saveStatus(page)).toHaveText("Saved");
 
   await day(page, "2026-12-08").click();
   await expect(dialog(page)).toBeVisible();
