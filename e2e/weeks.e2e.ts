@@ -35,7 +35,7 @@ test("prior weeks feed the first week's chronic distance", async ({ page, signIn
   expect(await dbPlan(plan.id, me)).toMatchObject({ priorWeeklyDistances: [30], priorLongestRun: 12 });
 });
 
-test("runs over 10% and 15% longer than the previous 6 weeks' longest are flagged", async ({ page, signIn, seedPlan, dbPlan }) => {
+test("runs over 10% and 30% longer than the previous 6 weeks' longest are flagged", async ({ page, signIn, seedPlan, dbPlan }) => {
   const me = await signIn();
   const plan = await seedPlan(me, {
     priorWeeklyDistances: [40],
@@ -43,7 +43,7 @@ test("runs over 10% and 15% longer than the previous 6 weeks' longest are flagge
     activities: [
       run("w1", "2026-12-13", 17), // +6.3% on the prior 16 km
       run("w2", "2026-12-20", 19), // +11.8% on 17 km
-      run("w3", "2026-12-27", 22), // +15.8% on 19 km
+      run("w3", "2026-12-27", 25), // +31.6% on 19 km
       run("w3-missed", "2026-12-26", 30, { status: "missed" }),
     ],
   });
@@ -59,14 +59,14 @@ test("runs over 10% and 15% longer than the previous 6 weeks' longest are flagge
 
   const secondWeek = week(page, "2026-12-14");
   await secondWeek.locator("> div").first().click();
-  await expect(secondWeek.getByText("Longest run: 19 (+11.8%)")).toHaveClass(/text-amber-600/);
+  await expect(secondWeek.getByText("Longest run: 19 (+11.8%)")).toHaveClass(/text-warning/);
 
   // a shorter prior longest run makes week 1's run a jump too
   await header(page).getByRole("button", { name: "Prior weeks" }).click();
   await expect(dialog(page).getByLabel("Longest run")).toHaveValue("16");
-  await dialog(page).getByLabel("Longest run").fill("14");
+  await dialog(page).getByLabel("Longest run").fill("13");
   await dialog(page).getByRole("button", { name: "Save" }).click();
-  await expect(day(page, "2026-12-13").locator('[data-long-run="alert"]')).toBeVisible();
+  await expect(day(page, "2026-12-13").locator('[data-long-run="alert"]')).toBeVisible(); // 17 km is +30.8% on 13 km
 
   // and without one, week 1's run has nothing to compare against
   await header(page).getByRole("button", { name: "Prior weeks" }).click();
@@ -177,4 +177,31 @@ test("a week with runs marked done or missed can't be generated over", async ({ 
   await expect(dialog(page).getByLabel("Weekly distance")).toHaveCount(0);
   await dialog(page).getByRole("button", { name: "OK" }).click();
   await expect(day(page, "2026-12-08")).toContainText("Easy run (10 km");
+});
+
+test("acute distance is neutral in range, amber or red above it, and says when it's below", async ({ page, signIn, seedPlan }) => {
+  const me = await signIn();
+  const plan = await seedPlan(me, {
+    priorWeeklyDistances: [20, 20, 20, 20],
+    activities: [
+      run("w1", "2026-12-08", 27), // 1.35× chronic 20 km
+      run("w2", "2026-12-15", 10), // 0.46× chronic 21.75 km
+      run("w3", "2026-12-22", 20), // 0.92× chronic 19.25 km
+      run("w4", "2026-12-29", 40), // 2.08× chronic 19.25 km
+    ],
+  });
+  await page.goto(`/plans/${plan.id}`);
+
+  const level = (start: string) => week(page, start).locator("[data-acute-level]");
+  await expect(level("2026-12-07")).toHaveAttribute("data-acute-level", "warning");
+  await expect(level("2026-12-07")).toHaveClass(/text-warning/);
+  await expect(level("2026-12-07")).toContainText("27 km, near the top of the range");
+  await expect(level("2026-12-14")).toHaveAttribute("data-acute-level", "below");
+  await expect(level("2026-12-14")).toHaveAttribute("title", "below range");
+  await expect(level("2026-12-14")).not.toHaveClass(/text-(warning|alert)/);
+  await expect(level("2026-12-21")).toHaveAttribute("data-acute-level", "ok");
+  await expect(level("2026-12-28")).toHaveClass(/text-alert/);
+
+  await week(page, "2026-12-14").locator("> div").first().click();
+  await expect(week(page, "2026-12-14")).toContainText("below range");
 });

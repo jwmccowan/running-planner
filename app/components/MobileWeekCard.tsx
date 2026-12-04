@@ -2,11 +2,11 @@
 
 import { countedDistances, ranDifferently } from "@/lib/actuals";
 import { WEEKDAY_LETTERS, WEEKDAYS, weekDates } from "@/lib/dates";
-import { formatDistance, formatWeekRange } from "@/lib/format";
+import { formatWeekRange } from "@/lib/format";
 import type { Activity, LongRunCheck, WeekSummary as WeekSummaryType } from "@/lib/types";
 import { ChipDistance, chipColor, distanceLabel, nextStatus, showsDistance, statusIcon } from "./DayCell";
 import LongRunMarker from "./LongRunMarker";
-import { acuteColor, AddPriorWeeksPrompt, ThisWeekLabel, weekRangeColor, WeekStats } from "./WeekSummary";
+import { AcuteTotal, AddPriorWeeksPrompt, ThisWeekLabel, weekRangeColor, WeekStats } from "./WeekSummary";
 import type { WeekActions } from "./week-actions";
 
 // Phone layout for one week: activities as rows, plus a strip for opening any day
@@ -44,7 +44,9 @@ export default function MobileWeekCard({
           {formatWeekRange(summary.startDate, summary.endDate)}
           {current && <ThisWeekLabel />}
         </span>
-        <span className={`ml-auto ${acuteColor(summary)}`}>{formatDistance(summary.acuteDistance)}</span>
+        <span className="ml-auto">
+          <AcuteTotal summary={summary} />
+        </span>
         <span className="text-zinc-400 w-3">{expanded ? "▾" : "▸"}</span>
       </button>
 
@@ -108,7 +110,7 @@ export default function MobileWeekCard({
               onClick={() => onDayEdit(date)}
               aria-label={`Edit ${WEEKDAYS[i]} ${date}${date === today ? " (today)" : ""}`}
               className={`relative flex-1 h-9 rounded border text-xs active:bg-zinc-100 ${
-                date === today ? "border-blue-500 bg-blue-50 text-blue-700 font-semibold" : "border-zinc-200 text-zinc-600"
+                date === today ? "border-here bg-here-soft text-here font-semibold" : "border-zinc-200 text-zinc-600"
               }`}
             >
               {WEEKDAY_LETTERS[i]}

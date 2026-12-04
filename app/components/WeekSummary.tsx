@@ -1,19 +1,44 @@
 import Link from "next/link";
 import { config } from "@/lib/config";
-import { formatDistance, formatNumber, formatWeekRange } from "@/lib/format";
+import { changeOnAverage, formatDistance, formatNumber, formatWeekRange } from "@/lib/format";
+import { ACUTE_LEVEL_TEXT, acuteLevel, belowEasyTarget, easyLevel } from "@/lib/levels";
 import type { WeekSummary as WeekSummaryType } from "@/lib/types";
 import { formatIncrease, longRunColor } from "./LongRunMarker";
 
-// Green inside the ideal range, red outside, neutral when there's no history to compare against
+// Neutral unless the week is a risk: amber near the top of the range, red well above it
 export function acuteColor(summary: WeekSummaryType): string {
-  if (!summary.idealAcuteRange) return "text-zinc-700";
-  const [low, high] = summary.idealAcuteRange;
-  return summary.acuteDistance >= low && summary.acuteDistance <= high ? "text-green-700" : "text-red-600";
+  const level = acuteLevel(summary);
+  if (level === "alert") return "text-alert";
+  if (level === "warning") return "text-warning";
+  return "text-zinc-800";
+}
+
+// The level in words, when there's something to say
+export function acuteLevelText(summary: WeekSummaryType): string | null {
+  const level = acuteLevel(summary);
+  return level && level !== "ok" ? ACUTE_LEVEL_TEXT[level] : null;
+}
+
+// A week's total where space is tight: a ▲ when it's a risk, and the level in words for hover and screen readers
+export function AcuteTotal({ summary }: { summary: WeekSummaryType }) {
+  const text = acuteLevelText(summary);
+  const level = acuteLevel(summary);
+  return (
+    <span data-acute-level={level ?? undefined} className={acuteColor(summary)} title={text ?? undefined}>
+      {(level === "warning" || level === "alert") && (
+        <span aria-hidden="true" className="font-bold mr-0.5">
+          ▲
+        </span>
+      )}
+      {formatDistance(summary.acuteDistance)}
+      {text && <span className="sr-only">, {text}</span>}
+    </span>
+  );
 }
 
 // The week's date range turns blue instead of showing a visible badge, so the summary line doesn't wrap
 export function weekRangeColor(current: boolean) {
-  return current ? "text-blue-700" : "text-zinc-900";
+  return current ? "text-here" : "text-zinc-900";
 }
 
 export function ThisWeekLabel() {
@@ -21,7 +46,7 @@ export function ThisWeekLabel() {
 }
 
 function ThisWeekDot() {
-  return <span aria-hidden="true" className="ml-1.5 inline-block size-1.5 rounded-full bg-blue-600 align-middle" />;
+  return <span aria-hidden="true" className="ml-1.5 inline-block size-1.5 rounded-full bg-here align-middle" />;
 }
 
 export function AddPriorWeeksPrompt({ onClick }: { onClick: () => void }) {
@@ -55,8 +80,8 @@ function CompactWeekSummary({
       </span>
       {current && <ThisWeekDot />}
       {current && <ThisWeekLabel />}
-      <span className={`ml-2 ${acuteColor(summary)}`}>
-        {formatDistance(summary.acuteDistance)}
+      <span className="ml-2">
+        <AcuteTotal summary={summary} />
       </span>
       {onAddPriorWeeks && (
         <div>
@@ -94,10 +119,9 @@ export function WeekStats({
   onAddPriorWeeks?: () => void;
   onGenerate: () => void;
 }) {
-  const easyEnough = summary.percentEasy >= config.easyTargetPercent;
-
   const change = summary.acuteVsChronicChange;
-  const chronicChangeStr = change === null ? "" : `(${change >= 0 ? "+" : ""}${Math.round(change)}%)`;
+  const chronicChangeStr = change === null ? "" : `(${changeOnAverage(change, summary.chronicWeeks)})`;
+  const levelText = acuteLevelText(summary);
   const partialHistory =
     summary.chronicDistance !== null && summary.chronicWeeks < config.chronicWeeks
       ? ` (${summary.chronicWeeks} ${summary.chronicWeeks === 1 ? "wk" : "wks"})`
@@ -121,6 +145,7 @@ export function WeekStats({
       </div>
       <div className={acuteColor(summary)}>
         Acute distance: {formatNumber(summary.acuteDistance)} {chronicChangeStr}
+        {levelText && ` · ${levelText}`}
         <HelpLink section="acute" label="acute distance" />
       </div>
       {summary.loggedRuns > 0 && (
@@ -129,8 +154,9 @@ export function WeekStats({
           <HelpLink section="status" label="planned vs ran" />
         </div>
       )}
-      <div className={easyEnough ? "text-green-700" : "text-red-600"}>
+      <div className={easyLevel(summary) === "warning" ? "text-warning" : "text-zinc-800"}>
         Percent easy: {Math.round(summary.percentEasy)}%
+        {belowEasyTarget(summary) && ` · target ${config.easyTargetPercent}%`}
         <HelpLink section="easy" label="percent easy" />
       </div>
       <div className={longRunColor(summary.longestRunCheck)}>

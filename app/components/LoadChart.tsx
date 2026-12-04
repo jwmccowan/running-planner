@@ -2,10 +2,11 @@
 
 import { useRef, useState } from "react";
 import { config } from "@/lib/config";
-import { formatDistance, formatNumber, formatWeekRange } from "@/lib/format";
+import { changeOnAverage, changeOnLastWeek, formatDistance, formatNumber, formatWeekRange } from "@/lib/format";
 import { heightPercent, weekLabelStep, type ChartWeek, type LoadChart as LoadChartData } from "@/lib/load-chart";
+import { acuteLevel } from "@/lib/levels";
 import { formatIncrease, longRunColor } from "./LongRunMarker";
-import { acuteColor } from "./WeekSummary";
+import { acuteColor, acuteLevelText } from "./WeekSummary";
 
 // Narrowest a week's column gets before the chart scrolls sideways (inside itself, never the page)
 const MIN_COLUMN_PX = 14;
@@ -24,10 +25,6 @@ function rangeText(range: [number, number] | null): string {
   return range ? `${formatNumber(range[0])}–${formatNumber(range[1])} km` : "—";
 }
 
-function signedPercent(n: number): string {
-  return `${n >= 0 ? "+" : ""}${Math.round(n)}%`;
-}
-
 // SVG points for the longest run line, in week columns across and km down from the top.
 // Weeks without runs (often ones not planned yet) break the line rather than pulling it to 0.
 function longestRunLines(weeks: ChartWeek[], max: number): string[] {
@@ -39,6 +36,24 @@ function longestRunLines(weeks: ChartWeek[], max: number): string[] {
   return lines.filter((l) => l.length > 1).map((l) => l.join(" "));
 }
 
+// Bars are grey unless the week is a risk, so the warm colours stand out
+function barColor(s: ChartWeek["summary"]): string {
+  const level = acuteLevel(s);
+  if (level === "alert") return "text-alert";
+  if (level === "warning") return "text-warning";
+  return "text-zinc-500";
+}
+
+// "+3% on last week, +25% on 4-week average", or as much of it as there's history for
+function acuteChanges(s: ChartWeek["summary"]): string {
+  return [
+    s.weekOverWeekChange === null ? null : changeOnLastWeek(s.weekOverWeekChange),
+    s.acuteVsChronicChange === null ? null : changeOnAverage(s.acuteVsChronicChange, s.chronicWeeks),
+  ]
+    .filter((c) => c !== null)
+    .join(", ");
+}
+
 // The numbers for the week being hovered, tapped or focused
 function WeekDetails({ week, onShowWeek }: { week: ChartWeek; onShowWeek?: () => void }) {
   const s = week.summary;
@@ -47,9 +62,8 @@ function WeekDetails({ week, onShowWeek }: { week: ChartWeek; onShowWeek?: () =>
       <span className="font-semibold text-zinc-900">{weekTitle(week)}</span>
       <span className={acuteColor(s)}>
         Acute {formatDistance(s.acuteDistance)}
-        {s.weekOverWeekChange !== null && (
-          <span className="text-zinc-500"> ({signedPercent(s.weekOverWeekChange)} on last week)</span>
-        )}
+        {acuteLevelText(s) && ` · ${acuteLevelText(s)}`}
+        {acuteChanges(s) && <span className="text-zinc-500"> ({acuteChanges(s)})</span>}
       </span>
       {s.loggedRuns > 0 && (
         <span className="text-zinc-700">
@@ -74,24 +88,29 @@ function Legend() {
   return (
     <ul className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-zinc-500" aria-hidden>
       <li className="flex items-center gap-1.5">
-        <span className="inline-block w-2.5 h-3 bg-green-700 opacity-75" />
+        <span className="inline-block w-2.5 h-3 bg-zinc-500 opacity-75" />
         Ran
       </li>
       <li className="flex items-center gap-1.5">
-        <span className="inline-block w-2.5 h-3 border border-green-700 bg-green-700/25" />
+        <span className="inline-block w-2.5 h-3 border border-zinc-500 bg-zinc-500/25" />
         Planned
       </li>
       <li className="flex items-center gap-1.5">
-        <span className="inline-block w-3 h-3 bg-green-100" />
+        <span className="inline-block w-3 h-3 bg-zinc-100" />
         Ideal range
       </li>
       <li className="flex items-center gap-1.5">
-        <span className="inline-block w-3 h-0.5 bg-blue-600" />
+        <span className="inline-block w-3 h-0.5 bg-ink" />
         Longest run
       </li>
       <li className="flex items-center gap-1.5">
-        <span className="text-amber-600 font-bold">▲</span>
-        <span className="text-red-600 font-bold -ml-1">▲</span>
+        <span className="inline-block w-2.5 h-3 bg-warning opacity-75" />
+        <span className="inline-block w-2.5 h-3 bg-alert opacity-75 -ml-1" />
+        {`Weeks over ${config.acuteRangeWarning}× / ${config.acuteRangeAlert}× chronic`}
+      </li>
+      <li className="flex items-center gap-1.5">
+        <span className="text-warning font-bold">▲</span>
+        <span className="text-alert font-bold -ml-1">▲</span>
         {`Longest run over ${config.longRunWarningPercent}% / ${config.longRunAlertPercent}% up`}
       </li>
     </ul>
@@ -109,6 +128,7 @@ function ChartTable({ weeks }: { weeks: ChartWeek[] }) {
           <tr>
             <th scope="col">Week</th>
             <th scope="col">Acute distance</th>
+            <th scope="col">Load</th>
             <th scope="col">Planned</th>
             <th scope="col">Ran</th>
             <th scope="col">Ideal range</th>
@@ -121,6 +141,7 @@ function ChartTable({ weeks }: { weeks: ChartWeek[] }) {
             <tr key={w.summary.startDate}>
               <th scope="row">{weekTitle(w)}</th>
               <td>{formatDistance(w.summary.acuteDistance)}</td>
+              <td>{acuteLevelText(w.summary) ?? (w.summary.idealAcuteRange ? "in range" : "—")}</td>
               <td>{formatDistance(w.summary.plannedDistance)}</td>
               <td>{w.summary.loggedRuns > 0 ? formatDistance(w.summary.ranDistance) : "—"}</td>
               <td>{rangeText(w.summary.idealAcuteRange)}</td>
@@ -237,7 +258,7 @@ export default function LoadChart({
                       {active === i && <span className="absolute inset-0 bg-zinc-900/5" />}
                       {s.idealAcuteRange && (
                         <span
-                          className="absolute inset-x-0 bg-green-100"
+                          className="absolute inset-x-0 bg-zinc-100"
                           style={{
                             bottom: `${y(s.idealAcuteRange[0])}%`,
                             height: `${y(s.idealAcuteRange[1]) - y(s.idealAcuteRange[0])}%`,
@@ -245,7 +266,7 @@ export default function LoadChart({
                         />
                       )}
                       {/* What was run, solid; still to run, light; the plan as an outline */}
-                      <span className={`absolute inset-y-0 left-1/2 -translate-x-1/2 w-3/5 max-w-12 ${acuteColor(s)}`}>
+                      <span className={`absolute inset-y-0 left-1/2 -translate-x-1/2 w-3/5 max-w-12 ${barColor(s)}`}>
                         <span
                           data-chart-ran
                           className="absolute inset-x-0 bottom-0 bg-current opacity-75"
@@ -272,7 +293,7 @@ export default function LoadChart({
               </div>
 
               <svg
-                className="absolute inset-0 w-full h-full pointer-events-none overflow-visible text-blue-600"
+                className="absolute inset-0 w-full h-full pointer-events-none overflow-visible text-ink"
                 viewBox={`0 0 ${weeks.length} ${max}`}
                 preserveAspectRatio="none"
                 aria-hidden
@@ -306,7 +327,7 @@ export default function LoadChart({
                             ▲
                           </span>
                         ) : (
-                          <span className="block w-1.5 h-1.5 rounded-full bg-blue-600" />
+                          <span className="block w-1.5 h-1.5 rounded-full bg-ink" />
                         )}
                       </span>
                     )}

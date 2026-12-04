@@ -15,15 +15,16 @@ export function nextStatus(current: ActivityStatus | undefined): ActivityStatus 
   return undefined;
 }
 
+// Colour is for risk (DESIGN.md), so run types are neutral: intense sessions get indigo, long runs more weight,
+// and gym sessions, which don't count toward load, recede behind a dashed outline
 export function chipColor(activity: Activity): string {
-  if (activity.status === "missed") return "bg-zinc-200 text-zinc-400";
-  const done = activity.status === "completed";
-  if (activity.type === "gym") return done ? "bg-purple-200 text-purple-800" : "bg-purple-100 text-purple-800";
+  if (activity.type === "gym") return "border border-dashed border-zinc-300 text-zinc-500";
+  if (activity.status === "missed") return "bg-zinc-50 text-zinc-400";
   switch (activity.runType) {
-    case "easy":    return done ? "bg-blue-200 text-blue-800"   : "bg-blue-100 text-blue-800";
-    case "workout": return done ? "bg-amber-200 text-amber-800" : "bg-amber-100 text-amber-800";
-    case "long":    return done ? "bg-green-200 text-green-800" : "bg-green-100 text-green-800";
-    case "race":    return done ? "bg-red-200 text-red-800"     : "bg-red-100 text-red-800";
+    case "easy":    return "bg-zinc-100 text-ink";
+    case "long":    return "bg-zinc-100 text-ink font-semibold";
+    case "workout":
+    case "race":    return "bg-intense-soft text-intense-ink";
   }
 }
 
@@ -150,8 +151,8 @@ function ExpandedDayCell({
   onStatusChange: (id: string, status: ActivityStatus | undefined) => void;
 }) {
   return (
-    <div className={`h-full border min-h-20 p-2 text-sm ${isToday ? "border-blue-500 bg-blue-50/60" : "border-zinc-300"}`}>
-      <div className={`text-xs mb-1 ${isToday ? "text-blue-700 font-semibold" : "text-zinc-500"}`}>
+    <div className={`h-full border min-h-20 p-2 text-sm ${isToday ? "border-here bg-here-soft" : "border-zinc-200"}`}>
+      <div className={`text-xs mb-1 ${isToday ? "text-here font-semibold" : "text-zinc-500"}`}>
         Day #{dayNumber}
         {isToday && " · Today"}
       </div>
@@ -264,7 +265,7 @@ export default function DayCell({
       title={isToday ? "Today" : undefined}
       onClick={handleClick}
       {...dropProps}
-      className={`cursor-pointer rounded ${isToday ? "bg-blue-50 ring-1 ring-inset ring-blue-400 hover:bg-blue-100" : "hover:bg-zinc-100"} ${dropRing}`}
+      className={`cursor-pointer rounded ${isToday ? "bg-here-soft ring-1 ring-inset ring-here hover:bg-blue-100" : "hover:bg-zinc-100"} ${dropRing}`}
     >
       <CompactDayCell activities={activities} runChecks={runChecks} onStatusChange={onStatusChange} />
     </div>

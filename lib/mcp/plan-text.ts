@@ -1,35 +1,38 @@
 import { computeWeekSummaries, groupActivitiesByDate, longRunChecks } from "../calculations";
 import { config } from "../config";
 import { addDays, WEEKDAYS } from "../dates";
-import { formatDistance, formatNumber } from "../format";
+import { changeOnAverage, changeOnLastWeek, formatDistance, formatNumber, formatSignedPercent } from "../format";
+import { ACUTE_LEVEL_TEXT, acuteLevel, easyLevel } from "../levels";
 import { planEndDate } from "../plan-settings";
 import type { Activity, LongRunCheck, Plan, WeekSummary } from "../types";
 
 // A plan as compact text for Claude to read: the same stats the week summaries show, then each day's activities
 
-const signedPercent = (n: number) => `${n >= 0 ? "+" : ""}${Math.round(n)}%`;
 
 // One template literal on purpose: the production minifier folds config constants into
 // template literals joined with +, and dropped parts of this text when it was written that way
 function thresholdsText(): string {
-  return `Thresholds (app defaults, not advice): acute distance should be within ${config.acuteRangeLow}–${config.acuteRangeHigh}× chronic distance (the average of the previous ${config.chronicWeeks} weeks); at least ${config.easyTargetPercent}% of distance easy; a run is a warning when it's more than ${config.longRunWarningPercent}% longer than the longest run in the previous ${config.longRunLookbackWeeks} weeks, an alert above ${config.longRunAlertPercent}%, and never flagged for ${config.longRunMinFlaggedKm} km or less. Done runs count the distance actually run; missed runs and gym sessions don't count toward any of these.`;
+  return `Thresholds (app defaults, not advice): acute distance should be within ${config.acuteRangeLow}–${config.acuteRangeHigh}× chronic distance (the average of the previous ${config.chronicWeeks} weeks), and is a warning above ${config.acuteRangeWarning}× and an alert above ${config.acuteRangeAlert}× (below the range is usually a down week, not a risk); at least ${config.easyTargetPercent}% of distance easy, and a warning below ${config.easyWarningPercent}%; a run is a warning when it's more than ${config.longRunWarningPercent}% longer than the longest run in the previous ${config.longRunLookbackWeeks} weeks, an alert above ${config.longRunAlertPercent}%, and never flagged for ${config.longRunMinFlaggedKm} km or less. Done runs count the distance actually run; missed runs and gym sessions don't count toward any of these.`;
 }
 
 function longRunText(check: LongRunCheck): string {
-  return `${signedPercent(check.increasePercent)} on the longest in the previous ${config.longRunLookbackWeeks} weeks (${formatDistance(check.previousLongest)}): ${check.level}`;
+  return `${formatSignedPercent(check.increasePercent)} on the longest in the previous ${config.longRunLookbackWeeks} weeks (${formatDistance(check.previousLongest)}): ${check.level}`;
 }
 
 function loadLine(week: WeekSummary): string {
-  const change = week.weekOverWeekChange === null ? "" : `, ${signedPercent(week.weekOverWeekChange)} on last week`;
+  const change = week.weekOverWeekChange === null ? "" : `, ${changeOnLastWeek(week.weekOverWeekChange)}`;
   const distance = `Distance: ${formatDistance(week.acuteDistance)}${change}.`;
   if (week.chronicDistance === null || week.idealAcuteRange === null) {
     return `${distance} No earlier weeks, so no chronic distance or ideal range.`;
   }
   const [low, high] = week.idealAcuteRange;
-  const position = week.acuteDistance < low ? "below" : week.acuteDistance > high ? "above" : "inside";
+  const level = acuteLevel(week) ?? "ok";
+  const onAverage =
+    week.acuteVsChronicChange === null ? "" : ` (${changeOnAverage(week.acuteVsChronicChange, week.chronicWeeks)})`;
   return (
     `${distance} Chronic ${formatDistance(week.chronicDistance)} (${week.chronicWeeks} wks), ` +
-    `ideal range ${formatNumber(low)}–${formatDistance(high)}: ${position}.`
+    `ideal range ${formatNumber(low)}–${formatDistance(high)}${onAverage}: ` +
+    `${ACUTE_LEVEL_TEXT[level]}${level === "warning" || level === "alert" ? ` (${level})` : ""}.`
   );
 }
 
@@ -63,7 +66,7 @@ function weekText(plan: Plan, week: WeekSummary, index: number, checks: Map<stri
   }
   if (week.acuteDistance > 0) {
     lines.push(
-      `- Easy: ${Math.round(week.percentEasy)}%` +
+      `- Easy: ${Math.round(week.percentEasy)}%${easyLevel(week) === "warning" ? " (warning)" : ""}` +
         (week.intenseDistance > 0 ? ` (${formatDistance(week.intenseDistance)} intense)` : "") +
         `. Longest run: ${formatDistance(week.longestRun)}` +
         (week.longestRunCheck ? `, ${longRunText(week.longestRunCheck)}.` : ".")

@@ -12,9 +12,9 @@ const STATUS_LABEL: Record<PlanStatus, string> = {
 };
 
 const STATUS_STYLE: Record<PlanStatus, string> = {
-  current: "bg-green-100 text-green-800",
-  upcoming: "bg-blue-100 text-blue-800",
-  past: "bg-zinc-100 text-zinc-600",
+  current: "bg-here-soft text-here",
+  upcoming: "bg-zinc-100 text-zinc-700",
+  past: "bg-zinc-50 text-zinc-500",
 };
 
 // The server only knows its own (UTC) date, so it renders with that and the browser re-renders with the user's local date

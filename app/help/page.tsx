@@ -64,7 +64,10 @@ export default async function HelpPage() {
 
           <Section id="range" title="Ideal acute range">
             <p>
-              {`By default, ${low}–${high}× your chronic distance. Staying inside it means changing your load gradually rather than in big jumps. Acute distance is green inside the range and red outside it.`}
+              {`By default, ${low}–${high}× your chronic distance. Staying inside it means changing your load gradually rather than in big jumps. `}
+            </p>
+            <p>
+              {`Acute distance turns amber above ${config.acuteRangeWarning}× your chronic distance, near the top of the range, and red above ${config.acuteRangeAlert}×, with a ▲. A week below the range is shown in plain text with the words “below range”: it's usually a planned down week or a taper, not a problem.`}
             </p>
             <p>
               The range comes from the acute:chronic workload ratio, a popular but debated guideline. Treat it
@@ -74,7 +77,7 @@ export default async function HelpPage() {
 
           <Section id="easy" title="Percent easy">
             <p>
-              {`The share of this week's distance run at an easy effort: distance minus intense distance. Many runners aim for most of their running to be easy; this app uses ${config.easyTargetPercent}% by default (the “80/20” idea), and shows it green at or above that.`}
+              {`The share of this week's distance run at an easy effort: distance minus intense distance. Many runners aim for most of their running to be easy; this app uses ${config.easyTargetPercent}% by default (the “80/20” idea), and says so when a week is below that. Below ${config.easyWarningPercent}% it turns amber.`}
             </p>
           </Section>
 
@@ -83,7 +86,7 @@ export default async function HelpPage() {
               {`Each run is compared with your longest run in the ${config.longRunLookbackWeeks} weeks before it. A run more than ${config.longRunWarningPercent}% longer gets an amber ▲, and more than ${config.longRunAlertPercent}% a red one. An increase of ${config.longRunMinFlaggedKm} km or less isn't flagged, so short runs can grow a little at a time. Hover or tap the ▲ to see the numbers.`}
             </p>
             <p>
-              {`A week's longest run shows the same comparison as a percentage: green within ${config.longRunWarningPercent}%, amber or red above. Missed runs don't count, and a run with no earlier runs to compare against isn't checked.`}
+              {`A week's longest run shows the same comparison as a percentage, in plain text within ${config.longRunWarningPercent}%, amber or red above. Missed runs don't count, and a run with no earlier runs to compare against isn't checked.`}
             </p>
           </Section>
 
@@ -203,13 +206,18 @@ export default async function HelpPage() {
           </Section>
 
           <Section id="colours" title="Colours">
+            <p>
+              Colour is kept for things that need your attention: amber for a warning and red for an alert, always
+              with a ▲ or words as well. Blue marks today and this week. Everything else is plain, so a healthy plan
+              looks calm.
+            </p>
             <ul className="flex flex-wrap gap-2">
-              <li className="px-2 py-0.5 rounded bg-blue-100 text-blue-800">Easy run</li>
-              <li className="px-2 py-0.5 rounded bg-amber-100 text-amber-800">Workout</li>
-              <li className="px-2 py-0.5 rounded bg-green-100 text-green-800">Long run</li>
-              <li className="px-2 py-0.5 rounded bg-red-100 text-red-800">Race</li>
-              <li className="px-2 py-0.5 rounded bg-purple-100 text-purple-800">Gym</li>
+              <li className="px-2 py-0.5 rounded bg-zinc-100 text-ink">Easy run</li>
+              <li className="px-2 py-0.5 rounded bg-zinc-100 text-ink font-semibold">Long run</li>
+              <li className="px-2 py-0.5 rounded bg-intense-soft text-intense-ink">Workout or race</li>
+              <li className="px-2 py-0.5 rounded border border-dashed border-zinc-300 text-zinc-500">Gym</li>
             </ul>
+            <p>Workouts and races are indigo because they&apos;re intense. Gym sessions don&apos;t count toward your running load, so they stay in the background.</p>
           </Section>
         </div>
 

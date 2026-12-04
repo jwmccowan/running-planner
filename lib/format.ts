@@ -17,6 +17,21 @@ function formatIso(iso: string, options: Intl.DateTimeFormatOptions): string {
   return parseDate(iso).toLocaleDateString(LOCALE, { ...options, timeZone: "UTC" });
 }
 
+// "+12%", "-5%"
+export function formatSignedPercent(n: number): string {
+  return `${n >= 0 ? "+" : ""}${Math.round(n)}%`;
+}
+
+// A week's acute distance against last week and against chronic distance, saying what each compares with:
+// "+3% on last week", "+25% on 4-week average" (the chronic average covers fewer weeks early in a plan)
+export function changeOnLastWeek(change: number): string {
+  return `${formatSignedPercent(change)} on last week`;
+}
+
+export function changeOnAverage(change: number, weeks: number): string {
+  return `${formatSignedPercent(change)} on ${weeks}-week average`;
+}
+
 // "Tuesday, December 8, 2026"
 export function formatLongDate(iso: string): string {
   return formatIso(iso, { weekday: "long", month: "long", day: "numeric", year: "numeric" });

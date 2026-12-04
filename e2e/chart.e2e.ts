@@ -37,11 +37,11 @@ test("the load chart shows each week's load and follows edits, undo and redo", a
   await expect(chart(page).locator("[data-chart-week]")).toHaveCount(8);
   await expect(chart(page).locator("[data-chart-block]")).toHaveCount(1);
   await expect(column(page, "2026-12-28").locator("[data-chart-block]")).toHaveCount(1);
-  await expect(chart(page).locator('[data-chart-long-run="alert"]')).toHaveCount(1);
+  await expect(chart(page).locator('[data-chart-long-run="warning"]')).toHaveCount(1);
 
   await column(page, "2026-12-14").hover();
   await expect(details(page)).toContainText("Week 2 · Dec 14 – Dec 20");
-  await expect(details(page)).toContainText("Acute 18 km (+13% on last week)");
+  await expect(details(page)).toContainText("Acute 18 km (+13% on last week, -4% on 3-week average)");
   await expect(details(page)).toContainText("Ideal 14.9–24.3 km");
   await expect(details(page)).toContainText("Longest run 12 km (+20%)");
 
@@ -58,7 +58,7 @@ test("the load chart shows each week's load and follows edits, undo and redo", a
   await expect(chart(page).locator("[data-chart-long-run]")).toHaveCount(0);
 
   await header(page).getByRole("button", { name: "Undo" }).click();
-  await expect(chart(page).locator('[data-chart-long-run="alert"]')).toHaveCount(1);
+  await expect(chart(page).locator('[data-chart-long-run="warning"]')).toHaveCount(1);
   await expect(table.getByRole("row", { name: /Week 2/ })).toContainText("18 km");
   await header(page).getByRole("button", { name: "Redo" }).click();
   await expect(chart(page).locator("[data-chart-long-run]")).toHaveCount(0);
@@ -109,5 +109,5 @@ test("the chart shows what was run against the plan", async ({ page, signIn, see
   await expect(details(page)).not.toContainText("Ran");
 
   const table = page.getByRole("table", { name: "Weekly load" });
-  await expect(table.getByRole("row", { name: /Week 1/ }).getByRole("cell")).toHaveText(["7 km", "14 km", "7 km", "—", "7 km", "—"]);
+  await expect(table.getByRole("row", { name: /Week 1/ }).getByRole("cell")).toHaveText(["7 km", "—", "14 km", "7 km", "—", "7 km", "—"]);
 });

@@ -11,12 +11,11 @@ export function longRunDescription(distance: number, check: LongRunCheck): strin
   return `${formatDistance(distance)} is ${formatIncrease(check)} on your longest run in the previous ${config.longRunLookbackWeeks} weeks (${formatDistance(check.previousLongest)})`;
 }
 
-// Green within the limit, amber over the warning threshold, red over the alert threshold, neutral without history
+// Neutral within the limit or without history, amber over the warning threshold, red over the alert threshold
 export function longRunColor(check: LongRunCheck | null): string {
-  if (!check) return "text-zinc-800";
-  if (check.level === "alert") return "text-red-600";
-  if (check.level === "warning") return "text-amber-600";
-  return "text-green-700";
+  if (check?.level === "alert") return "text-alert";
+  if (check?.level === "warning") return "text-warning";
+  return "text-zinc-800";
 }
 
 // A ▲ before a run that's a big jump on the longest run in the previous weeks
