@@ -6,9 +6,11 @@
 }
 
 /* Colour roles (DESIGN.md): one job each. Use these by role (text-warning, bg-volt),
-   never Tailwind's palette, so dark mode is a second set of values. */
+   never Tailwind's palette, so dark mode is a second set of values.
+   Day values here; Night values below, following the system setting. */
 @theme {
   --color-paper: #ffffff;
+  --color-raised: #ffffff;
   --color-surface: #f4f4f5;
   --color-surface-soft: #fafafa;
   --color-line: #e4e4e7;
@@ -30,6 +32,48 @@
   --color-alert-soft: #fee2e2;
   --color-alert-line: #fecaca;
   --color-alert-ink: #991b1b;
+  --color-scrim: rgb(24 24 27 / 0.4);
+}
+
+/* Night: the same roles. Volt stays volt; indigo, amber and red are lifted to read
+   on ink; greys flip; surfaces step up in lightness, since shadows don't show on dark. */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-paper: #18181b;
+    --color-raised: #202024;
+    --color-surface: #27272a;
+    --color-surface-soft: #1f1f22;
+    --color-line: #2e2e33;
+    --color-line-strong: #3f3f46;
+    --color-ink: #fafafa;
+    --color-ink-soft: #d4d4d8;
+    --color-muted: #a1a1aa;
+    --color-faint: #71717a;
+    --color-volt: #d4f54a;
+    --color-volt-strong: #b9dc27;
+    --color-on-volt: #18181b;
+    --color-range: #313137;
+    --color-intense: #818cf8;
+    --color-intense-soft: #2b2d5c;
+    --color-intense-ink: #c7d2fe;
+    --color-warning: #f59e0b;
+    --color-alert: #f87171;
+    --color-alert-strong: #ef4444;
+    --color-alert-soft: #3a1618;
+    --color-alert-line: #7f1d1d;
+    --color-alert-ink: #fecaca;
+    --color-scrim: rgb(0 0 0 / 0.6);
+  }
+}
+
+/* Form controls and scrollbars follow the mode too */
+html {
+  color-scheme: light dark;
+}
+
+body {
+  background-color: var(--color-paper);
+  color: var(--color-ink);
 }
 
 /* Links are ink, underlined in volt */

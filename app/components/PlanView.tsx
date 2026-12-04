@@ -319,7 +319,7 @@ export default function PlanView({ plan, user }: { plan: Plan; user: { email: st
               <Ellipsis size={18} aria-hidden />
             </button>
             {menuOpen && (
-              <div className="absolute left-0 md:left-auto md:right-0 top-full mt-1 z-40 w-44 rounded border border-line bg-paper shadow-lg py-1">
+              <div className="absolute left-0 md:left-auto md:right-0 top-full mt-1 z-40 w-44 rounded border border-line bg-raised shadow-lg py-1">
                 {[
                   { label: "Plan settings", action: () => setEditingSettings(true) },
                   { label: "Prior weeks", action: () => setEditingPriorWeeks(true) },
