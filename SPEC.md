@@ -116,6 +116,10 @@ The following values should be defined centrally so they're easy to change:
 
 ## Views
 
+### Home
+
+Lists the user's plans (current and upcoming soonest first, then past ones), each with its dates, length and total distance ("No runs yet" with none). While a plan is under way, a **This week** card above the list shows the week's ran vs planned distance, a sparkline of the plan's weekly load, and today's activities, or else the next run this week (gym only when no run is left this week, then the next activity of any kind). At the plan limit, the header says so in words instead of offering New plan.
+
 ### Plan view (main view)
 
 A calendar grid, one row per week, columns for Mon–Sun. Each cell shows the day's activities. To the left of each week row, a **week summary panel** shows:
@@ -126,7 +130,7 @@ A calendar grid, one row per week, columns for Mon–Sun. Each cell shows the da
 - Acute distance, with its change on last week and on chronic distance, each labelled (e.g. "+3% on last week", "+25% on 4-week average")
 - Percent easy
 - Longest run (with its increase on the previous 6 weeks)
-- Ran vs planned, e.g. "Ran: 35 of 36 planned", once the week has runs marked done or missed. Planned is every run in the week as planned (missed and done ones included); ran is what was run on done runs
+- Ran vs planned, e.g. "35 km" ran "of 36 planned", once the week has runs marked done or missed. Planned is every run in the week as planned (missed and done ones included); ran is what was run on done runs
 
 While the plan is under way (today is between its first Monday and last Sunday, by the browser's date), today's day has an ink top edge and a volt "Today" label, and the current week is labelled **This week** in volt, in the week list and on the chart. The plan opens with the current week expanded and scrolled into view, just below the sticky header; in the first week it's only expanded, so the load chart stays in view.
 
@@ -140,7 +144,8 @@ Colour coding (see DESIGN.md: colour is for risk only, neutral → amber → red
 
 Above the calendar, a chart shows the whole plan with one column per week:
 
-- **Acute distance** as bars, coloured like the week summary (neutral, amber above 1.3× chronic, red above 1.4×; neutral with no history), with the same words as the summary on hover and in the table. The bar is solid for what was run and light for what's still to run, with an outline at the week's planned distance, so a missed run or a short run shows as a gap
+- **Acute distance** as bars, coloured like the week summary (neutral, amber above 1.3× chronic, red above 1.4×; neutral with no history), with the same words as the summary on hover and in the table. The bar is solid for what was run and light for what's still to run, with an outline at the week's planned distance, so a missed run or a short run shows as a gap. The intense share sits on top of the bar in indigo
+- **This week**, while the plan is under way, as a volt mark under its column and its week number on a volt tag
 - **Ideal acute range** as a shaded band behind the bars
 - **Longest run** as a line, with an amber or red ▲ on weeks whose longest run is a warning or alert. Weeks with no runs break the line
 - **Block bars** as vertical separators

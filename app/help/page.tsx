@@ -144,7 +144,7 @@ export default async function HelpPage() {
             <p>
               The stats count what you ran for done runs and leave missed runs out, so past weeks show the load
               you actually did and later weeks build on it. Once a week has runs marked done or missed, its
-              summary shows what you ran against the plan, e.g. “Ran: 35 of 36 planned”.
+              summary shows what you ran against the plan, e.g. “35 km ran of 36 planned”.
             </p>
             <p>
               While a plan is under way, today has a dark top edge and a “Today” label, and the current week is labelled{" "}

@@ -21,19 +21,22 @@ Colour has one job each. Never reuse a signal colour for decoration or for a cat
 
 | Colour          | Job                       | Where                                                     |
 | --------------- | ------------------------- | --------------------------------------------------------- |
-| Ink             | Content, and done         | Text, figures, the filled ✓                               |
+| Ink             | Content, and done         | Text, figures, the filled ✓, the long run's edge, today's top edge |
 | Neutral greys   | Structure, ordinary runs  | Easy and long runs, borders, the ideal range band         |
 | Indigo          | Intensity                 | Workouts, races, the intense share of a week              |
-| Volt            | The brand, and where you are | The logo, the primary button, Today, This week, link underlines |
-| Amber, then red | Risk only                 | Long-run jumps, weeks above the range, failed saves |
+| Volt            | The brand, and where you are | The logo, the primary button, the "This week" and "Today" labels, this week's mark on the chart, link underlines |
+| Amber, then red | Risk only                 | Long-run jumps, weeks above the range, failed saves, actions that lose data |
 
 - Run types are told apart by weight, a type mark and the indigo for intense sessions, not by hue. A parkrun must not look like an alert, nor a long run like approval.
+- Planned runs are open (an outline on paper) and done runs filled, like the chart's light and solid bars, so the plan shows progress. Long runs have an ink left edge; workouts and races an indigo edge when planned and an indigo fill when done.
 - Gym sessions don't count toward load, so they recede (dashed outline).
+- Amber and red are for risk to the runner, failed saves, and actions that lose data (deleting a plan or account, and only on the confirmation and its button). Something reversible is ordinary text, even when it replaces work ("You can undo it.").
 - Green is not a reward colour. "Inside the range" is the normal state and looks normal.
 - A week below the ideal range is usually a planned down week or a taper, not a risk: quiet outline and the words "below range", not red.
 - Never colour alone: a warning also has a shape (▲) or words, because red and green are the pair many people can't tell apart.
-- Volt (#c9ef2c) is always a fill with ink on it, never text or a thin line on white, where it can't be read. Panels stay neutral: no volt-tinted surfaces, and no outlines around volt.
-- Links are ink, underlined in volt.
+- Volt (#c9ef2c) is always a fill with ink on it, never text or a thin line on white, where it can't be read. Panels stay neutral: no volt-tinted surfaces or columns (tried on this week and dropped), and no outlines around volt. Only this week and today get volt labels; other statuses (e.g. a plan's "Now") are neutral.
+- Links are ink, underlined in a deeper volt (`link` in `globals.css`), since plain volt is too pale to see as a line.
+- In compact places with no room for words (collapsed weeks, phone card headers), an amber or red total gets a ▲ before it, with the level in words for hover and screen readers.
 - To people with red-green colour blindness volt reads pale yellow, close to amber. It stays apart by being much paler, and by words: "This week" and "Today" are always labelled, and risk always has its ▲.
 - Define colours as role tokens in `app/globals.css` (paper, surface, line, ink, muted, volt, intense, warning, alert, …) and use only those: no Tailwind palette classes (`zinc-*`, `blue-*`, `bg-white`) in components, so dark mode is a second set of values.
 
@@ -48,14 +51,14 @@ Write like a knowledgeable friend talking to a runner: plain, specific and hones
 - **Short sentences, no filler.** No "Oops!", exclamation marks, emoji or cheerleading ("Great job!"). No blame ("You entered an invalid date"): say what's needed ("Start date must be a Monday.").
 - **Hedge honestly about training science.** The acute:chronic ratio is "a popular but debated guideline. Treat it as a prompt to think, not a rule."
 - **Sentence case** for headings, buttons and labels. Buttons are verbs or the thing they open ("Generate week…", "Prior weeks"); an ellipsis means the button opens a dialog. In-progress labels end in "…" ("Saving…", "Deleting…").
-- **Spelling**: British ("colour", "organising"). Dates in the app's format from `lib/format.ts` ("Feb 9", "Mon, Feb 9, 2026"), never the browser's numeric date. Distances in km with a space ("7 km"), from `formatDistance`.
+- **Spelling**: British ("colour", "organising"). Dates in the app's format from `lib/format.ts` ("Feb 9", "Mon, Feb 9, 2026"), never the browser's numeric date. Distances in km with a space ("7 km"), from `formatDistance`. Percentages are whole ("+9%") and words aren't abbreviated ("6 weeks", not "6 wks").
 - **Examples in quotes, with "e.g."**, as in "e.g. “6 × 800 m at 5k pace”". Use curly quotes and real symbols (×, –, —, …) in copy.
 - **Claude-facing text** (MCP tool descriptions and output) is compact, plain text in the same voice, not raw JSON, and uses the same words and numbers as the UI.
 
 ## Layout and interaction
 
 - **Phones are first-class.** Phone week cards have one row per activity, day on the left, distance on the right and a full-height status button. Nothing scrolls the page sideways: wide content (the chart, long plans) scrolls inside its own container.
-- **Open where the runner is.** While a plan is under way it opens at this week, and today is marked.
+- **Open where the runner is.** While a plan is under way it opens at this week, and today is marked. On desktop the "This week" label sits on its own line above the week's dates, so the dates and distance never wrap in the narrow summary column; widen that column at the days' expense only if runs still fit on one line.
 - **Edits are cheap and reversible.** Everything goes through undo, and autosave means there's no Save button. Save state is quiet ("Saved") and loud only when it fails.
 - **Show quiet controls on hover and focus on desktop**, but always show them on phones, where there's no hover.
 - **Dialogs**: visible labels on every field, the main action last, a clear suggestion with the reason for it (Generate week is the model).
