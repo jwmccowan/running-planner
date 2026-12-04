@@ -5,13 +5,22 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
 
+// "JM" from "John McCowan", or the email's first letter when there's no name
+export function initials(user: { email: string; name: string }): string {
+  const words = user.name.trim().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return user.email.slice(0, 1).toUpperCase();
+  return (words[0][0] + (words.length > 1 ? words[words.length - 1][0] : "")).toUpperCase();
+}
+
 export default function AccountMenu({
-  email,
+  user,
   onLeave,
 }: {
-  email: string;
+  user: { email: string; name: string };
   onLeave?: (e: React.MouseEvent) => Promise<void> | void;
 }) {
+  const { email } = user;
+  const firstName = user.name.trim().split(/\s+/)[0] || email;
   const [open, setOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const router = useRouter();
@@ -47,9 +56,16 @@ export default function AccountMenu({
       <button
         onClick={() => setOpen((prev) => !prev)}
         aria-expanded={open}
-        className="flex items-center gap-1.5 rounded-full border border-white/25 px-3 py-1 hover:bg-white/10 max-md:border-0 max-md:p-2"
+        aria-label={`Account: ${email}`}
+        className="flex items-center gap-2 rounded-full py-1 pl-1 pr-2 hover:bg-zinc-100 max-md:p-2"
       >
-        <span className="hidden md:inline truncate max-w-56">{email}</span>
+        <span
+          aria-hidden="true"
+          className="hidden md:flex size-7 items-center justify-center rounded-full bg-zinc-200 text-xs font-semibold text-zinc-700"
+        >
+          {initials(user)}
+        </span>
+        <span className="hidden md:inline truncate max-w-40 text-ink">{firstName}</span>
         <span className="md:hidden">
           <svg aria-hidden="true" width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
             <line x1="4" y1="6" x2="18" y2="6" />
@@ -64,7 +80,7 @@ export default function AccountMenu({
       </button>
       {open && (
         <div className="absolute right-0 top-full mt-2 z-40 w-56 rounded border border-zinc-200 bg-white text-zinc-900 shadow-lg py-1 text-sm">
-          <p className="md:hidden px-3 py-2 text-zinc-500 truncate">{email}</p>
+          <p className="px-3 py-2 text-zinc-500 truncate">{email}</p>
           <Link
             href="/help"
             {...(onLeave && { target: "_blank", rel: "noopener" })}

@@ -35,7 +35,7 @@ export default async function ConsentPage({
 
   return (
     <>
-      <SiteHeader email={user.email} />
+      <SiteHeader user={user} />
       <div className="p-6 max-w-md mx-auto w-full">
         {query && client ? (
           <>

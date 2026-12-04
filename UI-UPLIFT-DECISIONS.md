@@ -26,3 +26,11 @@ Calls made while building #86–#93 without checking in. Go through these before
 - **Short runs** read "7 / 8 km" (ran / planned, the plan dimmed). SPEC and the help page updated.
 - **Status button**: lucide icons (○ planned, ✓ in a filled ink circle for done, ✗ missed), labelled with what it does ("Planned: mark done"). On desktop with a mouse, a planned activity's button appears on hover or keyboard focus; done and missed always show. Touch devices (no hover) always show it. Tests find it by `data-status`.
 - **Day headings** are "Tue 8", and "Thu 10 · Today".
+
+## #88 Headers
+
+- **Site header** is white with a bottom border; the logo mark is ink. The account button shows initials in a grey circle and the first word of the user's Google name (the email when there's no name), and its accessible name is "Account: <email>". The email moved into the open menu, on desktop too.
+- **Plan header**: Undo and Redo are icon buttons (lucide `Undo2`/`Redo2`, named "Undo"/"Redo", shortcuts in the hover text). Plan settings, Prior weeks and Edit blocks are in one ⋯ menu ("More actions") on desktop and phone. The menu closes on Escape or a click outside, like the account menu.
+- **Leaving Edit blocks**: while the mode is on, a dark "Done editing blocks" pill shows in the header (and the menu item reads the same), since the mode's toggle is now hidden in a menu.
+- **Focus after a menu dialog** returns to the ⋯ button, as the menu item it was opened from is gone.
+- **Save state**: "✓ Saved" and "Saving…" in light grey; "⚠ Not saved" in red and medium weight.

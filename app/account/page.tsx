@@ -23,7 +23,7 @@ export default async function AccountPage() {
 
   return (
     <>
-      <SiteHeader email={user.email} />
+      <SiteHeader user={user} />
       <div className="p-4 md:p-6 max-w-2xl mx-auto w-full">
         <h1 className="text-2xl font-bold tracking-tight mb-4">Account</h1>
 

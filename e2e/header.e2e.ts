@@ -1,4 +1,4 @@
-import { accountMenuButton, dialog, expect, header, saveStatus, test } from "./support/fixtures";
+import { accountMenuButton, dialog, expect, saveStatus, test, planAction } from "./support/fixtures";
 
 test("the account menu closes with Escape or a click outside", async ({ page, signIn }) => {
   await signIn();
@@ -21,7 +21,7 @@ test("signing out saves the latest edits first", async ({ page, signIn, seedPlan
   const plan = await seedPlan(me, { name: "Original" });
   await page.goto(`/plans/${plan.id}`);
 
-  await header(page).getByRole("button", { name: "Plan settings" }).click();
+  await planAction(page, "Plan settings");
   await dialog(page).locator("input:not([type])").fill("Renamed");
   await dialog(page).getByRole("button", { name: "Save" }).click();
   await accountMenuButton(page).click();
@@ -40,7 +40,7 @@ test("signing out with edits that couldn't be saved asks first", async ({ page, 
   });
   await page.route(`**/plans/${plan.id}`, (route) => (route.request().method() === "POST" ? route.abort() : route.continue()));
 
-  await header(page).getByRole("button", { name: "Plan settings" }).click();
+  await planAction(page, "Plan settings");
   await dialog(page).locator("input:not([type])").fill("Renamed");
   await dialog(page).getByRole("button", { name: "Save" }).click();
   await expect(saveStatus(page)).toHaveText("Not saved");

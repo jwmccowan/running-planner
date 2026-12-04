@@ -107,6 +107,11 @@ export const dialog = (page: Page) => page.getByRole("dialog");
 export const stat = (scope: Locator, name: string) => scope.locator(`[data-stat="${name}"]`);
 // The plan page header (the row with the plan name) holds Undo, Redo, the dialogs' buttons and Save
 export const header = (page: Page) => page.locator("[data-plan-header]");
+// Plan settings, Prior weeks and Edit blocks live in the plan header's ⋯ menu
+export async function planAction(page: Page, name: string) {
+  await header(page).getByRole("button", { name: "More actions" }).click();
+  await header(page).getByRole("button", { name, exact: true }).click();
+}
 export const siteHeader = (page: Page) => page.getByRole("banner");
 export const accountMenuButton = (page: Page) => siteHeader(page).getByRole("button");
 // "Saved", "Saving…" or "Not saved" in the plan header

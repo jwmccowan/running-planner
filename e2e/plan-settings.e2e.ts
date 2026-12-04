@@ -1,4 +1,4 @@
-import { day, dialog, expect, header, run, waitForSave, test } from "./support/fixtures";
+import { day, dialog, expect, header, run, waitForSave, test, planAction } from "./support/fixtures";
 
 test("growing adds empty weeks; shrinking warns, deletes, and undo brings it back", async ({ page, signIn, seedPlan, dbPlan }) => {
   const me = await signIn();
@@ -6,12 +6,12 @@ test("growing adds empty weeks; shrinking warns, deletes, and undo brings it bac
   await page.goto(`/plans/${plan.id}`);
   const weeks = page.locator("[data-week-start]");
 
-  await header(page).getByRole("button", { name: "Plan settings" }).click();
+  await planAction(page, "Plan settings");
   await dialog(page).locator("input[type=number]").fill("6");
   await dialog(page).getByRole("button", { name: "Save" }).click();
   await expect(weeks).toHaveCount(6);
 
-  await header(page).getByRole("button", { name: "Plan settings" }).click();
+  await planAction(page, "Plan settings");
   await dialog(page).locator("input[type=number]").fill("3");
   await expect(dialog(page)).toContainText("1 activity falls outside the plan and will be deleted");
   await dialog(page).getByRole("button", { name: "Save and delete 1 activity" }).click();
@@ -29,10 +29,9 @@ test("changing the start date can move activities or keep them on their dates", 
   const me = await signIn();
   const plan = await seedPlan(me, { startDate: "2026-12-07", weekCount: 4, activities: [run("a", "2026-12-08", 6)] });
   await page.goto(`/plans/${plan.id}`);
-  const settings = header(page).getByRole("button", { name: "Plan settings" });
   const move = dialog(page).getByRole("checkbox", { name: "Move activities and blocks with it" });
 
-  await settings.click();
+  await planAction(page, "Plan settings");
   await expect(move).toHaveCount(0);
   await dialog(page).locator("input[type=date]").fill("2026-12-14");
   await expect(move).toBeChecked();
@@ -40,7 +39,7 @@ test("changing the start date can move activities or keep them on their dates", 
   await expect(page.locator("[data-week-start]").first()).toHaveAttribute("data-week-start", "2026-12-14");
   await expect(day(page, "2026-12-15").locator("[draggable=true]")).toHaveCount(1);
 
-  await settings.click();
+  await planAction(page, "Plan settings");
   await dialog(page).locator("input[type=date]").fill("2026-11-30");
   await move.uncheck();
   await expect(dialog(page).locator("input[type=number]")).toHaveValue("6");
@@ -58,7 +57,7 @@ test("rename, and the weeks and name limits", async ({ page, signIn, seedPlan })
   const me = await signIn();
   const plan = await seedPlan(me);
   await page.goto(`/plans/${plan.id}`);
-  await header(page).getByRole("button", { name: "Plan settings" }).click();
+  await planAction(page, "Plan settings");
   const save = dialog(page).getByRole("button", { name: "Save" });
 
   await dialog(page).locator("input[type=number]").fill("53");

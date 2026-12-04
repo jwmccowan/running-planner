@@ -136,7 +136,7 @@ test("the day strip opens empty days, and the status button cycles", async ({ pa
   expect(saved.activities.some((a) => a.date === "2026-12-10")).toBe(true);
 });
 
-test("the ⋯ menu holds plan settings, prior weeks and block editing", async ({ page, signIn, seedPlan }) => {
+test("the ⋯ menu holds plan settings, prior weeks and block editing on phones too", async ({ page, signIn, seedPlan }) => {
   const me = await signIn();
   const plan = await seedWeek(seedPlan, me);
   await page.goto(`/plans/${plan.id}`);

@@ -1,4 +1,4 @@
-import { day, dialog, expect, header, run, stat, waitForSave, test, week } from "./support/fixtures";
+import { day, dialog, expect, header, run, stat, waitForSave, test, week, planAction } from "./support/fixtures";
 
 test("prior weeks feed the first week's chronic distance", async ({ page, signIn, seedPlan, dbPlan }) => {
   const me = await signIn();
@@ -63,14 +63,14 @@ test("runs over 10% and 30% longer than the previous 6 weeks' longest are flagge
   await expect(stat(secondWeek, "longest").locator("> div").first()).toHaveClass(/text-warning/);
 
   // a shorter prior longest run makes week 1's run a jump too
-  await header(page).getByRole("button", { name: "Prior weeks" }).click();
+  await planAction(page, "Prior weeks");
   await expect(dialog(page).getByLabel("Longest run")).toHaveValue("16");
   await dialog(page).getByLabel("Longest run").fill("13");
   await dialog(page).getByRole("button", { name: "Save" }).click();
   await expect(day(page, "2026-12-13").locator('[data-long-run="alert"]')).toBeVisible(); // 17 km is +30.8% on 13 km
 
   // and without one, week 1's run has nothing to compare against
-  await header(page).getByRole("button", { name: "Prior weeks" }).click();
+  await planAction(page, "Prior weeks");
   await dialog(page).getByLabel("Longest run").fill("");
   await dialog(page).getByRole("button", { name: "Save" }).click();
   await expect(day(page, "2026-12-13").locator("[data-long-run]")).toHaveCount(0);
@@ -110,7 +110,7 @@ test("block bars are edited only in Edit blocks mode", async ({ page, signIn, se
   await expect(addButtons).toHaveCount(0);
   await expect(removeButtons).toHaveCount(0);
 
-  await header(page).getByRole("button", { name: "Edit blocks" }).click();
+  await planAction(page, "Edit blocks");
   await expect(addButtons).toHaveCount(6);
   await gap("2026-12-21").getByRole("button", { name: "+ block" }).click();
   await gap("2027-01-04").getByTitle("Remove block").click();
@@ -120,7 +120,7 @@ test("block bars are edited only in Edit blocks mode", async ({ page, signIn, se
   await expect(gap("2027-01-11").getByTitle("Drag to move block")).toBeVisible();
   await expect(gap("2026-12-21").getByTitle("Drag to move block")).toHaveCount(0);
 
-  await header(page).getByRole("button", { name: "Edit blocks ✓" }).click();
+  await header(page).getByRole("button", { name: "Done editing blocks" }).click();
   await expect(addButtons).toHaveCount(0);
 
   await waitForSave(page);

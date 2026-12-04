@@ -9,10 +9,11 @@ test("logged-out visitors are sent to sign in", async ({ page }) => {
   await expect(page).toHaveURL(/\/sign-in$/);
 });
 
-test("a new user sees an empty home page with their email", async ({ page, signIn }) => {
+test("a new user sees an empty home page, with their email in the account menu", async ({ page, signIn }) => {
   const me = await signIn();
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Plan your training, week by week" })).toBeVisible();
+  await accountMenuButton(page).click();
   await expect(page.getByText(me.email)).toBeVisible();
 });
 

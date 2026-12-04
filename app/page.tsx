@@ -19,7 +19,7 @@ export default async function Home() {
 
   return (
     <>
-      <SiteHeader email={user.email} />
+      <SiteHeader user={user} />
       <div className="p-4 md:p-6 max-w-2xl mx-auto w-full">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 mb-4">
           <h1 className="text-2xl font-bold tracking-tight">Your plans</h1>

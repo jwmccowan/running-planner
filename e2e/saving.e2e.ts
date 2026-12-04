@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { day, dialog, expect, header, run, saveStatus, siteHeader, test, waitForAutosave, waitForSave } from "./support/fixtures";
+import { day, dialog, expect, header, run, saveStatus, siteHeader, test, waitForAutosave, waitForSave, planAction } from "./support/fixtures";
 
 test("edits save themselves a moment later, and so do undo and redo", async ({ page, signIn, seedPlan, dbPlan }) => {
   const me = await signIn();
@@ -7,7 +7,7 @@ test("edits save themselves a moment later, and so do undo and redo", async ({ p
   await page.goto(`/plans/${plan.id}`);
   await expect(saveStatus(page)).toHaveText("Saved");
 
-  await header(page).getByRole("button", { name: "Plan settings" }).click();
+  await planAction(page, "Plan settings");
   await dialog(page).locator("input:not([type])").fill("Renamed");
   await dialog(page).getByRole("button", { name: "Save" }).click();
   await expect(saveStatus(page)).toHaveText("Saving…");
@@ -46,7 +46,7 @@ test("a save from a stale tab is rejected and Reload shows the latest", async ({
 
   await saveFromElsewhere(plan.id, me, { name: "Changed in another tab" });
 
-  await header(page).getByRole("button", { name: "Plan settings" }).click();
+  await planAction(page, "Plan settings");
   await dialog(page).locator("input:not([type])").fill("Stale edit");
   await dialog(page).getByRole("button", { name: "Save" }).click();
 
@@ -75,7 +75,7 @@ test("coming back to the plan loads changes made elsewhere, and later edits save
   await comeBack(page);
   await expect(page.getByText("This plan was changed somewhere else, e.g. by Claude")).toHaveCount(0);
 
-  await header(page).getByRole("button", { name: "Plan settings" }).click();
+  await planAction(page, "Plan settings");
   await dialog(page).locator("input:not([type])").fill("Renamed");
   await dialog(page).getByRole("button", { name: "Save" }).click();
   await waitForSave(page);
@@ -88,7 +88,7 @@ test("coming back to the plan loads changes made elsewhere, and later edits save
   // Undoing would bring back the old plan over the newer one
   await expect(header(page).getByRole("button", { name: "Undo" })).toBeDisabled();
 
-  await header(page).getByRole("button", { name: "Plan settings" }).click();
+  await planAction(page, "Plan settings");
   await dialog(page).locator("input:not([type])").fill("Changed by Claude, then me");
   await dialog(page).getByRole("button", { name: "Save" }).click();
   await waitForSave(page);
@@ -118,7 +118,7 @@ test("coming back doesn't replace the plan under an open dialog or unsaved edits
   // Edits that couldn't be saved stay; saving them finds the conflict
   const planUrl = `**/plans/${plan.id}`;
   await page.route(planUrl, (route) => (route.request().method() === "POST" ? route.abort() : route.continue()));
-  await header(page).getByRole("button", { name: "Plan settings" }).click();
+  await planAction(page, "Plan settings");
   await dialog(page).locator("input:not([type])").fill("Mine");
   await dialog(page).getByRole("button", { name: "Save" }).click();
   await expect(saveStatus(page)).toHaveText("Not saved");
@@ -135,12 +135,12 @@ test("the undo shortcut leaves text fields alone but undoes the plan elsewhere",
   const plan = await seedPlan(me, { name: "Original" });
   await page.goto(`/plans/${plan.id}`);
 
-  await header(page).getByRole("button", { name: "Plan settings" }).click();
+  await planAction(page, "Plan settings");
   await dialog(page).locator("input:not([type])").fill("Renamed");
   await dialog(page).getByRole("button", { name: "Save" }).click();
   await expect(page.locator("h1")).toHaveText("Renamed");
 
-  await header(page).getByRole("button", { name: "Plan settings" }).click();
+  await planAction(page, "Plan settings");
   const nameField = dialog(page).locator("input:not([type])");
   await nameField.pressSequentially(" again");
   const prevented = await nameField.evaluate(
@@ -162,7 +162,7 @@ test("a failed save keeps the edits, and Retry or the next edit saves them", asy
   const planUrl = `**/plans/${plan.id}`;
   await page.route(planUrl, (route) => (route.request().method() === "POST" ? route.abort() : route.continue()));
 
-  await header(page).getByRole("button", { name: "Plan settings" }).click();
+  await planAction(page, "Plan settings");
   await dialog(page).locator("input:not([type])").fill("Renamed");
   await dialog(page).getByRole("button", { name: "Save" }).click();
   await expect(page.getByText("Your changes couldn't be saved")).toBeVisible();
@@ -178,12 +178,12 @@ test("a failed save keeps the edits, and Retry or the next edit saves them", asy
 
   // After another failure, the next edit tries again by itself
   await page.route(planUrl, (route) => (route.request().method() === "POST" ? route.abort() : route.continue()));
-  await header(page).getByRole("button", { name: "Plan settings" }).click();
+  await planAction(page, "Plan settings");
   await dialog(page).locator("input:not([type])").fill("Offline edit");
   await dialog(page).getByRole("button", { name: "Save" }).click();
   await expect(saveStatus(page)).toHaveText("Not saved");
   await page.unroute(planUrl);
-  await header(page).getByRole("button", { name: "Plan settings" }).click();
+  await planAction(page, "Plan settings");
   await dialog(page).locator("input:not([type])").fill("Back online");
   await dialog(page).getByRole("button", { name: "Save" }).click();
   await waitForAutosave(page);
@@ -196,7 +196,7 @@ test("leaving the plan saves straight away, and Back shows the saved plan", asyn
   await page.goto(`/plans/${plan.id}`);
   page.on("dialog", (d) => void d.dismiss());
 
-  await header(page).getByRole("button", { name: "Plan settings" }).click();
+  await planAction(page, "Plan settings");
   await dialog(page).locator("input:not([type])").fill("Renamed");
   await dialog(page).getByRole("button", { name: "Save" }).click();
   await siteHeader(page).getByRole("link", { name: "Buildweeks" }).click();
@@ -207,7 +207,7 @@ test("leaving the plan saves straight away, and Back shows the saved plan", asyn
   await page.goBack();
   await expect(page.locator("h1")).toHaveText("Renamed");
   await expect(saveStatus(page)).toHaveText("Saved");
-  await header(page).getByRole("button", { name: "Plan settings" }).click();
+  await planAction(page, "Plan settings");
   await dialog(page).locator("input:not([type])").fill("Renamed again");
   await dialog(page).getByRole("button", { name: "Save" }).click();
   await waitForSave(page);
@@ -225,7 +225,7 @@ test("leaving with edits that couldn't be saved asks first", async ({ page, sign
   });
   await page.route(`**/plans/${plan.id}`, (route) => (route.request().method() === "POST" ? route.abort() : route.continue()));
 
-  await header(page).getByRole("button", { name: "Plan settings" }).click();
+  await planAction(page, "Plan settings");
   await dialog(page).locator("input:not([type])").fill("Renamed");
   await dialog(page).getByRole("button", { name: "Save" }).click();
   await expect(saveStatus(page)).toHaveText("Not saved");
