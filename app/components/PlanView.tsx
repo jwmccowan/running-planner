@@ -410,7 +410,7 @@ export default function PlanView({ plan, user }: { plan: Plan; user: { email: st
         ref={weekdays}
         data-weekdays
         className="hidden md:grid md:sticky z-20 gap-px px-6 py-1.5 bg-surface-soft border-y border-line"
-        style={{ top: headerHeight, gridTemplateColumns: "minmax(min(19rem, 30vw), 1.5fr) repeat(7, minmax(0, 1fr))" }}
+        style={{ top: headerHeight, gridTemplateColumns: "minmax(0, 1.5fr) repeat(7, minmax(0, 1fr))" }}
       >
         <div />
         {WEEKDAYS.map((day) => (

@@ -255,7 +255,11 @@ function ExpandedWeekSummary({
 }) {
   return (
     <div className="text-sm py-2 pr-4">
-      {current && <HereTag className="mb-0.5">This week</HereTag>}
+      {current && (
+        <div>
+          <HereTag className="mb-0.5">This week</HereTag>
+        </div>
+      )}
       <div className="font-semibold text-ink">{formatWeekRange(summary.startDate, summary.endDate)}</div>
       <WeekStats summary={summary} onAddPriorWeeks={onAddPriorWeeks} onGenerate={onGenerate} />
     </div>
