@@ -39,7 +39,7 @@ export type ThisWeek = {
   week: WeekSummary;
   number: number; // 1-based week of the plan
   today: Activity[]; // what's on today, missed ones left out
-  next: Activity | null; // the next activity after today, when there's nothing on today
+  next: Activity | null; // when there's nothing on today: the next run this week, else the next activity
 };
 
 // The week a plan under way is in, and what to run today or next
@@ -47,12 +47,16 @@ export function thisWeek(summary: PlanSummary, today: string): ThisWeek | null {
   if (planStatus(summary, today) !== "current") return null;
   const index = summary.weeks.findIndex((w) => today >= w.startDate && today <= w.endDate);
   if (index < 0) return null;
+  const week = summary.weeks[index];
   const todays = summary.activities.filter((a) => a.date === today && a.status !== "missed");
+  const upcoming = summary.activities.filter((a) => a.date > today && a.status !== "missed");
+  // Gym doesn't count toward load, so it only leads when there's no run left this week
+  const nextRun = upcoming.find((a) => a.type === "run" && a.date <= week.endDate);
   return {
-    week: summary.weeks[index],
+    week,
     number: index + 1,
     today: todays,
-    next: todays.length > 0 ? null : (summary.activities.find((a) => a.date > today && a.status !== "missed") ?? null),
+    next: todays.length > 0 ? null : (nextRun ?? upcoming[0] ?? null),
   };
 }
 

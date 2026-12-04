@@ -84,6 +84,18 @@ describe("thisWeek", () => {
     expect(thisWeek(p, "2026-12-15")).toMatchObject({ number: 2, today: [], next: null });
   });
 
+  it("prefers the next run this week over a gym session, falling back to gym when no run is left", () => {
+    const gym = (date: string): Activity => ({ id: `gym-${date}`, name: "Gym", date, distance: 0, intenseDistance: 0, type: "gym" });
+    const withGym = summarizePlan(
+      plan("b", "2026-12-07", 2, [gym("2026-12-10"), run("2026-12-11", 4), gym("2026-12-12"), run("2026-12-15", 8)])
+    );
+    expect(thisWeek(withGym, "2026-12-09")?.next).toMatchObject({ date: "2026-12-11", type: "run" });
+    expect(thisWeek(withGym, "2026-12-11")?.today).toMatchObject([{ type: "run" }]);
+    expect(thisWeek(withGym, "2026-12-08")?.next).toMatchObject({ date: "2026-12-11" });
+    const gymOnly = summarizePlan(plan("c", "2026-12-07", 2, [gym("2026-12-10"), run("2026-12-15", 8)]));
+    expect(thisWeek(gymOnly, "2026-12-09")?.next).toMatchObject({ date: "2026-12-10", type: "gym" });
+  });
+
   it("is null for plans not under way", () => {
     expect(thisWeek(p, "2026-12-06")).toBeNull();
     expect(thisWeek(p, "2026-12-21")).toBeNull();
