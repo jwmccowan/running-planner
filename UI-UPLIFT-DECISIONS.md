@@ -34,3 +34,11 @@ Calls made while building #86–#93 without checking in. Go through these before
 - **Leaving Edit blocks**: while the mode is on, a dark "Done editing blocks" pill shows in the header (and the menu item reads the same), since the mode's toggle is now hidden in a menu.
 - **Focus after a menu dialog** returns to the ⋯ button, as the menu item it was opened from is gone.
 - **Save state**: "✓ Saved" and "Saving…" in light grey; "⚠ Not saved" in red and medium weight.
+
+## #89 This week on home
+
+- **The card** shows: "This week · Week 2 of 8 · <plan>", what's been run this week of what's planned ("7 of 28 km"), a sparkline of the plan's weekly load (this week in blue, amber/red weeks in their colours), and "Today: Easy 6 km" — or "Next: Sat 19 · Parkrun 5 km" when nothing's on today, or "Nothing else planned." The whole card links to the plan, which opens at this week.
+- **The plan list stays complete**: the plan under way is in the card and in the list, so the list is still the one place with every plan. With two plans under way, the card shows the first in the list's order.
+- **Week stats on home now count prior weeks**, so the sparkline's colours match the plan page. (Totals didn't change: prior weeks only affect chronic distance.)
+- **At the plan limit** the header says "2 of 2 plans, the most for now. Delete one to start another." instead of a disabled button with a tooltip.
+- **New users** see only "Create your first plan" in the introduction; the header's "+ New plan" appears once there's a plan.

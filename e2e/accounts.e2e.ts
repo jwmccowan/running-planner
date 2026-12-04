@@ -38,14 +38,13 @@ test("you only see and open your own plans", async ({ page, signIn, seedPlan }) 
   expect(response?.status()).toBe(404);
 });
 
-test("New plan is disabled at the plan limit", async ({ page, signIn, seedPlan }) => {
+test("at the plan limit, home says so instead of offering New plan", async ({ page, signIn, seedPlan }) => {
   const me = await signIn();
   await seedPlan(me, { name: "One" });
   await seedPlan(me, { name: "Two" });
   await page.goto("/");
-  const button = page.getByRole("button", { name: "+ New plan" });
-  await expect(button).toBeDisabled();
-  await expect(button).toHaveAttribute("title", "You can have up to 2 plans for now.");
+  await expect(page.getByRole("button", { name: "+ New plan" })).toHaveCount(0);
+  await expect(page.getByText("2 of 2 plans, the most for now. Delete one to start another.")).toBeVisible();
 });
 
 test("signing out ends the session", async ({ page, signIn }) => {

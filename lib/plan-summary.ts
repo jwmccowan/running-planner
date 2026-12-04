@@ -1,6 +1,6 @@
 import { computeWeekSummaries } from "./calculations";
 import { planEndDate } from "./plan-settings";
-import type { Plan } from "./types";
+import type { Activity, Plan, WeekSummary } from "./types";
 
 export type PlanStatus = "current" | "upcoming" | "past";
 
@@ -11,10 +11,18 @@ export type PlanSummary = {
   endDate: string;
   weekCount: number;
   totalDistance: number;
+  weeks: WeekSummary[];
+  activities: Activity[]; // sorted by date
 };
 
 export function summarizePlan(plan: Plan): PlanSummary {
-  const weeks = computeWeekSummaries(plan.activities, plan.startDate, plan.weekCount);
+  const weeks = computeWeekSummaries(
+    plan.activities,
+    plan.startDate,
+    plan.weekCount,
+    plan.priorWeeklyDistances,
+    plan.priorLongestRun
+  );
   return {
     id: plan.id,
     name: plan.name,
@@ -22,6 +30,29 @@ export function summarizePlan(plan: Plan): PlanSummary {
     endDate: planEndDate(plan.startDate, plan.weekCount),
     weekCount: plan.weekCount,
     totalDistance: weeks.reduce((sum, w) => sum + w.acuteDistance, 0),
+    weeks,
+    activities: [...plan.activities].sort((a, b) => a.date.localeCompare(b.date)),
+  };
+}
+
+export type ThisWeek = {
+  week: WeekSummary;
+  number: number; // 1-based week of the plan
+  today: Activity[]; // what's on today, missed ones left out
+  next: Activity | null; // the next activity after today, when there's nothing on today
+};
+
+// The week a plan under way is in, and what to run today or next
+export function thisWeek(summary: PlanSummary, today: string): ThisWeek | null {
+  if (planStatus(summary, today) !== "current") return null;
+  const index = summary.weeks.findIndex((w) => today >= w.startDate && today <= w.endDate);
+  if (index < 0) return null;
+  const todays = summary.activities.filter((a) => a.date === today && a.status !== "missed");
+  return {
+    week: summary.weeks[index],
+    number: index + 1,
+    today: todays,
+    next: todays.length > 0 ? null : (summary.activities.find((a) => a.date > today && a.status !== "missed") ?? null),
   };
 }
 

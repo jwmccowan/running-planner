@@ -7,13 +7,7 @@ import PlanSettingsModal from "./PlanSettingsModal";
 
 const DEFAULT_WEEKS = 16;
 
-export default function NewPlanButton({
-  disabledReason,
-  label = "+ New plan",
-}: {
-  disabledReason?: string;
-  label?: string;
-}) {
+export default function NewPlanButton({ label = "+ New plan" }: { label?: string }) {
   const [open, setOpen] = useState(false);
   const [creating, startCreating] = useTransition();
 
@@ -21,8 +15,7 @@ export default function NewPlanButton({
     <>
       <button
         onClick={() => setOpen(true)}
-        disabled={creating || disabledReason !== undefined}
-        title={disabledReason}
+        disabled={creating}
         className="px-3 py-1 text-sm rounded bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-40 disabled:cursor-not-allowed"
       >
         {creating ? "Creating…" : label}

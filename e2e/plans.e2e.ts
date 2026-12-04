@@ -18,7 +18,7 @@ function addWeeks(iso: string, weeks: number): string {
 test("creating a plan opens it with empty weeks and lists it at home", async ({ page, signIn }) => {
   await signIn();
   await page.goto("/");
-  await page.getByRole("button", { name: "+ New plan" }).click();
+  await page.getByRole("button", { name: "Create your first plan" }).click();
 
   await expect(dialog(page).getByRole("heading", { name: "New plan" })).toBeVisible();
   const create = dialog(page).getByRole("button", { name: "Create plan" });

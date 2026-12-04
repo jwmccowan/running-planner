@@ -359,6 +359,8 @@ describe("formatPlanList", () => {
     endDate,
     weekCount: 4,
     totalDistance: 120.25,
+    weeks: [],
+    activities: [],
   });
 
   it("puts current plans first and shows distance and status", () => {
