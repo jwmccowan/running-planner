@@ -6,8 +6,9 @@ import { eq } from "drizzle-orm";
 test("the account menu shows your email and links to your account page", async ({ page, signIn }) => {
   const me = await signIn();
   await page.goto("/");
-  await expect(accountMenuButton(page)).toHaveAccessibleName(me.email);
+  await expect(accountMenuButton(page)).toHaveAccessibleName(`Account: ${me.email}`);
   await accountMenuButton(page).click();
+  await expect(page.getByText(me.email)).toBeVisible();
   await page.getByRole("link", { name: "Account", exact: true }).click();
   await expect(page).toHaveURL(/\/account$/);
   await expect(page.getByRole("heading", { name: "Account", exact: true })).toBeVisible();

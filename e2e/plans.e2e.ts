@@ -18,7 +18,7 @@ function addWeeks(iso: string, weeks: number): string {
 test("creating a plan opens it with empty weeks and lists it at home", async ({ page, signIn }) => {
   await signIn();
   await page.goto("/");
-  await page.getByRole("button", { name: "+ New plan" }).click();
+  await page.getByRole("button", { name: "Create your first plan" }).click();
 
   await expect(dialog(page).getByRole("heading", { name: "New plan" })).toBeVisible();
   const create = dialog(page).getByRole("button", { name: "Create plan" });
@@ -35,7 +35,7 @@ test("creating a plan opens it with empty weeks and lists it at home", async ({ 
 
   await siteHeader(page).getByRole("link", { name: "Buildweeks" }).click();
   await expect(page.getByRole("link", { name: /Spring build/ })).toContainText("Upcoming");
-  await expect(page.getByRole("link", { name: /Spring build/ })).toContainText("8 weeks · 0 km");
+  await expect(page.getByRole("link", { name: /Spring build/ })).toContainText("8 weeks · No runs yet");
 });
 
 test("home lists current plans, then upcoming, then past", async ({ page, signIn, seedPlan }) => {

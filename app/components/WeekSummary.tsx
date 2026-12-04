@@ -1,27 +1,47 @@
 import Link from "next/link";
 import { config } from "@/lib/config";
-import { formatDistance, formatNumber, formatWeekRange } from "@/lib/format";
+import { changeOnAverage, changeOnLastWeek, formatDistance, formatNumber, formatWeekRange } from "@/lib/format";
+import { acuteLevel, acuteLevelWords, belowEasyTarget, easyLevel } from "@/lib/levels";
 import type { WeekSummary as WeekSummaryType } from "@/lib/types";
 import { formatIncrease, longRunColor } from "./LongRunMarker";
 
-// Green inside the ideal range, red outside, neutral when there's no history to compare against
+// Neutral unless the week is a risk: amber above the range, red well above it
 export function acuteColor(summary: WeekSummaryType): string {
-  if (!summary.idealAcuteRange) return "text-zinc-700";
-  const [low, high] = summary.idealAcuteRange;
-  return summary.acuteDistance >= low && summary.acuteDistance <= high ? "text-green-700" : "text-red-600";
+  const level = acuteLevel(summary);
+  if (level === "alert") return "text-alert";
+  if (level === "warning") return "text-warning";
+  return "text-ink";
 }
 
-// The week's date range turns blue instead of showing a visible badge, so the summary line doesn't wrap
-export function weekRangeColor(current: boolean) {
-  return current ? "text-blue-700" : "text-zinc-900";
+// The level in words, when there's something to say
+export function acuteLevelText(summary: WeekSummaryType): string | null {
+  return acuteLevel(summary) === "ok" ? null : acuteLevelWords(summary);
 }
 
-export function ThisWeekLabel() {
-  return <span className="sr-only">, This week</span>;
+// A week's total where space is tight: a ▲ when it's a risk, and the level in words for hover and screen readers
+export function AcuteTotal({ summary }: { summary: WeekSummaryType }) {
+  const text = acuteLevelText(summary);
+  const level = acuteLevel(summary);
+  return (
+    <span data-acute-level={level ?? undefined} className={acuteColor(summary)} title={text ?? undefined}>
+      {(level === "warning" || level === "alert") && (
+        <span aria-hidden="true" className="font-bold mr-0.5">
+          ▲
+        </span>
+      )}
+      {formatDistance(summary.acuteDistance)}
+      {text && <span className="sr-only">, {text}</span>}
+    </span>
+  );
 }
 
-function ThisWeekDot() {
-  return <span aria-hidden="true" className="ml-1.5 inline-block size-1.5 rounded-full bg-blue-600 align-middle" />;
+// Where you are, in volt with ink on it (DESIGN.md)
+export function HereTag({ children, className = "ml-1.5" }: { children: React.ReactNode; className?: string }) {
+  return (
+    <span className={`${className} inline-block rounded-full bg-volt px-1.5 text-xs font-semibold leading-5 text-on-volt whitespace-nowrap`}>
+      {children}
+    </span>
+  );
 }
 
 export function AddPriorWeeksPrompt({ onClick }: { onClick: () => void }) {
@@ -32,7 +52,7 @@ export function AddPriorWeeksPrompt({ onClick }: { onClick: () => void }) {
         onClick();
       }}
       title="Your running before the plan starts, so early weeks have something to compare against"
-      className="text-xs text-blue-600 hover:text-blue-800"
+      className="text-xs link"
     >
       Add prior weeks
     </button>
@@ -50,13 +70,14 @@ function CompactWeekSummary({
 }) {
   return (
     <div className="text-sm py-1 pr-4">
-      <span className={`font-semibold ${weekRangeColor(current)}`}>
-        {formatWeekRange(summary.startDate, summary.endDate)}
-      </span>
-      {current && <ThisWeekDot />}
-      {current && <ThisWeekLabel />}
-      <span className={`ml-2 ${acuteColor(summary)}`}>
-        {formatDistance(summary.acuteDistance)}
+      {current && (
+        <div>
+          <HereTag className="mb-0.5">This week</HereTag>
+        </div>
+      )}
+      <span className="font-semibold text-ink">{formatWeekRange(summary.startDate, summary.endDate)}</span>
+      <span className="ml-2">
+        <AcuteTotal summary={summary} />
       </span>
       {onAddPriorWeeks && (
         <div>
@@ -67,21 +88,69 @@ function CompactWeekSummary({
   );
 }
 
-// The stat lines of an expanded week (shared by the desktop summary column and the phone week card)
-// Opens the matching section of the help page in a new tab, so unsaved plan edits aren't lost
-function HelpLink({ section, label }: { section: string; label: string }) {
+// The expanded week's numbers (shared by the desktop summary column and the phone week card)
+// One help link for the panel. It opens in a new tab, so unsaved plan edits aren't lost
+function HelpLink() {
   return (
     <Link
-      href={`/help#${section}`}
+      href="/help#acute"
       target="_blank"
       rel="noopener"
       onClick={(e) => e.stopPropagation()}
-      aria-label={`What is ${label}?`}
-      title={`What is ${label}?`}
-      className="inline-block ml-1 text-zinc-400 hover:text-zinc-700"
+      className="text-xs link"
     >
-      ⓘ
+      What these mean
     </Link>
+  );
+}
+
+// Acute distance on its ideal range: the band is the range, the tick is this week
+function RangeBar({ summary }: { summary: WeekSummaryType }) {
+  if (!summary.idealAcuteRange) return null;
+  const [low, high] = summary.idealAcuteRange;
+  const max = Math.max(high * 1.25, summary.acuteDistance * 1.05, 1);
+  const at = (km: number) => `${(Math.min(km, max) / max) * 100}%`;
+  return (
+    <div aria-hidden className="relative h-2 my-1.5 rounded-full bg-surface">
+      <span className="absolute inset-y-0 rounded-full bg-line-strong" style={{ left: at(low), width: `calc(${at(high)} - ${at(low)})` }} />
+      <span
+        className={`absolute -top-1 h-4 w-[3px] -translate-x-1/2 rounded-full bg-current ${acuteColor(summary)}`}
+        style={{ left: at(summary.acuteDistance) }}
+      />
+    </div>
+  );
+}
+
+// The week's easy and intense shares, grey and indigo, with a tick at the easy target
+function EasyBar({ summary }: { summary: WeekSummaryType }) {
+  if (summary.acuteDistance === 0) return null;
+  return (
+    <div data-easy-bar aria-hidden className="relative h-1.5 my-1 rounded-full overflow-hidden bg-intense">
+      <span className="absolute inset-y-0 left-0 bg-faint" style={{ width: `${summary.percentEasy}%` }} />
+      <span className="absolute inset-y-0 w-0.5 -translate-x-1/2 bg-ink" style={{ left: `${config.easyTargetPercent}%` }} />
+    </div>
+  );
+}
+
+function Stat({
+  name,
+  value,
+  label,
+  className = "",
+  children,
+}: {
+  name: string;
+  value: React.ReactNode;
+  label: React.ReactNode;
+  className?: string;
+  children?: React.ReactNode;
+}) {
+  return (
+    <div data-stat={name}>
+      <div className={`text-base font-semibold leading-tight tabular-nums ${className}`}>{value}</div>
+      {children}
+      <div className="text-xs text-muted leading-snug">{label}</div>
+    </div>
   );
 }
 
@@ -94,60 +163,82 @@ export function WeekStats({
   onAddPriorWeeks?: () => void;
   onGenerate: () => void;
 }) {
-  const easyEnough = summary.percentEasy >= config.easyTargetPercent;
-
-  const change = summary.acuteVsChronicChange;
-  const chronicChangeStr = change === null ? "" : `(${change >= 0 ? "+" : ""}${Math.round(change)}%)`;
-  const partialHistory =
-    summary.chronicDistance !== null && summary.chronicWeeks < config.chronicWeeks
-      ? ` (${summary.chronicWeeks} ${summary.chronicWeeks === 1 ? "wk" : "wks"})`
-      : "";
+  const levelText = acuteLevelText(summary);
+  const check = summary.longestRunCheck;
+  const flagged = check?.level === "warning" || check?.level === "alert";
+  const changes = [
+    summary.weekOverWeekChange === null ? null : changeOnLastWeek(summary.weekOverWeekChange),
+    summary.acuteVsChronicChange === null ? null : changeOnAverage(summary.acuteVsChronicChange, summary.chronicWeeks),
+  ].filter((c) => c !== null);
 
   return (
-    <>
-      <div className="text-zinc-800">
-        Chronic distance:{" "}
-        {summary.chronicDistance === null ? "—" : formatNumber(summary.chronicDistance)}
-        {partialHistory && <span className="text-zinc-500">{partialHistory}</span>}
-        <HelpLink section="chronic" label="chronic distance" />
-      </div>
-      {onAddPriorWeeks && <AddPriorWeeksPrompt onClick={onAddPriorWeeks} />}
-      <div className="text-zinc-800">
-        Ideal acute range:{" "}
-        {summary.idealAcuteRange === null
-          ? "—"
-          : `(${formatNumber(summary.idealAcuteRange[0])} – ${formatNumber(summary.idealAcuteRange[1])})`}
-        <HelpLink section="range" label="the ideal acute range" />
-      </div>
-      <div className={acuteColor(summary)}>
-        Acute distance: {formatNumber(summary.acuteDistance)} {chronicChangeStr}
-        <HelpLink section="acute" label="acute distance" />
-      </div>
-      {summary.loggedRuns > 0 && (
-        <div className="text-zinc-800">
-          Ran: {formatNumber(summary.ranDistance)} of {formatNumber(summary.plannedDistance)} planned
-          <HelpLink section="status" label="planned vs ran" />
+    <div className="flex flex-col gap-3 mt-1">
+      <div data-stat="acute">
+        <div className={`text-2xl font-bold leading-none tabular-nums ${acuteColor(summary)}`}>
+          {formatNumber(summary.acuteDistance)} <span className="text-sm font-semibold">km</span>
         </div>
-      )}
-      <div className={easyEnough ? "text-green-700" : "text-red-600"}>
-        Percent easy: {Math.round(summary.percentEasy)}%
-        <HelpLink section="easy" label="percent easy" />
+        <RangeBar summary={summary} />
+        <div className="text-xs text-muted leading-snug">
+          <div>
+            {summary.idealAcuteRange
+              ? `Ideal ${formatNumber(summary.idealAcuteRange[0])}–${formatDistance(summary.idealAcuteRange[1])}`
+              : "No earlier weeks to compare with"}
+          </div>
+          {changes.map((c) => (
+            <div key={c}>{c}</div>
+          ))}
+          {levelText && <div className={`font-medium ${acuteColor(summary)}`}>{levelText}</div>}
+        </div>
+        {onAddPriorWeeks && <AddPriorWeeksPrompt onClick={onAddPriorWeeks} />}
       </div>
-      <div className={longRunColor(summary.longestRunCheck)}>
-        Longest run: {formatNumber(summary.longestRun)}
-        {summary.longestRunCheck && ` (${formatIncrease(summary.longestRunCheck)})`}
-        <HelpLink section="long-run" label="the longest run check" />
+
+      <div className="grid grid-cols-2 gap-x-3 gap-y-2">
+        {summary.loggedRuns > 0 && (
+          <Stat
+            name="ran"
+            value={formatDistance(summary.ranDistance)}
+            label={`ran of ${formatNumber(summary.plannedDistance)} planned`}
+          />
+        )}
+        <Stat
+          name="easy"
+          value={`${Math.round(summary.percentEasy)}%`}
+          label={belowEasyTarget(summary) ? `easy · target ${config.easyTargetPercent}%` : "easy"}
+          className={easyLevel(summary) === "warning" ? "text-warning" : ""}
+        >
+          <EasyBar summary={summary} />
+        </Stat>
+        <Stat
+          name="chronic"
+          value={summary.chronicDistance === null ? "—" : formatDistance(summary.chronicDistance)}
+          label={`${summary.chronicDistance === null ? config.chronicWeeks : summary.chronicWeeks}-week average`}
+        />
+        <Stat
+          name="longest"
+          value={
+            <>
+              {flagged && <span aria-hidden="true">▲ </span>}
+              {formatDistance(summary.longestRun)}
+            </>
+          }
+          label={check ? `longest, ${formatIncrease(check)} on ${config.longRunLookbackWeeks} weeks` : "longest run"}
+          className={longRunColor(check)}
+        />
       </div>
-      <button
-        onClick={(e) => {
-          e.stopPropagation();
-          onGenerate();
-        }}
-        className="text-xs text-blue-600 hover:text-blue-800"
-      >
-        Generate week…
-      </button>
-    </>
+
+      <div className="flex flex-wrap gap-x-3 gap-y-1">
+        <button
+          onClick={(e) => {
+            e.stopPropagation();
+            onGenerate();
+          }}
+          className="text-xs link"
+        >
+          Generate week…
+        </button>
+        <HelpLink />
+      </div>
+    </div>
   );
 }
 
@@ -163,12 +254,13 @@ function ExpandedWeekSummary({
   onGenerate: () => void;
 }) {
   return (
-    <div className="text-sm leading-relaxed py-2 pr-4">
-      <div className={`font-semibold ${weekRangeColor(current)}`}>
-        {formatWeekRange(summary.startDate, summary.endDate)}
-        {current && <ThisWeekDot />}
-        {current && <ThisWeekLabel />}
-      </div>
+    <div className="text-sm py-2 pr-4">
+      {current && (
+        <div>
+          <HereTag className="mb-0.5">This week</HereTag>
+        </div>
+      )}
+      <div className="font-semibold text-ink">{formatWeekRange(summary.startDate, summary.endDate)}</div>
       <WeekStats summary={summary} onAddPriorWeeks={onAddPriorWeeks} onGenerate={onGenerate} />
     </div>
   );

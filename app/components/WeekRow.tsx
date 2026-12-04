@@ -8,7 +8,6 @@ import type { WeekActions } from "./week-actions";
 export default function WeekRow({
   summary,
   activities,
-  dayOffset,
   runChecks,
   expanded,
   today,
@@ -16,7 +15,6 @@ export default function WeekRow({
 }: {
   summary: WeekSummaryType;
   activities: Activity[];
-  dayOffset: number;
   runChecks: Map<string, LongRunCheck>;
   expanded: boolean;
   today: string | null; // the user's local date, once the browser knows it
@@ -38,7 +36,7 @@ export default function WeekRow({
       style={{ gridTemplateColumns: 'minmax(0, 1.3fr) repeat(7, minmax(0, 1fr))' }}
     >
       <div
-        className="cursor-pointer hover:bg-zinc-50 rounded"
+        className="cursor-pointer hover:bg-surface-soft rounded"
         onClick={onToggle}
       >
         <WeekSummary
@@ -49,16 +47,14 @@ export default function WeekRow({
           onGenerate={onGenerate}
         />
       </div>
-      {weekDates(summary.startDate).map((date, i) => {
+      {weekDates(summary.startDate).map((date) => {
         const dayActivities = actsByDate.get(date) ?? [];
         return (
           <DayCell
             key={date}
             date={date}
-            dayNumber={dayOffset + i + 1}
             isToday={date === today}
             activities={dayActivities}
-            weekTotal={summary.acuteDistance}
             runChecks={runChecks}
             expanded={expanded}
             onEdit={onDayEdit}

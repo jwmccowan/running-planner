@@ -42,8 +42,9 @@ describe("formatPlan", () => {
     );
     expect(thresholds).toBe(
       "Thresholds (app defaults, not advice): acute distance should be within 0.8–1.3× chronic distance " +
-        "(the average of the previous 4 weeks); at least 80% of distance easy; a run is a warning when it's " +
-        "more than 10% longer than the longest run in the previous 6 weeks, an alert above 15%, and never " +
+        "(the average of the previous 4 weeks), and is a warning above 1.3× and an alert above 1.4× (below the " +
+        "range is usually a down week, not a risk); at least 80% of distance easy, and a warning below 70%; a run " +
+        "is a warning when it's more than 10% longer than the longest run in the previous 6 weeks, an alert above 30%, and never " +
         "flagged for 1 km or less. Done runs count the distance actually run; missed runs and gym sessions " +
         "don't count toward any of these."
     );
@@ -54,31 +55,31 @@ describe("formatPlan", () => {
     expect(weeks[0]).toBe(
       [
         "Week 1 (2026-12-07 to 2026-12-13):",
-        "- Distance: 30 km. Chronic 30 km (4 wks), ideal range 24–39 km: inside.",
+        "- Distance: 30 km. Chronic 30 km (4 wks), ideal range 24–39 km (+0% on 4-week average): in range.",
         "- Ran: 8 of 30 km planned.",
-        "- Easy: 87% (4 km intense). Longest run: 12 km, +20% on the longest in the previous 6 weeks (10 km): alert.",
+        "- Easy: 87% (4 km intense). Longest run: 12 km, +20% on the longest in the previous 6 weeks (10 km): warning.",
         "- Activities:",
         "  - Tue 2026-12-08: Easy run (id: a), 8 km, easy, done",
         "  - Wed 2026-12-09: Gym (id: g), gym",
         "  - Fri 2026-12-11: Intervals (id: b), 10 km (4 km intense), workout",
-        "  - Sun 2026-12-13: Long run (id: c), 12 km, long, ▲ +20% on the longest in the previous 6 weeks (10 km): alert",
+        "  - Sun 2026-12-13: Long run (id: c), 12 km, long, ▲ +20% on the longest in the previous 6 weeks (10 km): warning",
       ].join("\n")
     );
     expect(weeks[1]).toBe(
       [
         "Week 2 (2026-12-14 to 2026-12-20), a new block starts:",
-        "- Distance: 14 km, -53% on last week. Chronic 30 km (4 wks), ideal range 24–39 km: below.",
+        "- Distance: 14 km, -53% on last week. Chronic 30 km (4 wks), ideal range 24–39 km (-53% on 4-week average): below range.",
         "- Ran: 0 of 20 km planned.",
-        "- Easy: 100%. Longest run: 14 km, +17% on the longest in the previous 6 weeks (12 km): alert.",
+        "- Easy: 100%. Longest run: 14 km, +17% on the longest in the previous 6 weeks (12 km): warning.",
         "- Activities:",
         "  - Wed 2026-12-16: Easy run (id: d), 6 km, easy, missed",
-        "  - Sun 2026-12-20: Long run (id: e), 14 km, long, ▲ +17% on the longest in the previous 6 weeks (12 km): alert",
+        "  - Sun 2026-12-20: Long run (id: e), 14 km, long, ▲ +17% on the longest in the previous 6 weeks (12 km): warning",
       ].join("\n")
     );
     expect(weeks[2]).toBe(
       [
         "Week 3 (2026-12-21 to 2026-12-27):",
-        "- Distance: 0 km, -100% on last week. Chronic 26 km (4 wks), ideal range 20.8–33.8 km: below.",
+        "- Distance: 0 km, -100% on last week. Chronic 26 km (4 wks), ideal range 20.8–33.8 km (-100% on 4-week average): below range.",
         "- No activities.",
       ].join("\n")
     );

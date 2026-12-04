@@ -2,11 +2,11 @@
 
 import { countedDistances, ranDifferently } from "@/lib/actuals";
 import { WEEKDAY_LETTERS, WEEKDAYS, weekDates } from "@/lib/dates";
-import { formatDistance, formatWeekRange } from "@/lib/format";
+import { formatWeekRange } from "@/lib/format";
 import type { Activity, LongRunCheck, WeekSummary as WeekSummaryType } from "@/lib/types";
-import { ChipDistance, chipColor, distanceLabel, nextStatus, showsDistance, statusIcon } from "./DayCell";
+import { ChipDistance, chipColor, chipName, distanceLabel, nextStatus, showsDistance, StatusIcon, statusLabel } from "./DayCell";
 import LongRunMarker from "./LongRunMarker";
-import { acuteColor, AddPriorWeeksPrompt, ThisWeekLabel, weekRangeColor, WeekStats } from "./WeekSummary";
+import { AcuteTotal, AddPriorWeeksPrompt, HereTag, WeekStats } from "./WeekSummary";
 import type { WeekActions } from "./week-actions";
 
 // Phone layout for one week: activities as rows, plus a strip for opening any day
@@ -33,19 +33,22 @@ export default function MobileWeekCard({
     <div
       data-mobile-week={summary.startDate}
       data-current-week={current || undefined}
-      className="md:hidden border-b border-zinc-200 py-3"
+      className="md:hidden border-b border-line py-3"
     >
       <button
         onClick={onToggle}
         aria-expanded={expanded}
         className="w-full flex items-baseline gap-2 text-left text-sm"
       >
-        <span className={`font-semibold ${weekRangeColor(current)}`}>
+        <span className="font-semibold text-ink">
           {formatWeekRange(summary.startDate, summary.endDate)}
-          {current && <ThisWeekLabel />}
+          {current && <HereTag>This week</HereTag>}
         </span>
-        <span className={`ml-auto ${acuteColor(summary)}`}>{formatDistance(summary.acuteDistance)}</span>
-        <span className="text-zinc-400 w-3">{expanded ? "▾" : "▸"}</span>
+        {/* Open, the stats below show the total large, so the header doesn't repeat it */}
+        <span className={`ml-auto ${expanded ? "invisible" : ""}`}>
+          <AcuteTotal summary={summary} />
+        </span>
+        <span className="text-faint w-3">{expanded ? "▾" : "▸"}</span>
       </button>
 
       {expanded ? (
@@ -70,7 +73,7 @@ export default function MobileWeekCard({
                 <span className="flex-1 min-w-0">
                   <span className="block truncate">
                     <LongRunMarker distance={countedDistances(a).distance} check={runChecks.get(a.id)} />
-                    {a.name}
+                    <span className="font-medium">{chipName(a)}</span>
                   </span>
                   {a.notes && (
                     <span data-activity-notes className="block truncate text-xs opacity-70">
@@ -86,10 +89,12 @@ export default function MobileWeekCard({
               </button>
               <button
                 onClick={() => onStatusChange(a.id, nextStatus(a.status))}
-                title="Toggle status"
-                className="w-11 shrink-0 border-l border-black/10 bg-black/5 active:bg-black/15"
+                data-status={a.status ?? "planned"}
+                aria-label={statusLabel(a.status)}
+                title={statusLabel(a.status)}
+                className="w-11 shrink-0 flex items-center justify-center active:bg-ink/10"
               >
-                {statusIcon(a.status)}
+                <StatusIcon status={a.status} />
               </button>
             </li>
           ))}
@@ -97,7 +102,7 @@ export default function MobileWeekCard({
       )}
 
       <div className="mt-2 flex items-center gap-1">
-        <span className="text-xs text-zinc-400 mr-1">Edit day</span>
+        <span className="text-xs text-faint mr-1">Edit day</span>
         {dates.map((date, i) => {
           const hasActivities = activities.some((a) => a.date === date);
           return (
@@ -107,13 +112,13 @@ export default function MobileWeekCard({
               aria-current={date === today ? "date" : undefined}
               onClick={() => onDayEdit(date)}
               aria-label={`Edit ${WEEKDAYS[i]} ${date}${date === today ? " (today)" : ""}`}
-              className={`relative flex-1 h-9 rounded border text-xs active:bg-zinc-100 ${
-                date === today ? "border-blue-500 bg-blue-50 text-blue-700 font-semibold" : "border-zinc-200 text-zinc-600"
+              className={`relative flex-1 h-9 rounded border text-xs active:bg-surface ${
+                date === today ? "border-volt bg-volt text-on-volt font-semibold" : "border-line text-muted"
               }`}
             >
               {WEEKDAY_LETTERS[i]}
               {hasActivities && (
-                <span className="absolute bottom-1 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full bg-zinc-400" />
+                <span className="absolute bottom-1 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full bg-faint" />
               )}
             </button>
           );

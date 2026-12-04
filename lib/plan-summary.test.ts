@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { planStatus, sortPlanSummaries, summarizePlan } from "./plan-summary";
+import { planStatus, sortPlanSummaries, summarizePlan, thisWeek } from "./plan-summary";
 import type { Activity, Plan } from "./types";
 
 function run(date: string, distance: number, status?: Activity["status"]): Activity {
@@ -61,5 +61,43 @@ describe("sortPlanSummaries", () => {
       "past-recent",
       "past-old",
     ]);
+  });
+});
+
+describe("thisWeek", () => {
+  const p = summarizePlan(
+    plan("a", "2026-12-07", 2, [
+      run("2026-12-08", 10),
+      run("2026-12-09", 4, "missed"),
+      run("2026-12-10", 6, "missed"),
+      run("2026-12-13", 16),
+    ])
+  );
+
+  it("is the week today is in, with today's activities", () => {
+    expect(thisWeek(p, "2026-12-08")).toMatchObject({ number: 1, today: [{ distance: 10 }], next: null });
+    expect(thisWeek(p, "2026-12-08")?.week.startDate).toBe("2026-12-07");
+  });
+
+  it("gives the next activity when there's nothing on today, skipping missed ones", () => {
+    expect(thisWeek(p, "2026-12-09")).toMatchObject({ today: [], next: { date: "2026-12-13" } });
+    expect(thisWeek(p, "2026-12-15")).toMatchObject({ number: 2, today: [], next: null });
+  });
+
+  it("prefers the next run this week over a gym session, falling back to gym when no run is left", () => {
+    const gym = (date: string): Activity => ({ id: `gym-${date}`, name: "Gym", date, distance: 0, intenseDistance: 0, type: "gym" });
+    const withGym = summarizePlan(
+      plan("b", "2026-12-07", 2, [gym("2026-12-10"), run("2026-12-11", 4), gym("2026-12-12"), run("2026-12-15", 8)])
+    );
+    expect(thisWeek(withGym, "2026-12-09")?.next).toMatchObject({ date: "2026-12-11", type: "run" });
+    expect(thisWeek(withGym, "2026-12-11")?.today).toMatchObject([{ type: "run" }]);
+    expect(thisWeek(withGym, "2026-12-08")?.next).toMatchObject({ date: "2026-12-11" });
+    const gymOnly = summarizePlan(plan("c", "2026-12-07", 2, [gym("2026-12-10"), run("2026-12-15", 8)]));
+    expect(thisWeek(gymOnly, "2026-12-09")?.next).toMatchObject({ date: "2026-12-10", type: "gym" });
+  });
+
+  it("is null for plans not under way", () => {
+    expect(thisWeek(p, "2026-12-06")).toBeNull();
+    expect(thisWeek(p, "2026-12-21")).toBeNull();
   });
 });

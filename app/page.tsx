@@ -14,25 +14,28 @@ export default async function Home() {
   const user = await requireUser();
   const db = getDb();
   const plans = await listPlans(db, user.id);
-  const atPlanLimit = (await countOwnedPlans(db, user.id)) >= maxPlansPerUser();
+  const ownedPlans = await countOwnedPlans(db, user.id);
+  const atPlanLimit = ownedPlans >= maxPlansPerUser();
   const summaries = plans.map(summarizePlan);
 
   return (
     <>
-      <SiteHeader email={user.email} />
+      <SiteHeader user={user} />
       <div className="p-4 md:p-6 max-w-2xl mx-auto w-full">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 mb-4">
           <h1 className="text-2xl font-bold tracking-tight">Your plans</h1>
-          <NewPlanButton
-            disabledReason={
-              atPlanLimit ? `You can have up to ${maxPlansPerUser()} plans for now.` : undefined
-            }
-          />
+          {atPlanLimit ? (
+            <p data-plan-limit className="text-sm text-muted">
+              {`${ownedPlans} of ${maxPlansPerUser()} plans, the most for now. Delete one to start another.`}
+            </p>
+          ) : (
+            summaries.length > 0 && <NewPlanButton />
+          )}
         </div>
 
         {summaries.length === 0 && (
-          <div className="border border-zinc-200 rounded p-4 text-sm text-zinc-700 leading-relaxed">
-            <h2 className="text-base font-semibold text-zinc-900 mb-1">Plan your training, week by week</h2>
+          <div className="border border-line rounded p-4 text-sm text-ink-soft leading-relaxed">
+            <h2 className="text-base font-semibold text-ink mb-1">Plan your training, week by week</h2>
             <p className="mb-3">
               Lay out your runs and see how each week&apos;s load compares with what you&apos;ve been doing,
               so you can build up gradually.
@@ -47,7 +50,7 @@ export default async function Home() {
             </ol>
             <div className="flex flex-wrap items-center gap-3">
               <NewPlanButton label="Create your first plan" />
-              <Link href="/help" className="text-blue-600 hover:text-blue-800">
+              <Link href="/help" className="link">
                 How it works
               </Link>
             </div>

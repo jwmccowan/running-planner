@@ -241,21 +241,22 @@ describe("longRunChecks", () => {
   const start = "2025-03-03";
 
   it("compares each run with the longest run before it in the previous 6 weeks", () => {
-    const checks = longRunChecks([run("2025-03-04", 10), run("2025-03-09", 11.5), run("2025-03-16", 13.5)], start);
+    const checks = longRunChecks([run("2025-03-04", 10), run("2025-03-09", 11.5), run("2025-03-16", 15.5)], start);
     expect(checks.has("2025-03-04-10")).toBe(false); // nothing earlier to compare with
     expect(checks.get("2025-03-09-11.5")).toMatchObject({ previousLongest: 10, level: "warning" });
     expect(checks.get("2025-03-09-11.5")?.increasePercent).toBeCloseTo(15);
-    expect(checks.get("2025-03-16-13.5")).toMatchObject({ previousLongest: 11.5, level: "alert" });
+    expect(checks.get("2025-03-16-15.5")).toMatchObject({ previousLongest: 11.5, level: "alert" });
   });
 
-  it("warns above 10% and alerts above 15%, but not at exactly those", () => {
+  it("warns above 10% and alerts above 30%, but not at exactly those", () => {
     const level = (distance: number) =>
       longRunChecks([run("2025-03-04", 10), run("2025-03-09", distance)], start).get(`2025-03-09-${distance}`)?.level;
     expect(level(9)).toBe("ok");
     expect(level(11)).toBe("ok");
     expect(level(11.1)).toBe("warning");
     expect(level(11.5)).toBe("warning");
-    expect(level(11.6)).toBe("alert");
+    expect(level(13)).toBe("warning");
+    expect(level(13.1)).toBe("alert");
   });
 
   it("doesn't flag an increase of 1 km or less, however big in percent", () => {
@@ -263,7 +264,8 @@ describe("longRunChecks", () => {
       longRunChecks([run("2025-03-04", 4.5), run("2025-03-09", distance)], start).get(`2025-03-09-${distance}`)?.level;
     expect(level(5)).toBe("ok"); // +11%
     expect(level(5.5)).toBe("ok"); // +22%
-    expect(level(5.6)).toBe("alert");
+    expect(level(5.6)).toBe("warning");
+    expect(level(6)).toBe("alert");
   });
 
   it("forgets runs more than 6 weeks before", () => {

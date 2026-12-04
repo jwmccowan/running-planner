@@ -138,7 +138,8 @@ test("after you allow a client on the consent page, its token lists only your pl
   const verifier = await startAuthorization(page, clientId);
   await expect(page).toHaveURL(/\/consent\?/);
   await expect(page.getByRole("heading", { name: "Allow access to your plans?" })).toBeVisible();
-  await expect(page.getByText("Test MCP client wants to see and edit your Buildweeks plans")).toBeVisible();
+  await expect(page.getByText("Test MCP client wants to:")).toBeVisible();
+  await expect(page.locator("[data-consent-access]")).toContainText("Add, change, move and delete activities");
   await expect(page.getByText(`Signed in as ${me.email}`)).toBeVisible();
   await page.getByRole("button", { name: "Allow" }).click();
 
@@ -153,7 +154,7 @@ test("after you allow a client on the consent page, its token lists only your pl
   // Through the production build, whose minifier once garbled this text
   const planId = text.match(/My spring build \(id: ([^)]+)\)/)![1];
   const plan = await toolText(request, access_token, "get_plan", { planId, to: "2026-12-13" });
-  expect(plan).toContain("acute distance should be within 0.8–1.3× chronic distance (the average of the previous 4 weeks); at least 80% of distance easy;");
+  expect(plan).toContain("acute distance should be within 0.8–1.3× chronic distance (the average of the previous 4 weeks), and is a warning above 1.3×");
   expect(plan).toContain("Week 1 (2026-12-07 to 2026-12-13):");
 
   const added = await toolText(request, access_token, "add_activity", {
@@ -167,7 +168,7 @@ test("after you allow a client on the consent page, its token lists only your pl
 
   // Saved, so the app shows it
   await page.goto(`/plans/${planId}`);
-  await expect(day(page, "2026-12-08").locator("[draggable=true]")).toContainText("Easy run");
+  await expect(day(page, "2026-12-08").locator("[draggable=true]")).toContainText("Easy");
 });
 
 test("a token with a bad signature is rejected", async ({ page, request, signIn }) => {

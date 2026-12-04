@@ -1,11 +1,41 @@
 import type { Page } from "@playwright/test";
-import { expect, run, test, week } from "./support/fixtures";
+import { expect, run, stat, test, week } from "./support/fixtures";
 
 const chart = (page: Page) => page.locator("[data-load-chart]");
 
 test.describe("a plan that's under way", () => {
   // Thursday of week 2 of a plan starting 2026-12-07
   test.use({ today: "2026-12-17" });
+
+  test("home leads with this week: what's been run and what's on today, or next", async ({ page, signIn, seedPlan }) => {
+    const me = await signIn();
+    const plan = await seedPlan(me, {
+      name: "Winter build",
+      weekCount: 8,
+      activities: [
+        run("tue", "2026-12-15", 8, { status: "completed", actual: { distance: 7, intenseDistance: 0 } }),
+        run("thu", "2026-12-17", 6),
+        run("sun", "2026-12-20", 14, { runType: "long", name: "Long run" }),
+      ],
+    });
+    await page.goto("/");
+
+    const card = page.locator("[data-this-week]");
+    await expect(card).toContainText("This week");
+    await expect(card).toContainText("Week 2 of 8 · Winter build");
+    await expect(card).toContainText("7 of 28 km");
+    await expect(card).toContainText("Today: Easy 6 km");
+    await expect(card).toHaveAttribute("href", `/plans/${plan.id}`);
+    // the plan is still in the list too
+    await expect(page.getByRole("listitem")).toHaveCount(1);
+  });
+
+  test("with nothing on today, home shows the next run", async ({ page, signIn, seedPlan }) => {
+    const me = await signIn();
+    await seedPlan(me, { activities: [run("sat", "2026-12-19", 5, { runType: "race", name: "Parkrun", intenseDistance: 5 })] });
+    await page.goto("/");
+    await expect(page.locator("[data-this-week]")).toContainText("Next: Sat 19 · Parkrun 5 km");
+  });
 
   test("marks today and opens at the current week", async ({ page, signIn, seedPlan }) => {
     const me = await signIn();
@@ -17,7 +47,7 @@ test.describe("a plan that's under way", () => {
     await expect(current).toHaveCount(1);
     await expect(current).toHaveAttribute("data-week-start", "2026-12-14");
     await expect(current).toContainText("This week");
-    await expect(current).toContainText("Chronic distance"); // expanded
+    await expect(stat(current, "chronic")).toBeVisible(); // expanded
 
     const today = page.locator('[aria-current="date"]:visible');
     await expect(today).toHaveCount(1);
@@ -31,7 +61,7 @@ test.describe("a plan that's under way", () => {
     const bandBottom = await page.locator("[data-weekdays]").evaluate((el) => el.getBoundingClientRect().bottom);
     expect(weekTop).toBeGreaterThanOrEqual(bandBottom - 1);
     expect(weekTop).toBeLessThan(bandBottom + 40);
-    await expect(week(page, "2026-12-07")).not.toContainText("Chronic distance");
+    await expect(stat(week(page, "2026-12-07"), "chronic")).toHaveCount(0);
   });
 
   test("in its first week, expands it without scrolling past the chart", async ({ page, signIn, seedPlan }) => {
@@ -39,9 +69,11 @@ test.describe("a plan that's under way", () => {
     const plan = await seedPlan(me, { startDate: "2026-12-14" });
     await page.goto(`/plans/${plan.id}`);
 
-    await expect(week(page, "2026-12-14")).toContainText("Chronic distance");
+    await expect(stat(week(page, "2026-12-14"), "chronic")).toBeVisible();
     await expect(week(page, "2026-12-14")).toContainText("This week");
     await expect(chart(page)).toBeInViewport();
+    await expect(chart(page).locator("[data-chart-this-week]")).toHaveCount(1);
+    await expect(page.locator('[data-chart-week="2026-12-14"] [data-chart-this-week]')).toHaveCount(1);
   });
 
   test.describe("on a phone", () => {

@@ -1,4 +1,4 @@
-import { day, dialog, expect, run, waitForSave, test, week } from "./support/fixtures";
+import { day, dialog, expect, run, stat, waitForSave, test, week } from "./support/fixtures";
 
 test("add an activity in the day editor and save it", async ({ page, signIn, seedPlan, dbPlan }) => {
   const me = await signIn();
@@ -11,7 +11,7 @@ test("add an activity in the day editor and save it", async ({ page, signIn, see
   await dialog(page).locator("input[type=number]").first().fill("8");
   await dialog(page).getByRole("button", { name: "Save" }).click();
 
-  await expect(day(page, "2026-12-08").locator("[draggable=true]")).toContainText("Easy run");
+  await expect(day(page, "2026-12-08").locator("[draggable=true]")).toContainText("Easy");
   await waitForSave(page);
   const saved = await dbPlan(plan.id, me);
   expect(saved.activities).toMatchObject([{ date: "2026-12-08", distance: 8, name: "Easy run", type: "run" }]);
@@ -40,11 +40,6 @@ test("the day editor allows 3 activities and flags invalid values", async ({ pag
   await expect(save).toBeDisabled();
 
   await intense.fill("0");
-  await dialog(page).locator("input:not([type])").first().fill("");
-  await expect(dialog(page)).toContainText("Name can't be empty");
-  await expect(save).toBeDisabled();
-
-  await dialog(page).locator("input:not([type])").first().fill("Easy run");
   await expect(save).toBeEnabled();
   await save.click();
   await expect(day(page, "2026-12-08").locator("[draggable=true]")).toHaveCount(3);
@@ -75,12 +70,12 @@ test("the status button cycles without opening the day editor", async ({ page, s
   const plan = await seedPlan(me, { activities: [run("easy", "2026-12-08", 6)] });
   await page.goto(`/plans/${plan.id}`);
 
-  const status = day(page, "2026-12-08").getByTitle("Toggle status");
-  await expect(status).toHaveText("○");
+  const status = day(page, "2026-12-08").locator("[data-status]");
+  await expect(status).toHaveAttribute("data-status", "planned");
   await status.click();
-  await expect(status).toHaveText("✓");
+  await expect(status).toHaveAttribute("data-status", "completed");
   await status.click();
-  await expect(status).toHaveText("✗");
+  await expect(status).toHaveAttribute("data-status", "missed");
   await expect(dialog(page)).toHaveCount(0);
 
   await waitForSave(page);
@@ -98,8 +93,8 @@ test("a run marked done records what was run, editable in the day editor without
   await page.goto(`/plans/${plan.id}`);
 
   // Done logs it as planned
-  await day(page, "2026-12-08").getByTitle("Toggle status").click();
-  await expect(day(page, "2026-12-08")).toContainText("(8 km)");
+  await day(page, "2026-12-08").locator("[data-status]").click();
+  await expect(day(page, "2026-12-08")).toContainText("Easy 8 km");
 
   // Tapping the chip opens the editor, where the distance run can differ from the plan
   await day(page, "2026-12-08").click();
@@ -107,18 +102,17 @@ test("a run marked done records what was run, editable in the day editor without
   await dialog(page).getByLabel("Distance run", { exact: true }).fill("7");
   await dialog(page).getByRole("button", { name: "Save" }).click();
 
-  // The plan struck out before what was run; in words for screen readers and on hover
+  // What was run, then the plan; in words for screen readers and on hover
   const chip = day(page, "2026-12-08").locator("[draggable=true]");
-  await expect(chip.locator("s")).toHaveText("8");
-  await expect(chip.locator("[aria-hidden=true]")).toHaveText("8 7 km");
+  await expect(chip.locator("span[aria-hidden=true]")).toHaveText("7 / 8 km");
   await expect(chip.locator(".sr-only")).toHaveText("7 km, 8 km planned");
-  await expect(chip.getByTitle("Easy run (7 km, 8 km planned)")).toBeVisible();
+  await expect(chip.getByTitle("Easy run, 7 km, 8 km planned")).toBeVisible();
   // The week counts what was run
   await week(page, "2026-12-07").locator("> div").first().click();
-  await expect(chip.locator("[aria-hidden=true]")).toHaveText("8 7 km");
+  await expect(chip.locator("span[aria-hidden=true]")).toHaveText("7 / 8 km");
   await expect(chip.locator(".sr-only")).toHaveText("7 km, 8 km planned");
-  await expect(week(page, "2026-12-07")).toContainText("Acute distance: 7");
-  await expect(week(page, "2026-12-07")).toContainText("Ran: 7 of 8 planned");
+  await expect(stat(week(page, "2026-12-07"), "acute")).toContainText("7 km");
+  await expect(stat(week(page, "2026-12-07"), "ran")).toHaveText("7 kmran of 8 planned");
   await waitForSave(page);
   expect((await dbPlan(plan.id, me)).activities[0]).toMatchObject({
     distance: 8,
@@ -152,4 +146,23 @@ test("notes written in the day editor show on the activity and are saved", async
   await expect(day(page, "2026-12-10").locator("[data-activity-notes]")).toHaveCount(0);
   await waitForSave(page);
   expect((await dbPlan(plan.id, me)).activities[0]).not.toHaveProperty("notes");
+});
+
+test("a blank name follows the type, and a custom name is kept", async ({ page, signIn, seedPlan, dbPlan }) => {
+  const me = await signIn();
+  const plan = await seedPlan(me, { activities: [run("a", "2026-12-08", 8), run("b", "2026-12-10", 5, { name: "Parkrun" })] });
+  await page.goto(`/plans/${plan.id}`);
+
+  await day(page, "2026-12-08").click();
+  await expect(dialog(page).getByLabel("Name")).toHaveValue("");
+  await dialog(page).getByLabel("Type").selectOption("long");
+  await expect(dialog(page).getByLabel("Name")).toHaveAttribute("placeholder", "Long run");
+  await dialog(page).getByRole("button", { name: "Save" }).click();
+
+  await day(page, "2026-12-10").click();
+  await expect(dialog(page).getByLabel("Name")).toHaveValue("Parkrun");
+  await dialog(page).getByRole("button", { name: "Cancel" }).click();
+
+  await waitForSave(page);
+  expect((await dbPlan(plan.id, me)).activities.find((a) => a.id === "a")).toMatchObject({ name: "Long run", runType: "long" });
 });

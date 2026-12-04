@@ -104,7 +104,7 @@ The following values should be defined centrally so they're easy to change:
 | `chronicWeeks`     | 4       | Number of weeks for chronic load average |
 | `acuteRangeLow`    | 0.8     | Lower multiplier for ideal acute range   |
 | `acuteRangeHigh`   | 1.3     | Upper multiplier for ideal acute range   |
-| `acuteRangeWarning` | 1.28   | Multiplier above which acute distance is a warning |
+| `acuteRangeWarning` | 1.3    | Multiplier above which acute distance is a warning |
 | `acuteRangeAlert`  | 1.4     | Multiplier above which acute distance is an alert |
 | `easyTargetPercent` | 80     | Percent easy a week aims for             |
 | `easyWarningPercent` | 70    | Percent easy below which a week is a warning |
@@ -116,6 +116,10 @@ The following values should be defined centrally so they're easy to change:
 
 ## Views
 
+### Home
+
+Lists the user's plans (current and upcoming soonest first, then past ones), each with its dates, length and total distance ("No runs yet" with none). While a plan is under way, a **This week** card above the list shows the week's ran vs planned distance, a sparkline of the plan's weekly load, and today's activities, or else the next run this week (gym only when no run is left this week, then the next activity of any kind). At the plan limit, the header says so in words instead of offering New plan.
+
 ### Plan view (main view)
 
 A calendar grid, one row per week, columns for Mon–Sun. Each cell shows the day's activities. To the left of each week row, a **week summary panel** shows:
@@ -126,12 +130,12 @@ A calendar grid, one row per week, columns for Mon–Sun. Each cell shows the da
 - Acute distance, with its change on last week and on chronic distance, each labelled (e.g. "+3% on last week", "+25% on 4-week average")
 - Percent easy
 - Longest run (with its increase on the previous 6 weeks)
-- Ran vs planned, e.g. "Ran: 35 of 36 planned", once the week has runs marked done or missed. Planned is every run in the week as planned (missed and done ones included); ran is what was run on done runs
+- Ran vs planned, e.g. "35 km" ran "of 36 planned", once the week has runs marked done or missed. Planned is every run in the week as planned (missed and done ones included); ran is what was run on done runs
 
-While the plan is under way (today is between its first Monday and last Sunday, by the browser's date), today's day is outlined in blue with "Today", and the current week is labelled **This week**. The plan opens with the current week expanded and scrolled into view, just below the sticky header; in the first week it's only expanded, so the load chart stays in view.
+While the plan is under way (today is between its first Monday and last Sunday, by the browser's date), today's day has an ink top edge and a volt "Today" label, and the current week is labelled **This week** in volt, in the week list and on the chart. The plan opens with the current week expanded and scrolled into view, just below the sticky header; in the first week it's only expanded, so the load chart stays in view.
 
 Colour coding (see DESIGN.md: colour is for risk only, neutral → amber → red):
-- Acute distance: neutral up to 1.28× chronic distance, **amber** above 1.28× up to 1.4× (at or just past the top of the range), **red** above 1.4×. Below the range (under 0.8×) is neutral with the words "below range": it's usually a down week or a taper, not a risk
+- Acute distance: neutral up to 1.3× chronic distance, **amber** above 1.3× up to 1.4× (above the range), **red** above 1.4×. Above the range, the words say by how much, e.g. "above the range by 2.2 km" or "well above the range by 8 km", so a near-miss reads as one. Below the range (under 0.8×) is neutral with the words "below range": it's usually a down week or a taper, not a risk
 - Percent easy: neutral at 70% or more, **amber** below 70%, never red. Below the 80% target it says so in words, e.g. "72% easy · target 80%"
 - Longest run: neutral within 10% of the previous 6 weeks, **amber** above 10%, **red** above 30%
 - Runs over 10% or 30% get an amber or red ▲ in the calendar, with the numbers on hover
@@ -140,12 +144,13 @@ Colour coding (see DESIGN.md: colour is for risk only, neutral → amber → red
 
 Above the calendar, a chart shows the whole plan with one column per week:
 
-- **Acute distance** as bars, coloured like the week summary (neutral, amber above 1.28× chronic, red above 1.4×; neutral with no history), with the same words as the summary on hover and in the table. The bar is solid for what was run and light for what's still to run, with an outline at the week's planned distance, so a missed run or a short run shows as a gap
+- **Acute distance** as bars, coloured like the week summary (neutral, amber above 1.3× chronic, red above 1.4×; neutral with no history), with the same words as the summary on hover and in the table. The bar is solid for what was run and light for what's still to run, with an outline at the week's planned distance, so a missed run or a short run shows as a gap. The intense share sits on top of the bar in indigo
+- **This week**, while the plan is under way, as a volt mark under its column and its week number on a volt tag
 - **Ideal acute range** as a shaded band behind the bars
 - **Longest run** as a line, with an amber or red ▲ on weeks whose longest run is a warning or alert. Weeks with no runs break the line
 - **Block bars** as vertical separators
 
-Hovering a week (or tapping it on a phone) shows its date range, acute distance with its labelled changes on last week and on chronic distance, ran vs planned (once the week has done or missed runs), ideal range and longest run. Clicking a week (or **Show week** after a tap) scrolls to it and expands it. The chart follows edits, undo and redo like the rest of the stats. On a phone it fits the width; long plans scroll inside the chart, never the page. A visually hidden table gives screen readers the same numbers.
+Hovering a week (or tapping it on a phone) shows its date range, acute distance with its labelled changes on last week and on chronic distance, ran vs planned (once the week has done or missed runs), ideal range and longest run. Clicking a week (or **Show week** after a tap) scrolls to it and expands it. The chart follows edits, undo and redo like the rest of the stats. On a phone each week is at least 28px wide so it can be tapped, and longer plans scroll inside the chart, never the page; while the plan is under way the chart opens scrolled to this week. A visually hidden table gives screen readers the same numbers.
 
 ### Editing
 
@@ -156,7 +161,7 @@ Clicking a day cell opens an editor for that day's activities. The user can:
 - For a run marked done, change what was run (distance and intense distance) next to the plan
 - Add or remove activities on that day
 
-The status button on each activity cycles planned → done → missed. Done logs the run as planned; a run that went differently is edited in the day editor. A done run whose distance differs from the plan shows the plan struck out before what was run, e.g. "River loop (~~8~~ 7 km)"; screen readers and the hover text get "7 km, 8 km planned". A run that wasn't planned is added and marked done the same way.
+The status button on each activity cycles planned → done → missed, and is labelled with what it will do (e.g. "Planned: mark done"). On desktop a planned activity's button shows on hover and focus only; done and missed always show, and on phones every button shows. Done logs the run as planned; a run that went differently is edited in the day editor. A done run whose distance differs from the plan shows what was run, then the plan, e.g. "River loop 7 / 8 km"; screen readers and the hover text get "7 km, 8 km planned". A run that wasn't planned is added and marked done the same way.
 
 All stats update live as edits are made.
 
@@ -214,11 +219,11 @@ These are not part of v1 but the data model and state management should not prec
 
 ## Blocks
 
-Weeks are grouped into blocks (mesocycles), visually separated by a grey bar. Blocks can be any length.
+Weeks are grouped into blocks (mesocycles), separated by a thin rule labelled with the block's number, length and distance, e.g. "Block 3 · 4 weeks · 92 km". Block 1 is labelled at the top once there's a second block. Blocks can be any length.
 
 - A plan stores `blockStarts`: the ISO Mondays where a new block begins. The first week of the plan never has a bar.
 - Bars are edited in an **Edit blocks** mode, toggled from the plan's menu. Outside the mode, bars are plain separators with no controls.
-- In the mode, the user can add a bar in any gap between weeks, remove a bar, or drag a bar to another week. A bar can't be dropped on the first week or on a week that already has one.
+- In the mode, the user can add a bar in any gap between weeks (the gap's button shows on hover or focus with a mouse, and always on phones), remove a bar from its label, or drag the label to another week. A bar can't be dropped on the first week or on a week that already has one.
 - Block edits share the undo history and save state with other plan edits.
 
 Blocks are cosmetic: they don't affect any calculations, and there is no block-level data beyond where each block starts.

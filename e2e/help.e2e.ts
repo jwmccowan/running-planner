@@ -1,5 +1,5 @@
 import { config } from "../lib/config";
-import { dialog, expect, run, test, week } from "./support/fixtures";
+import { dialog, expect, run, stat, test, week } from "./support/fixtures";
 import { e2e } from "./support/env";
 
 test("new users get an introduction and a button to create their first plan", async ({ page, signIn }) => {
@@ -25,33 +25,19 @@ test("the help page is public, says it isn't advice, and uses the configured thr
   );
 });
 
-test("ⓘ next to each stat opens its help section in a new tab", async ({ page, context, signIn, seedPlan }) => {
+test("the week panel's help link opens the help page in a new tab", async ({ page, context, signIn, seedPlan }) => {
   const me = await signIn();
   const plan = await seedPlan(me, { priorWeeklyDistances: [20, 20, 20, 20], activities: [run("a", "2026-12-08", 20)] });
   await page.goto(`/plans/${plan.id}`);
   await week(page, "2026-12-07").locator("> div").first().click();
 
-  const links = {
-    "What is chronic distance?": "/help#chronic",
-    "What is the ideal acute range?": "/help#range",
-    "What is acute distance?": "/help#acute",
-    "What is percent easy?": "/help#easy",
-    "What is the longest run check?": "/help#long-run",
-  };
-  for (const [name, href] of Object.entries(links)) {
-    const link = week(page, "2026-12-07").getByRole("link", { name });
-    await expect(link).toHaveAttribute("href", href);
-    await expect(link).toHaveAttribute("target", "_blank");
-  }
-
-  const [helpTab] = await Promise.all([
-    context.waitForEvent("page"),
-    week(page, "2026-12-07").getByRole("link", { name: "What is the ideal acute range?" }).click(),
-  ]);
-  await expect(helpTab).toHaveURL(/\/help#range$/);
-  await expect(helpTab.locator("#range")).toBeInViewport();
+  const link = week(page, "2026-12-07").getByRole("link", { name: "What these mean" });
+  await expect(link).toHaveAttribute("target", "_blank");
+  const [helpTab] = await Promise.all([context.waitForEvent("page"), link.click()]);
+  await expect(helpTab).toHaveURL(/\/help#acute$/);
+  await expect(helpTab.locator("#acute")).toBeInViewport();
   // the plan page stays put, with the week still expanded
-  await expect(week(page, "2026-12-07")).toContainText("Chronic distance: 20");
+  await expect(stat(week(page, "2026-12-07"), "chronic")).toContainText("20");
 
   await expect(page.getByRole("link", { name: "How it works" })).toHaveAttribute("target", "_blank");
 });
