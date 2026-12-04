@@ -34,11 +34,40 @@ Colour has one job each. Never reuse a signal colour for decoration or for a cat
 - Green is not a reward colour. "Inside the range" is the normal state and looks normal.
 - A week below the ideal range is usually a planned down week or a taper, not a risk: quiet outline and the words "below range", not red.
 - Never colour alone: a warning also has a shape (▲) or words, because red and green are the pair many people can't tell apart.
-- Volt (#c9ef2c) is always a fill with ink on it, never text or a thin line on white, where it can't be read. Panels stay neutral: no volt-tinted surfaces or columns (tried on this week and dropped), and no outlines around volt. Only this week and today get volt labels; other statuses (e.g. a plan's "Now") are neutral.
+- Volt is always a fill with dark ink (`on-volt`, dark in both modes) on it, never text or a thin line on white, where it can't be read. Panels stay neutral: no volt-tinted surfaces or columns (tried on this week and dropped), and no outlines around volt. Only this week and today get volt labels; other statuses (e.g. a plan's "Now") are neutral.
 - Links are ink, underlined in a deeper volt (`link` in `globals.css`), since plain volt is too pale to see as a line.
 - In compact places with no room for words (collapsed weeks, phone card headers), an amber or red total gets a ▲ before it, with the level in words for hover and screen readers.
 - To people with red-green colour blindness volt reads pale yellow, close to amber. It stays apart by being much paler, and by words: "This week" and "Today" are always labelled, and risk always has its ▲.
-- Define colours as role tokens in `app/globals.css` (paper, surface, line, ink, muted, volt, intense, warning, alert, …) and use only those: no Tailwind palette classes (`zinc-*`, `blue-*`, `bg-white`) in components, so dark mode is a second set of values.
+- Define colours as role tokens in `app/globals.css` (paper, surface, line, ink, muted, volt, intense, warning, alert, …) and use only those: no Tailwind palette classes (`zinc-*`, `blue-*`, `bg-white`) in components, so dark mode (Night) is a second set of values.
+
+### Day and Night
+
+The app follows the system's light or dark setting: Day by default, Night when the phone or computer is set to dark. There's no toggle; runners check a plan in daylight, where a dark screen washes out, and in the dark, where a white one glares, and their phone already switches for them.
+
+Night keeps every role. Volt stays volt; indigo, amber and red are lifted to read on a dark page; the greys flip; surfaces step up in lightness, since shadows don't show on dark.
+
+| Token          | Role                                   | Day       | Night     |
+| -------------- | -------------------------------------- | --------- | --------- |
+| `paper`        | The page                               | `#ffffff` | `#18181b` |
+| `raised`       | Menus and dialogs, above the page      | `#ffffff` | `#202024` |
+| `surface`      | Done runs, quiet panels, hover         | `#f4f4f5` | `#27272a` |
+| `line`         | Borders, rules                         | `#e4e4e7` | `#2e2e33` |
+| `ink`          | Content, and done                      | `#18181b` | `#fafafa` |
+| `muted`        | Secondary text, ordinary chart bars    | `#71717a` | `#a1a1aa` |
+| `volt`         | Brand, where you are                   | `#c9ef2c` | `#d4f54a` |
+| `on-volt`      | Text and icons on volt                 | `#18181b` | `#18181b` |
+| `intense`      | Intensity                              | `#4338ca` | `#818cf8` |
+| `intense-soft` | Done workouts and races                | `#e6e8fb` | `#2b2d5c` |
+| `range`        | The ideal range band                   | `#e4e4e7` | `#313137` |
+| `warning`      | Amber: risk                            | `#b45309` | `#f59e0b` |
+| `alert`        | Red: more risk, failed saves, data loss | `#dc2626` | `#f87171` |
+| `scrim`        | Behind a dialog                        | ink at 40% | black at 60% |
+
+`app/globals.css` has the full set (the softer and stronger steps of each); this table is the shape of it.
+
+- Things that float (menus, dialogs) use `raised` and keep their border, so they stand apart in Night where their shadow can't be seen.
+- Don't use `ink` or `paper` at an opacity for something that must stay dark or light in both modes: `ink` is light in Night. A dialog's backdrop is `scrim`, not `ink/40`, which would turn white. A hover tint of `ink/5` or `ink/10` is fine: it darkens by day and lightens at night, as a hover should.
+- Text on a filled signal colour (volt, red buttons) is `on-volt` or `paper`, which stay readable on the Night values too.
 
 ## Voice
 
@@ -75,4 +104,4 @@ Every screen, new ones included:
 
 ## Checking visual changes
 
-There are no screenshot tests (see PLAN.md). Check each visual change in the PR's Vercel preview at desktop and phone width, and describe what changed in the PR.
+There are no screenshot tests (see PLAN.md). Check each visual change in the PR's Vercel preview at desktop and phone width, in both Day and Night (switch the system's appearance, or emulate it in the browser's dev tools), and describe what changed in the PR.

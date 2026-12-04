@@ -116,6 +116,8 @@ The following values should be defined centrally so they're easy to change:
 
 ## Views
 
+Every view follows the system's light or dark setting (Day or Night, see DESIGN.md). There's no setting in the app.
+
 ### Home
 
 Lists the user's plans (current and upcoming soonest first, then past ones), each with its dates, length and total distance ("No runs yet" with none). While a plan is under way, a **This week** card above the list shows the week's ran vs planned distance, a sparkline of the plan's weekly load, and today's activities, or else the next run this week (gym only when no run is left this week, then the next activity of any kind). At the plan limit, the header says so in words instead of offering New plan.

@@ -31,7 +31,7 @@
 | 5m | Autosave (#69)            | done   | PR #82      |
 | 5n | Reload a plan changed elsewhere when you come back to it | in progress | PR #83 |
 | 7  | Design language: bring the app in line with DESIGN.md | done | PR #95 |
-| 7a | Dark mode (#103)          | todo   |             |
+| 7a | Dark mode (#103)          | done   | PR #106     |
 
 ## Decisions
 
@@ -48,6 +48,7 @@
 - **Future features to keep in mind**: move workouts, bulk updates, copy/paste, undo (don't design these out)
 - **Design language**: DESIGN.md describes the target look, colour roles and voice, and wins over existing code that disagrees. Colour has one job each, and only risk is loud: run types are told apart by weight and a type mark, not hue. Volt is the brand and marks where you are. Built in three rounds of design review (#86–#93, #96–#102, #104). Icons are `lucide-react`. Above the range, the words say by how much; a minimum below which a week isn't flagged (like `longRunMinFlaggedKm`) was left until amber weeks have been seen with their distance
 - **Training thresholds are defaults, not advice**: chronic weeks, the 0.8–1.3× acute range, the 80% easy target and the amber/red levels live in `lib/config.ts`, and UI/help text reads them from there. They should become configurable (per plan or per user) later; the help page says they're rules of thumb, not medical or coaching advice
+- **Dark mode (Night)**: follows the system's `prefers-color-scheme`, with no toggle: a second set of values for the same role tokens in `app/globals.css`, so components didn't change beyond menus and dialogs moving to `raised` and the dialog backdrop to `scrim`. The head declares `color-scheme: light dark` and a theme colour per mode, so the first paint and the phone's browser bar are already dark. A toggle (stored per user) can come later if anyone wants Night by day
 - **Week generation**: fixed rules in `lib/generate-week.ts`, not an LLM. The rules are simple enough to code, the output is predictable and always adds up, and there's no API cost or key. One week at a time; whole-plan generation can be built on top. An LLM could later turn a free-text request into the generator's inputs
 - **MCP auth**: Buildweeks is the OAuth authorization server for its own `/mcp`, using Better Auth's `mcp` plugin (with `jwt` and `cimd`) rather than hand-written endpoints. Clients identify themselves with a client ID metadata document, or dynamic registration as a fallback (Claude Code uses it; see #77). Users sign in with Google as usual and allow access on `/consent`. Access tokens are JWTs for the `/mcp` resource; the route verifies them with an explicit issuer and audience (`mcpIssuer`, `mcpResource` in `lib/auth.ts`) because previews resolve their base URL per request
 - **MCP server**: version 2 of the MCP TypeScript SDK (`@modelcontextprotocol/server`), stateless (a new server per request), 2025-era clients still served. Tools call the same `lib/` code as the UI and return compact text for Claude to read, not raw JSON

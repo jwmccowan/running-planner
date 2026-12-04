@@ -78,7 +78,7 @@ export default function AccountMenu({
         </svg>
       </button>
       {open && (
-        <div className="absolute right-0 top-full mt-2 z-40 w-56 rounded border border-line bg-paper text-ink shadow-lg py-1 text-sm">
+        <div className="absolute right-0 top-full mt-2 z-40 w-56 rounded border border-line bg-raised text-ink shadow-lg py-1 text-sm">
           <p className="px-3 py-2 text-muted truncate">{email}</p>
           <Link
             href="/help"
