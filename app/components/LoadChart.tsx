@@ -13,6 +13,10 @@ import { acuteColor, acuteLevelText } from "./WeekSummary";
 const MIN_COLUMNS = "min-w-[calc(var(--weeks)*28px)] md:min-w-[calc(var(--weeks)*14px)]";
 const PLOT_HEIGHT = "h-28 md:h-36";
 
+function easyDistance(s: ChartWeek["summary"]): number {
+  return s.acuteDistance - s.intenseDistance;
+}
+
 function isFlagged(week: ChartWeek): boolean {
   const level = week.summary.longestRunCheck?.level;
   return level === "warning" || level === "alert";
@@ -37,7 +41,7 @@ function longestRunLines(weeks: ChartWeek[], max: number): string[] {
   return lines.filter((l) => l.length > 1).map((l) => l.join(" "));
 }
 
-// Bars are grey unless the week is a risk, so the warm colours stand out
+// Bars are grey unless the week is a risk, so the warm colours stand out. The intense share is indigo either way
 function barColor(s: ChartWeek["summary"]): string {
   const level = acuteLevel(s);
   if (level === "alert") return "text-alert";
@@ -85,7 +89,7 @@ function WeekDetails({ week, onShowWeek }: { week: ChartWeek; onShowWeek?: () =>
   );
 }
 
-function Legend() {
+function Legend({ showThisWeek }: { showThisWeek: boolean }) {
   return (
     <ul className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted" aria-hidden>
       <li className="flex items-center gap-1.5">
@@ -97,7 +101,11 @@ function Legend() {
         Planned
       </li>
       <li className="flex items-center gap-1.5">
-        <span className="inline-block w-3 h-3 bg-surface" />
+        <span className="inline-block w-2.5 h-3 bg-intense opacity-75" />
+        Intense
+      </li>
+      <li className="flex items-center gap-1.5">
+        <span className="inline-block w-3 h-3 bg-range border-t border-faint" />
         Ideal range
       </li>
       <li className="flex items-center gap-1.5">
@@ -114,6 +122,12 @@ function Legend() {
         <span className="text-alert font-bold -ml-1">▲</span>
         {`Longest run over ${config.longRunWarningPercent}% / ${config.longRunAlertPercent}% up`}
       </li>
+      {showThisWeek && (
+        <li className="flex items-center gap-1.5">
+          <span className="inline-block w-3 h-3 bg-volt/40" />
+          This week
+        </li>
+      )}
     </ul>
   );
 }
@@ -157,8 +171,8 @@ function ChartTable({ weeks }: { weeks: ChartWeek[] }) {
 }
 
 // One column per week: acute distance as a bar over the ideal range (what was run solid, the rest of the plan
-// light, and the whole plan outlined), the longest run as a line,
-// and block bars as separators. Hover (or tap on a phone) shows a week's numbers; clicking shows the week.
+// light, and the whole plan outlined, with the intense share in indigo on top), the longest run as a line,
+// and block bars as separators. This week's column is tinted volt. Hover (or tap on a phone) shows a week's numbers; clicking shows the week.
 export default function LoadChart({
   chart,
   currentWeek,
@@ -222,7 +236,7 @@ export default function LoadChart({
     <figure data-load-chart className="mb-4 md:mb-6">
       <figcaption className="flex flex-wrap items-baseline gap-x-4 gap-y-1 mb-2">
         <span className="text-sm font-semibold text-ink">Weekly load (km)</span>
-        <Legend />
+        <Legend showThisWeek={currentIndex >= 0} />
       </figcaption>
 
       <div className="flex">
@@ -269,10 +283,11 @@ export default function LoadChart({
                       onClick={() => handleClick(i)}
                       className="relative flex-1 h-full cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ink"
                     >
+                      {i === currentIndex && <span data-chart-this-week className="absolute inset-0 bg-volt/40" />}
                       {active === i && <span className="absolute inset-0 bg-ink/5" />}
                       {s.idealAcuteRange && (
                         <span
-                          className="absolute inset-x-0 bg-surface"
+                          className="absolute inset-x-0 bg-range border-t border-faint"
                           style={{
                             bottom: `${y(s.idealAcuteRange[0])}%`,
                             height: `${y(s.idealAcuteRange[1]) - y(s.idealAcuteRange[0])}%`,
@@ -284,12 +299,35 @@ export default function LoadChart({
                         <span
                           data-chart-ran
                           className="absolute inset-x-0 bottom-0 bg-current opacity-75"
-                          style={{ height: `${y(s.ranDistance)}%` }}
+                          style={{ height: `${y(Math.min(s.ranDistance, easyDistance(s)))}%` }}
                         />
                         <span
                           className="absolute inset-x-0 bg-current opacity-25"
-                          style={{ bottom: `${y(s.ranDistance)}%`, height: `${y(s.acuteDistance) - y(s.ranDistance)}%` }}
+                          style={{
+                            bottom: `${y(Math.min(s.ranDistance, easyDistance(s)))}%`,
+                            height: `${Math.max(0, y(easyDistance(s)) - y(s.ranDistance))}%`,
+                          }}
                         />
+                        {/* Intense distance sits on top of the bar: run first, the rest still to run */}
+                        {s.intenseDistance > 0 && (
+                          <>
+                            <span
+                              data-chart-intense
+                              className="absolute inset-x-0 bg-intense opacity-75"
+                              style={{
+                                bottom: `${y(easyDistance(s))}%`,
+                                height: `${Math.max(0, y(Math.min(s.ranDistance, s.acuteDistance)) - y(easyDistance(s)))}%`,
+                              }}
+                            />
+                            <span
+                              className="absolute inset-x-0 bg-intense opacity-25"
+                              style={{
+                                bottom: `${y(Math.max(easyDistance(s), s.ranDistance))}%`,
+                                height: `${Math.max(0, y(s.acuteDistance) - y(Math.max(easyDistance(s), s.ranDistance)))}%`,
+                              }}
+                            />
+                          </>
+                        )}
                         {s.plannedDistance > 0 && (
                           <span
                             data-chart-planned
@@ -352,11 +390,14 @@ export default function LoadChart({
 
             <div className="flex h-4 mt-0.5" aria-hidden>
               {weeks.map((w, i) => (
-                <span
-                  key={w.summary.startDate}
-                  className={`flex-1 text-center text-[10px] leading-4 ${active === i ? "text-ink font-semibold" : "text-faint"}`}
-                >
-                  {i % labelStep === 0 || active === i ? w.number : ""}
+                <span key={w.summary.startDate} className="flex-1 flex justify-center text-[10px] leading-4">
+                  {i === currentIndex ? (
+                    <span className="px-1 rounded-sm bg-volt text-on-volt font-semibold">{w.number}</span>
+                  ) : (
+                    <span className={active === i ? "text-ink font-semibold" : "text-faint"}>
+                      {i % labelStep === 0 || active === i ? w.number : ""}
+                    </span>
+                  )}
                 </span>
               ))}
             </div>

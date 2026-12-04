@@ -30,6 +30,7 @@ test("the load chart shows each week's load and follows edits, undo and redo", a
       run("w2-tue", "2026-12-15", 6),
       run("w2-sun", "2026-12-20", 12), // +20% on 10 km
       run("w3-sun", "2026-12-27", 12),
+      run("w4-wed", "2027-01-06", 8, { runType: "workout", intenseDistance: 5 }),
     ],
   });
   await page.goto(`/plans/${plan.id}`);
@@ -38,6 +39,9 @@ test("the load chart shows each week's load and follows edits, undo and redo", a
   await expect(chart(page).locator("[data-chart-block]")).toHaveCount(1);
   await expect(column(page, "2026-12-28").locator("[data-chart-block]")).toHaveCount(1);
   await expect(chart(page).locator('[data-chart-long-run="warning"]')).toHaveCount(1);
+  await expect(chart(page).locator("[data-chart-intense]")).toHaveCount(1);
+  await expect(column(page, "2027-01-04").locator("[data-chart-intense]")).toHaveCount(1);
+  await expect(chart(page).locator("[data-chart-this-week]")).toHaveCount(0);
 
   await column(page, "2026-12-14").hover();
   await expect(details(page)).toContainText("Week 2 · Dec 14 – Dec 20");

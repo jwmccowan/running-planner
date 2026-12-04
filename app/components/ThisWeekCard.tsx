@@ -25,7 +25,7 @@ function barColor(week: WeekSummary, current: boolean): string {
   const level = acuteLevel(week);
   if (level === "alert") return "fill-alert";
   if (level === "warning") return "fill-warning";
-  return current ? "fill-here" : "fill-line-strong";
+  return current ? "fill-volt" : "fill-line-strong";
 }
 
 // The plan's weekly load at a glance, with this week picked out

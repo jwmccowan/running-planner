@@ -72,6 +72,8 @@ test.describe("a plan that's under way", () => {
     await expect(stat(week(page, "2026-12-14"), "chronic")).toBeVisible();
     await expect(week(page, "2026-12-14")).toContainText("This week");
     await expect(chart(page)).toBeInViewport();
+    await expect(chart(page).locator("[data-chart-this-week]")).toHaveCount(1);
+    await expect(page.locator('[data-chart-week="2026-12-14"] [data-chart-this-week]')).toHaveCount(1);
   });
 
   test.describe("on a phone", () => {

@@ -75,3 +75,10 @@ Calls made while building #86–#93 without checking in. Go through these before
 - **Drop targets and focus outlines** are ink (they were blue). The "plan was reloaded" notice is neutral (surface, line), not blue.
 - **`here` tokens stay** until #101 replaces them with volt labels, and the chart and home sparkline keep their current colours until #98.
 - **Sign-in chart**: a made-up 12-week build drawn as static SVG beside the button, run weeks grey, this week volt, later weeks light, on the ideal-range band. Decorative (`aria-hidden`).
+
+## #98 Load chart
+
+- **Intense share on top of each bar**, indigo, solid for run and light for still to run, assuming the intense part of a week is run last (the chart can't know the order). The grey (or amber/red) part is the easy share only.
+- **This week**: the column is tinted `volt/40` and its week number sits on a volt tag; "This week" joins the legend only while the plan is under way. No separate "This week" text tag under the column: it doesn't fit a 14px column.
+- **Range band**: a new `range` token (#e4e4e7) with a `faint` hairline along the top of the range.
+- **Home sparkline**: this week in volt unless it's a risk week, which stays amber or red.
