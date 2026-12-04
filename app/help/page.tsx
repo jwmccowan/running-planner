@@ -152,7 +152,7 @@ export default async function HelpPage() {
 
           <Section id="blocks" title="Blocks">
             <p>
-              Grey bars split a plan into training blocks. Use <strong>Edit blocks</strong>{" "}
+              Labelled lines split a plan into training blocks, each with its number, length and distance. Use <strong>Edit blocks</strong>{" "}
               to add, move or
               remove them. They&apos;re just for organising and don&apos;t change any numbers.
             </p>

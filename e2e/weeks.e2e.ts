@@ -104,7 +104,7 @@ test("block bars are edited only in Edit blocks mode", async ({ page, signIn, se
   await page.setViewportSize({ width: 1280, height: 1000 });
   await page.goto(`/plans/${plan.id}`);
   const addButtons = page.getByRole("button", { name: "+ block" });
-  const removeButtons = page.getByRole("button", { name: "✕" }).and(page.getByTitle("Remove block"));
+  const removeButtons = page.getByRole("button", { name: "Remove block" });
   const gap = (startDate: string) => week(page, startDate).locator("..");
 
   await expect(addButtons).toHaveCount(0);
@@ -204,4 +204,16 @@ test("acute distance is neutral in range, amber or red above it, and says when i
 
   await week(page, "2026-12-14").locator("> div").first().click();
   await expect(week(page, "2026-12-14")).toContainText("below range");
+});
+
+test("blocks are labelled with their number, length and distance", async ({ page, signIn, seedPlan }) => {
+  const me = await signIn();
+  const plan = await seedPlan(me, {
+    weekCount: 4,
+    blockStarts: ["2026-12-21"],
+    activities: [run("a", "2026-12-08", 10), run("b", "2026-12-15", 12), run("c", "2026-12-22", 20)],
+  });
+  await page.goto(`/plans/${plan.id}`);
+  await expect(page.locator('[data-block="2026-12-07"]')).toHaveText("Block 1 · 2 weeks · 22 km");
+  await expect(page.locator('[data-block="2026-12-21"]')).toHaveText("Block 2 · 2 weeks · 20 km");
 });

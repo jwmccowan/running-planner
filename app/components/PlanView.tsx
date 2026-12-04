@@ -34,6 +34,7 @@ import GenerateWeekModal from "./GenerateWeekModal";
 import PriorWeeksModal from "./PriorWeeksModal";
 import PlanSettingsModal from "./PlanSettingsModal";
 import { AddBlockGap, BlockBar, BLOCK_MIME } from "./BlockBar";
+import { blockInfos } from "@/lib/blocks";
 import type { WeekActions } from "./week-actions";
 import SiteHeader from "./SiteHeader";
 import { useAutosave } from "./use-autosave";
@@ -147,6 +148,7 @@ export default function PlanView({ plan, user }: { plan: Plan; user: { email: st
   }
 
   const summaries = computeWeekSummaries(activities, startDate, weekCount, priorWeeklyDistances, priorLongestRun);
+  const blocks = blockInfos(summaries, blockStarts);
   const runChecks = longRunChecks(activities, startDate, priorLongestRun);
   // Week 1 nudges toward prior weeks until both the weekly distances and the longest run are filled in
   const missingPriorWeeks = priorWeeklyDistances.length === 0 || priorLongestRun === null;
@@ -419,6 +421,8 @@ export default function PlanView({ plan, user }: { plan: Plan; user: { email: st
       <div className="px-4 pb-4 md:px-6 md:pb-6 md:pt-3">
         {summaries.map((summary, i) => {
           const weekActivities = byWeek.get(summary.startDate) ?? [];
+          // Block 1 is only labelled once there's a second block to tell it apart from
+          const block = blocks.length > 1 ? blocks.find((b) => b.startDate === summary.startDate) : undefined;
           const weekActions: WeekActions = {
             onToggle: () => toggleWeek(summary.startDate),
             onAddPriorWeeks:
@@ -439,13 +443,13 @@ export default function PlanView({ plan, user }: { plan: Plan; user: { email: st
               {blockDropTarget === summary.startDate && (
                 <div className="pointer-events-none absolute top-0 inset-x-0 h-6 z-20 border-2 border-dashed border-blue-400" />
               )}
-              {blockStarts.includes(summary.startDate) ? (
+              {block ? (
                 <BlockBar
-                  weekStart={summary.startDate}
+                  block={block}
                   editable={editingBlocks}
                   onDragStart={() => setDraggingBlock(summary.startDate)}
                   onDragEnd={handleBlockDragEnd}
-                  onRemove={() => handleBlockRemove(summary.startDate)}
+                  onRemove={i > 0 ? () => handleBlockRemove(summary.startDate) : undefined}
                 />
               ) : (
                 i > 0 && editingBlocks && (

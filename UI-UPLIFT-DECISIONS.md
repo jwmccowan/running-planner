@@ -42,3 +42,10 @@ Calls made while building #86–#93 without checking in. Go through these before
 - **Week stats on home now count prior weeks**, so the sparkline's colours match the plan page. (Totals didn't change: prior weeks only affect chronic distance.)
 - **At the plan limit** the header says "2 of 2 plans, the most for now. Delete one to start another." instead of a disabled button with a tooltip.
 - **New users** see only "Create your first plan" in the introduction; the header's "+ New plan" appears once there's a plan.
+
+## #90 Block labels
+
+- **Label**: a thin grey rule with "Block 3 · 4 weeks · 92 km" on its left. Distance counts weeks the same way as their totals (done runs as run, missed left out).
+- **Block 1** gets a label at the top of the plan only once there's a second block; a plan with no bars has no labels.
+- **Edit blocks**: the label becomes a draggable chip with a grip icon and an × ("Remove block"); block 1's label can't be dragged or removed. The "+ block" buttons between weeks show on hover or focus with a mouse, and always on phones. Block names are still for later.
+- SPEC's Blocks section and the help page now describe labelled rules instead of grey bars.

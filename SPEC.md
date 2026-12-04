@@ -214,11 +214,11 @@ These are not part of v1 but the data model and state management should not prec
 
 ## Blocks
 
-Weeks are grouped into blocks (mesocycles), visually separated by a grey bar. Blocks can be any length.
+Weeks are grouped into blocks (mesocycles), separated by a thin rule labelled with the block's number, length and distance, e.g. "Block 3 · 4 weeks · 92 km". Block 1 is labelled at the top once there's a second block. Blocks can be any length.
 
 - A plan stores `blockStarts`: the ISO Mondays where a new block begins. The first week of the plan never has a bar.
 - Bars are edited in an **Edit blocks** mode, toggled from the plan's menu. Outside the mode, bars are plain separators with no controls.
-- In the mode, the user can add a bar in any gap between weeks, remove a bar, or drag a bar to another week. A bar can't be dropped on the first week or on a week that already has one.
+- In the mode, the user can add a bar in any gap between weeks (the gap's button shows on hover or focus with a mouse, and always on phones), remove a bar from its label, or drag the label to another week. A bar can't be dropped on the first week or on a week that already has one.
 - Block edits share the undo history and save state with other plan edits.
 
 Blocks are cosmetic: they don't affect any calculations, and there is no block-level data beyond where each block starts.
