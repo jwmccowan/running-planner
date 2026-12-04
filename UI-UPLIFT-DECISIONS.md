@@ -55,3 +55,8 @@ Calls made while building #86–#93 without checking in. Go through these before
 - The page shows the Buildweeks mark and name above the question, then "<app> wants to:" with three ticked lines (see your plans, their weeks, activities and notes; add, change, move and delete activities, saved straight away; know your name and email), what it can't do (create or delete plans, change settings), and that it can be disconnected from Account. "Signed in as …" stays.
 - The logo SVG moved into a shared `LogoMark` component.
 - Not checked by screenshot (it needs the OAuth flow); the MCP browser tests cover its text and buttons. Worth a look in the preview.
+
+## #92 Dialogs
+
+- **Day editor**: Type and Name have visible labels above their fields. A name that's still its type's default is shown blank with the default as the placeholder, so it follows the type when the type changes; saving a blank name stores the type's default ("Easy run", "Gym"). "Name can't be empty" is gone, since blank now means the default. Custom names are kept as typed.
+- **Plan settings / New plan**: the chosen start date shows as "Mon, Dec 7, 2026" next to the picker, whose own format follows the browser.

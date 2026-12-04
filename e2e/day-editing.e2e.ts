@@ -40,11 +40,6 @@ test("the day editor allows 3 activities and flags invalid values", async ({ pag
   await expect(save).toBeDisabled();
 
   await intense.fill("0");
-  await dialog(page).locator("input:not([type])").first().fill("");
-  await expect(dialog(page)).toContainText("Name can't be empty");
-  await expect(save).toBeDisabled();
-
-  await dialog(page).locator("input:not([type])").first().fill("Easy run");
   await expect(save).toBeEnabled();
   await save.click();
   await expect(day(page, "2026-12-08").locator("[draggable=true]")).toHaveCount(3);
@@ -151,4 +146,23 @@ test("notes written in the day editor show on the activity and are saved", async
   await expect(day(page, "2026-12-10").locator("[data-activity-notes]")).toHaveCount(0);
   await waitForSave(page);
   expect((await dbPlan(plan.id, me)).activities[0]).not.toHaveProperty("notes");
+});
+
+test("a blank name follows the type, and a custom name is kept", async ({ page, signIn, seedPlan, dbPlan }) => {
+  const me = await signIn();
+  const plan = await seedPlan(me, { activities: [run("a", "2026-12-08", 8), run("b", "2026-12-10", 5, { name: "Parkrun" })] });
+  await page.goto(`/plans/${plan.id}`);
+
+  await day(page, "2026-12-08").click();
+  await expect(dialog(page).getByLabel("Name")).toHaveValue("");
+  await dialog(page).getByLabel("Type").selectOption("long");
+  await expect(dialog(page).getByLabel("Name")).toHaveAttribute("placeholder", "Long run");
+  await dialog(page).getByRole("button", { name: "Save" }).click();
+
+  await day(page, "2026-12-10").click();
+  await expect(dialog(page).getByLabel("Name")).toHaveValue("Parkrun");
+  await dialog(page).getByRole("button", { name: "Cancel" }).click();
+
+  await waitForSave(page);
+  expect((await dbPlan(plan.id, me)).activities.find((a) => a.id === "a")).toMatchObject({ name: "Long run", runType: "long" });
 });

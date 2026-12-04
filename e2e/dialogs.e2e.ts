@@ -73,7 +73,9 @@ test("dialogs are named by their heading and their fields by their labels", asyn
   const editor = page.getByRole("dialog", { name: "Tuesday, December 8, 2026" });
   await editor.getByRole("button", { name: "+ Add activity" }).click();
   await expect(editor.getByLabel("Type")).toHaveValue("easy");
-  await expect(editor.getByLabel("Name")).toHaveValue("Easy run");
+  // a blank name follows the type, shown as the placeholder
+  await expect(editor.getByLabel("Name")).toHaveValue("");
+  await expect(editor.getByLabel("Name")).toHaveAttribute("placeholder", "Easy run");
   await editor.getByLabel("Distance (km)").fill("8");
   await editor.getByLabel("Intense (km)").fill("2");
   await editor.getByRole("button", { name: "Save" }).click();

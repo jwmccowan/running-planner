@@ -75,3 +75,12 @@ test("rename, and the weeks and name limits", async ({ page, signIn, seedPlan })
   await expect(page.locator("h1")).toHaveText("Autumn marathon");
   await expect(page.locator("[data-week-start]")).toHaveCount(52);
 });
+
+test("the start date is shown in the app's format next to its picker", async ({ page, signIn, seedPlan }) => {
+  const plan = await seedPlan(await signIn(), { startDate: "2026-12-07" });
+  await page.goto(`/plans/${plan.id}`);
+  await planAction(page, "Plan settings");
+  await expect(dialog(page)).toContainText("Mon, Dec 7, 2026");
+  await dialog(page).locator("input[type=date]").fill("2027-02-08");
+  await expect(dialog(page)).toContainText("Mon, Feb 8, 2027");
+});

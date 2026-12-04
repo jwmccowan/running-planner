@@ -85,7 +85,7 @@ export default function PlanSettingsModal({
         </div>
         {name !== "" && !nameValid && <p className="text-red-600">Name can&apos;t be empty.</p>}
 
-        <div className="flex gap-3 items-center">
+        <div className="flex flex-wrap gap-x-3 gap-y-1 items-center">
           <label htmlFor={`${idPrefix}-start`} className="text-zinc-500 w-24">Start date</label>
           <input
             id={`${idPrefix}-start`}
@@ -94,6 +94,7 @@ export default function PlanSettingsModal({
             onChange={(e) => handleStartChange(e.target.value)}
             className="border border-zinc-300 rounded px-2 py-0.5 text-sm"
           />
+          {startValid && <span className="text-zinc-500">{formatShortDate(startDate, { withWeekday: true })}</span>}
         </div>
         {!startValid && <p className="text-red-600">Start date must be a Monday.</p>}
 
