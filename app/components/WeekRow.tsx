@@ -33,7 +33,7 @@ export default function WeekRow({
       data-week-start={summary.startDate}
       data-current-week={current || undefined}
       className="hidden md:grid gap-px"
-      style={{ gridTemplateColumns: 'minmax(0, 1.3fr) repeat(7, minmax(0, 1fr))' }}
+      style={{ gridTemplateColumns: 'minmax(min(19rem, 30vw), 1.3fr) repeat(7, minmax(0, 1fr))' }}
     >
       <div
         className="cursor-pointer hover:bg-surface-soft rounded"

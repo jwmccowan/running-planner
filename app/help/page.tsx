@@ -40,7 +40,7 @@ export default async function HelpPage() {
           with your recent running, so you can build up gradually.
         </p>
 
-        <div className="text-sm border border-warning-line bg-warning-soft rounded p-3 mb-6 text-warning-ink">
+        <div className="text-sm border border-line bg-surface rounded p-3 mb-6 text-ink-soft">
           The thresholds below are the app&apos;s defaults, based on common rules of thumb. They aren&apos;t
           medical or coaching advice. If you&apos;re injured or unsure, talk to a professional.
         </div>

@@ -224,7 +224,7 @@ function ExpandedDayCell({
                   </>
                 )}
               </div>
-              {intenseDistance > 0 && <div className="text-xs opacity-70">{formatDistance(intenseDistance)} intense</div>}
+              {intenseDistance > 0 && intenseDistance < distance && <div className="text-xs opacity-70">{formatDistance(intenseDistance)} intense</div>}
               {a.notes && (
                 <div data-activity-notes className="text-xs opacity-70 line-clamp-2 break-words whitespace-pre-line" title={a.notes}>
                   {a.notes}

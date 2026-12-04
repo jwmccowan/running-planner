@@ -10,16 +10,16 @@ export default function DeleteAccountForm({ ownedPlanCount }: { ownedPlanCount: 
   const confirmed = typed.trim().toLowerCase() === DELETE_ACCOUNT_CONFIRMATION;
 
   return (
-    <div className="border border-alert-line bg-alert-soft rounded p-4 text-sm">
-      <h2 className="text-base font-semibold text-alert-ink mb-1">Delete my account</h2>
-      <p className="text-alert mb-3">
+    <div className="border border-line rounded p-4 text-sm">
+      <h2 className="text-base font-semibold text-ink mb-1">Delete my account</h2>
+      <p className="text-ink-soft mb-3">
         This deletes your account and{" "}
         {ownedPlanCount === 0
           ? "signs you out"
           : `your ${ownedPlanCount} ${ownedPlanCount === 1 ? "plan" : "plans"}, then signs you out`}
-        . It can&apos;t be undone.
+        . <span className="text-alert font-medium">It can&apos;t be undone.</span>
       </p>
-      <label className="block text-alert-ink mb-1" htmlFor="delete-confirmation">
+      <label className="block text-ink-soft mb-1" htmlFor="delete-confirmation">
         Type &ldquo;{DELETE_ACCOUNT_CONFIRMATION}&rdquo; to confirm
       </label>
       <div className="flex flex-wrap gap-2">
@@ -28,7 +28,7 @@ export default function DeleteAccountForm({ ownedPlanCount }: { ownedPlanCount: 
           value={typed}
           onChange={(e) => setTyped(e.target.value)}
           autoComplete="off"
-          className="flex-1 min-w-0 border border-alert-line rounded px-2 py-1 text-sm bg-paper"
+          className="flex-1 min-w-0 border border-line-strong rounded px-2 py-1 text-sm bg-paper"
         />
         <button
           onClick={() => startDeleting(() => deleteAccountAction(typed))}

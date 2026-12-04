@@ -113,7 +113,7 @@ export default function MobileWeekCard({
               onClick={() => onDayEdit(date)}
               aria-label={`Edit ${WEEKDAYS[i]} ${date}${date === today ? " (today)" : ""}`}
               className={`relative flex-1 h-9 rounded border text-xs active:bg-surface ${
-                date === today ? "border-ink bg-volt text-on-volt font-semibold" : "border-line text-muted"
+                date === today ? "border-volt bg-volt text-on-volt font-semibold" : "border-line text-muted"
               }`}
             >
               {WEEKDAY_LETTERS[i]}

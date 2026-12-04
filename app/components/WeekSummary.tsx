@@ -37,9 +37,9 @@ export function AcuteTotal({ summary }: { summary: WeekSummaryType }) {
 }
 
 // Where you are, in volt with ink on it (DESIGN.md)
-export function HereTag({ children }: { children: React.ReactNode }) {
+export function HereTag({ children, className = "ml-1.5" }: { children: React.ReactNode; className?: string }) {
   return (
-    <span className="ml-1.5 inline-block rounded-full bg-volt px-1.5 text-xs font-semibold leading-5 text-on-volt whitespace-nowrap">
+    <span className={`${className} inline-block rounded-full bg-volt px-1.5 text-xs font-semibold leading-5 text-on-volt whitespace-nowrap`}>
       {children}
     </span>
   );
@@ -71,8 +71,12 @@ function CompactWeekSummary({
 }) {
   return (
     <div className="text-sm py-1 pr-4">
+      {current && (
+        <div>
+          <HereTag className="mb-0.5">This week</HereTag>
+        </div>
+      )}
       <span className="font-semibold text-ink">{formatWeekRange(summary.startDate, summary.endDate)}</span>
-      {current && <HereTag>This week</HereTag>}
       <span className="ml-2">
         <AcuteTotal summary={summary} />
       </span>
@@ -193,8 +197,8 @@ export function WeekStats({
         {summary.loggedRuns > 0 && (
           <Stat
             name="ran"
-            value={`${formatNumber(summary.ranDistance)} of ${formatDistance(summary.plannedDistance)}`}
-            label="ran"
+            value={formatDistance(summary.ranDistance)}
+            label={`ran of ${formatNumber(summary.plannedDistance)} planned`}
           />
         )}
         <Stat
@@ -252,10 +256,8 @@ function ExpandedWeekSummary({
 }) {
   return (
     <div className="text-sm py-2 pr-4">
-      <div className="font-semibold text-ink">
-        {formatWeekRange(summary.startDate, summary.endDate)}
-        {current && <HereTag>This week</HereTag>}
-      </div>
+      {current && <HereTag className="mb-0.5">This week</HereTag>}
+      <div className="font-semibold text-ink">{formatWeekRange(summary.startDate, summary.endDate)}</div>
       <WeekStats summary={summary} onAddPriorWeeks={onAddPriorWeeks} onGenerate={onGenerate} />
     </div>
   );

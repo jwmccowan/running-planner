@@ -109,3 +109,12 @@ Calls made while building #86–#93 without checking in. Go through these before
 - Phone: an open week's header total is hidden (`invisible`, so the row doesn't shift).
 - Home: a plan with no running says "No runs yet".
 - Chart legend: "Weeks over 1.3× / 1.4× the 4-week average", from the config.
+
+## Review 3 follow-ups (https://claude.ai/artifact/45KqMG64QbdTx5XDSgBvPq)
+
+No new tickets except #104: these polish #96–#102 before #95 merges.
+
+- **This week in the chart**: no column tint. A 4px volt mark under this week's column, beside its volt week number, so the bar keeps its normal colours. The legend swatch matches.
+- **Amber and red only for risk**: Generate week's "This replaces…" is ordinary text; the help page's "defaults, not advice" note is a neutral panel; Delete my account is a neutral panel with red kept for "It can't be undone." and the button. Kept red: Plan settings' delete-plan confirmation and the "activities outside the plan will be deleted" list, since both lose data. The unused `warning-soft/-line/-ink` tokens are gone.
+- **Week panel**: the summary column is at least `min(19rem, 30vw)` wide, so figures don't wrap at 1280px without abbreviating ("4-week average" and "6 weeks" stay spelled out). Ran is one figure, "12 km" over "ran of 35 planned". The volt "This week" label sits above the date (no left margin), in the collapsed and expanded summary; on phones it stays beside the date.
+- **Phone**: legend labels "Above range / well above" and "Long run up 10% / 30%" (numbers from the config; the hover line and help page have the rest). The gap under the chart is smaller (no bottom margin on phones, a 36px hint area). Today's day button is volt with a volt border, not ink. "5 km intense" shows only when part of the run is intense.

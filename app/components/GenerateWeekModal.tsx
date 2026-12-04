@@ -109,7 +109,7 @@ export default function GenerateWeekModal({
         </p>
       )}
       {existingCount > 0 && (
-        <p className="text-sm text-warning mt-3">
+        <p className="text-sm text-ink-soft mt-3">
           This replaces the {existingCount} {existingCount === 1 ? "activity" : "activities"} already in this
           week. You can undo it.
         </p>

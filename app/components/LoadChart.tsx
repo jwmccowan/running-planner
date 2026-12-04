@@ -115,16 +115,16 @@ function Legend({ showThisWeek }: { showThisWeek: boolean }) {
       <li className="flex items-center gap-1.5">
         <span className="inline-block w-2.5 h-3 bg-warning opacity-75" />
         <span className="inline-block w-2.5 h-3 bg-alert opacity-75 -ml-1" />
-        {`Weeks over ${config.acuteRangeWarning}× / ${config.acuteRangeAlert}× the ${config.chronicWeeks}-week average`}
+        Above range / well above
       </li>
       <li className="flex items-center gap-1.5">
         <span className="text-warning font-bold">▲</span>
         <span className="text-alert font-bold -ml-1">▲</span>
-        {`Longest run over ${config.longRunWarningPercent}% / ${config.longRunAlertPercent}% up`}
+        {`Long run up ${config.longRunWarningPercent}% / ${config.longRunAlertPercent}%`}
       </li>
       {showThisWeek && (
         <li className="flex items-center gap-1.5">
-          <span className="inline-block w-3 h-3 bg-volt/40" />
+          <span className="inline-block w-3 h-1 bg-volt" />
           This week
         </li>
       )}
@@ -172,7 +172,7 @@ function ChartTable({ weeks }: { weeks: ChartWeek[] }) {
 
 // One column per week: acute distance as a bar over the ideal range (what was run solid, the rest of the plan
 // light, and the whole plan outlined, with the intense share in indigo on top), the longest run as a line,
-// and block bars as separators. This week's column is tinted volt. Hover (or tap on a phone) shows a week's numbers; clicking shows the week.
+// and block bars as separators. This week has a volt mark under its column. Hover (or tap on a phone) shows a week's numbers; clicking shows the week.
 export default function LoadChart({
   chart,
   currentWeek,
@@ -233,7 +233,7 @@ export default function LoadChart({
   if (weeks.length === 0) return null;
 
   return (
-    <figure data-load-chart className="mb-4 md:mb-6">
+    <figure data-load-chart className="md:mb-6">
       <figcaption className="flex flex-wrap items-baseline gap-x-4 gap-y-1 mb-2">
         <span className="text-sm font-semibold text-ink">Weekly load (km)</span>
         <Legend showThisWeek={currentIndex >= 0} />
@@ -283,7 +283,7 @@ export default function LoadChart({
                       onClick={() => handleClick(i)}
                       className="relative flex-1 h-full cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ink"
                     >
-                      {i === currentIndex && <span data-chart-this-week className="absolute inset-0 bg-volt/40" />}
+                      {i === currentIndex && <span data-chart-this-week className="absolute inset-x-0 -bottom-1 h-1 bg-volt" />}
                       {active === i && <span className="absolute inset-0 bg-ink/5" />}
                       {s.idealAcuteRange && (
                         <span
@@ -405,7 +405,7 @@ export default function LoadChart({
         </div>
       </div>
 
-      <div className="mt-1 ml-8 min-h-10 md:min-h-5 text-xs">
+      <div className="mt-1 ml-8 min-h-9 md:min-h-5 text-xs">
         {activeWeek ? (
           <WeekDetails
             week={activeWeek}

@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
 
-// "JM" from "John McCowan", or the email's first letter when there's no name
 export function initials(user: { email: string; name: string }): string {
   const words = user.name.trim().split(/\s+/).filter(Boolean);
   if (words.length === 0) return user.email.slice(0, 1).toUpperCase();

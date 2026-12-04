@@ -112,7 +112,7 @@ test("a run marked done records what was run, editable in the day editor without
   await expect(chip.locator("span[aria-hidden=true]")).toHaveText("7 / 8 km");
   await expect(chip.locator(".sr-only")).toHaveText("7 km, 8 km planned");
   await expect(stat(week(page, "2026-12-07"), "acute")).toContainText("7 km");
-  await expect(stat(week(page, "2026-12-07"), "ran")).toHaveText("7 of 8 kmran");
+  await expect(stat(week(page, "2026-12-07"), "ran")).toHaveText("7 kmran of 8 planned");
   await waitForSave(page);
   expect((await dbPlan(plan.id, me)).activities[0]).toMatchObject({
     distance: 8,
