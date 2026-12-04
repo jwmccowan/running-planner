@@ -193,8 +193,8 @@ export function WeekStats({
         {summary.loggedRuns > 0 && (
           <Stat
             name="ran"
-            value={`${formatNumber(summary.ranDistance)} of ${formatNumber(summary.plannedDistance)}`}
-            label="km ran of planned"
+            value={`${formatNumber(summary.ranDistance)} of ${formatDistance(summary.plannedDistance)}`}
+            label="ran"
           />
         )}
         <Stat
@@ -207,7 +207,7 @@ export function WeekStats({
         </Stat>
         <Stat
           name="chronic"
-          value={summary.chronicDistance === null ? "—" : formatNumber(summary.chronicDistance)}
+          value={summary.chronicDistance === null ? "—" : formatDistance(summary.chronicDistance)}
           label={`${summary.chronicDistance === null ? config.chronicWeeks : summary.chronicWeeks}-week average`}
         />
         <Stat
@@ -218,7 +218,7 @@ export function WeekStats({
               {formatDistance(summary.longestRun)}
             </>
           }
-          label={check ? `longest, ${formatIncrease(check)} on ${config.longRunLookbackWeeks} wks` : "longest run"}
+          label={check ? `longest, ${formatIncrease(check)} on ${config.longRunLookbackWeeks} weeks` : "longest run"}
           className={longRunColor(check)}
         />
       </div>

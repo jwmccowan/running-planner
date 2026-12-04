@@ -44,7 +44,8 @@ export default function MobileWeekCard({
           {formatWeekRange(summary.startDate, summary.endDate)}
           {current && <HereTag>This week</HereTag>}
         </span>
-        <span className="ml-auto">
+        {/* Open, the stats below show the total large, so the header doesn't repeat it */}
+        <span className={`ml-auto ${expanded ? "invisible" : ""}`}>
           <AcuteTotal summary={summary} />
         </span>
         <span className="text-faint w-3">{expanded ? "▾" : "▸"}</span>

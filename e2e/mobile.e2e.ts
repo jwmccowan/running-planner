@@ -80,7 +80,7 @@ test("week cards list activities; tapping one edits its day", async ({ page, sig
   await expect(firstWeek).toContainText("Dec 7 – Dec 13");
   await expect(firstWeek).toContainText("20 km");
   await expect(firstWeek.getByRole("listitem")).toHaveText([/Tue\s*Easy\s*6 km/, /Sun\s*▲\s*Long\s*14 km/]);
-  await expect(firstWeek.getByRole("img", { name: /^14 km is \+133.3% on your longest run/ })).toBeVisible();
+  await expect(firstWeek.getByRole("img", { name: /^14 km is \+133% on your longest run/ })).toBeVisible();
 
   await firstWeek.getByText("Long", { exact: true }).click();
   await expect(dialog(page).getByRole("heading")).toHaveText("Sunday, December 13, 2026");

@@ -115,7 +115,7 @@ function Legend({ showThisWeek }: { showThisWeek: boolean }) {
       <li className="flex items-center gap-1.5">
         <span className="inline-block w-2.5 h-3 bg-warning opacity-75" />
         <span className="inline-block w-2.5 h-3 bg-alert opacity-75 -ml-1" />
-        {`Weeks over ${config.acuteRangeWarning}× / ${config.acuteRangeAlert}× chronic`}
+        {`Weeks over ${config.acuteRangeWarning}× / ${config.acuteRangeAlert}× the ${config.chronicWeeks}-week average`}
       </li>
       <li className="flex items-center gap-1.5">
         <span className="text-warning font-bold">▲</span>

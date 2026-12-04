@@ -44,7 +44,7 @@ export default function PlanList({ summaries, serverToday }: { summaries: PlanSu
                 </div>
                 <div className="text-sm text-muted mt-0.5">
                   {formatPlanRange(s.startDate, s.endDate)} · {s.weekCount}{" "}
-                  {s.weekCount === 1 ? "week" : "weeks"} · {formatDistance(s.totalDistance)}
+                  {s.weekCount === 1 ? "week" : "weeks"} · {s.totalDistance > 0 ? formatDistance(s.totalDistance) : "No runs yet"}
                 </div>
               </Link>
             </li>

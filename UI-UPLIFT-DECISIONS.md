@@ -100,3 +100,12 @@ Calls made while building #86–#93 without checking in. Go through these before
 - **Today, expanded**: a 2px ink top edge on the day cell and a volt "Today" pill after the date, instead of the pale blue cell. **Collapsed**: just the ink top edge (and the "Today" title). **Phone day strip**: today's letter is a volt fill with an ink outline.
 - **Home**: the "Now" badge and the "This week" heading are volt pills.
 - The `here` tokens are gone; volt does the job. SPEC.md and the help page updated (the help page says "yellow-green", since users don't know "volt").
+
+## #102 Copy
+
+- Chronic: "26.5 km" over "4-week average". Ran: "12 of 35 km" over "ran".
+- Long-run increases are whole percentages everywhere in the app (panel, chart, ▲ hover text), via `formatSignedPercent`. Edge case: an increase of 10.4% reads "+10%" but is amber, since the check uses the exact figure. MCP output keeps one decimal.
+- "on 6 weeks", not "on 6 wks". The "(2 wks)" chronic note in SPEC.md was already gone from the panel.
+- Phone: an open week's header total is hidden (`invisible`, so the row doesn't shift).
+- Home: a plan with no running says "No runs yet".
+- Chart legend: "Weeks over 1.3× / 1.4× the 4-week average", from the config.

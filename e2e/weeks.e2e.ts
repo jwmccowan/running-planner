@@ -14,13 +14,13 @@ test("prior weeks feed the first week's chronic distance", async ({ page, signIn
   await firstWeek.getByRole("button", { name: "Add prior weeks" }).click();
   await dialog(page).getByLabel("Week of Nov 30, 2026").fill("30");
   await dialog(page).getByRole("button", { name: "Save" }).click();
-  await expect(stat(firstWeek, "chronic")).toHaveText("301-week average");
+  await expect(stat(firstWeek, "chronic")).toHaveText("30 km1-week average");
 
   // the prompt stays until the longest run is filled in too
   await firstWeek.getByRole("button", { name: "Add prior weeks" }).click();
   await dialog(page).getByLabel("Longest run").fill("12");
   await dialog(page).getByRole("button", { name: "Save" }).click();
-  await expect(stat(firstWeek, "longest")).toContainText("longest, -16.7% on 6 wks");
+  await expect(stat(firstWeek, "longest")).toContainText("longest, -17% on 6 weeks");
   await expect(firstWeek.getByRole("button", { name: "Add prior weeks" })).toHaveCount(0);
 
   // each dialog save is its own undo step
@@ -30,7 +30,7 @@ test("prior weeks feed the first week's chronic distance", async ({ page, signIn
   await expect(stat(firstWeek, "chronic")).toContainText("—");
   await header(page).getByRole("button", { name: "Redo" }).click();
   await header(page).getByRole("button", { name: "Redo" }).click();
-  await expect(stat(firstWeek, "longest")).toContainText("longest, -16.7% on 6 wks");
+  await expect(stat(firstWeek, "longest")).toContainText("longest, -17% on 6 weeks");
   await waitForSave(page);
   expect(await dbPlan(plan.id, me)).toMatchObject({ priorWeeklyDistances: [30], priorLongestRun: 12 });
 });
@@ -54,12 +54,12 @@ test("runs over 10% and 30% longer than the previous 6 weeks' longest are flagge
   await expect(day(page, "2026-12-27").locator('[data-long-run="alert"]')).toBeVisible();
   await expect(day(page, "2026-12-26").locator("[data-long-run]")).toHaveCount(0);
   await expect(
-    page.getByRole("img", { name: "19 km is +11.8% on your longest run in the previous 6 weeks (17 km)" })
+    page.getByRole("img", { name: "19 km is +12% on your longest run in the previous 6 weeks (17 km)" })
   ).toBeVisible();
 
   const secondWeek = week(page, "2026-12-14");
   await secondWeek.locator("> div").first().click();
-  await expect(stat(secondWeek, "longest")).toContainText("+11.8% on 6 wks");
+  await expect(stat(secondWeek, "longest")).toContainText("+12% on 6 weeks");
   await expect(stat(secondWeek, "longest").locator("> div").first()).toHaveClass(/text-warning/);
 
   // a shorter prior longest run makes week 1's run a jump too
@@ -90,11 +90,11 @@ test("only week 1 of a plan without prior weeks shows the prompt, and partial hi
 
   const thirdWeek = week(page, "2026-12-21");
   await thirdWeek.locator("> div").first().click();
-  await expect(stat(thirdWeek, "chronic")).toHaveText("152-week average");
+  await expect(stat(thirdWeek, "chronic")).toHaveText("15 km2-week average");
 
   const fifthWeek = week(page, "2027-01-04");
   await fifthWeek.locator("> div").first().click();
-  await expect(stat(fifthWeek, "chronic")).toHaveText("7.54-week average");
+  await expect(stat(fifthWeek, "chronic")).toHaveText("7.5 km4-week average");
 });
 
 test("block bars are edited only in Edit blocks mode", async ({ page, signIn, seedPlan, dbPlan }) => {

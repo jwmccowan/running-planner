@@ -1,10 +1,10 @@
 import { config } from "@/lib/config";
-import { formatDistance, formatNumber } from "@/lib/format";
+import { formatDistance, formatSignedPercent } from "@/lib/format";
 import type { LongRunCheck } from "@/lib/types";
 
-// "+12.5%"
+// "+13%"
 export function formatIncrease(check: LongRunCheck): string {
-  return `${check.increasePercent >= 0 ? "+" : ""}${formatNumber(check.increasePercent)}%`;
+  return formatSignedPercent(check.increasePercent);
 }
 
 export function longRunDescription(distance: number, check: LongRunCheck): string {
