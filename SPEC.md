@@ -145,7 +145,7 @@ Above the calendar, a chart shows the whole plan with one column per week:
 - **Longest run** as a line, with an amber or red ▲ on weeks whose longest run is a warning or alert. Weeks with no runs break the line
 - **Block bars** as vertical separators
 
-Hovering a week (or tapping it on a phone) shows its date range, acute distance with its labelled changes on last week and on chronic distance, ran vs planned (once the week has done or missed runs), ideal range and longest run. Clicking a week (or **Show week** after a tap) scrolls to it and expands it. The chart follows edits, undo and redo like the rest of the stats. On a phone it fits the width; long plans scroll inside the chart, never the page. A visually hidden table gives screen readers the same numbers.
+Hovering a week (or tapping it on a phone) shows its date range, acute distance with its labelled changes on last week and on chronic distance, ran vs planned (once the week has done or missed runs), ideal range and longest run. Clicking a week (or **Show week** after a tap) scrolls to it and expands it. The chart follows edits, undo and redo like the rest of the stats. On a phone each week is at least 28px wide so it can be tapped, and longer plans scroll inside the chart, never the page; while the plan is under way the chart opens scrolled to this week. A visually hidden table gives screen readers the same numbers.
 
 ### Editing
 

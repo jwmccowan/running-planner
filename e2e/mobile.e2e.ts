@@ -187,3 +187,24 @@ test("tapping a week in the load chart shows its numbers, and Show week goes to 
   await expect(stat(mobileWeek(page, "2026-12-14"), "chronic")).toBeVisible();
   await expect(mobileWeek(page, "2026-12-14")).toBeInViewport();
 });
+
+test.describe("a long plan under way", () => {
+  // Week 20 of a plan starting 2026-12-07
+  test.use({ today: "2027-04-21" });
+
+  test("the chart's weeks are wide enough to tap, and it opens scrolled to this week", async ({ page, signIn, seedPlan }) => {
+    const me = await signIn();
+    const plan = await seedPlan(me, { weekCount: 40, activities: [run("a", "2027-04-20", 10)] });
+    await page.goto(`/plans/${plan.id}`);
+    await expectNoSidewaysScroll(page);
+
+    const column = page.locator('[data-chart-week="2027-04-19"]');
+    expect((await column.boundingBox())!.width).toBeGreaterThanOrEqual(24);
+    await expect.poll(() => page.locator("[data-chart-scroller]").evaluate((el) => el.scrollLeft)).toBeGreaterThan(0);
+    // this week's column sits inside the chart's visible width (the page itself scrolls down to the week)
+    const scroller = (await page.locator("[data-chart-scroller]").boundingBox())!;
+    const box = (await column.boundingBox())!;
+    expect(box.x).toBeGreaterThanOrEqual(scroller.x);
+    expect(box.x + box.width).toBeLessThanOrEqual(scroller.x + scroller.width);
+  });
+});

@@ -400,7 +400,11 @@ export default function PlanView({ plan, user }: { plan: Plan; user: { email: st
             </button>
           </div>
         )}
-        <LoadChart chart={loadChart(summaries, blockStarts)} onShowWeek={showWeek} />
+        <LoadChart
+          chart={loadChart(summaries, blockStarts)}
+          currentWeek={today ? currentWeekStart(today, startDate, weekCount) : null}
+          onShowWeek={showWeek}
+        />
       </div>
       <div
         ref={weekdays}

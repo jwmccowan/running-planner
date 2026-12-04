@@ -60,3 +60,8 @@ Calls made while building #86–#93 without checking in. Go through these before
 
 - **Day editor**: Type and Name have visible labels above their fields. A name that's still its type's default is shown blank with the default as the placeholder, so it follows the type when the type changes; saving a blank name stores the type's default ("Easy run", "Gym"). "Name can't be empty" is gone, since blank now means the default. Custom names are kept as typed.
 - **Plan settings / New plan**: the chosen start date shows as "Mon, Dec 7, 2026" next to the picker, whose own format follows the browser.
+
+## #93 Phone chart
+
+- Each week's column is at least 28px wide on phones (14px on desktop, as before), so a 24-week plan scrolls inside the chart rather than squeezing into the screen.
+- While the plan is under way, the chart opens scrolled so this week is in the middle (only when the chart actually scrolls; desktop usually fits). SPEC updated.

@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { config } from "@/lib/config";
 import { changeOnAverage, changeOnLastWeek, formatDistance, formatNumber, formatWeekRange } from "@/lib/format";
 import { heightPercent, weekLabelStep, type ChartWeek, type LoadChart as LoadChartData } from "@/lib/load-chart";
@@ -8,8 +8,9 @@ import { acuteLevel } from "@/lib/levels";
 import { formatIncrease, longRunColor } from "./LongRunMarker";
 import { acuteColor, acuteLevelText } from "./WeekSummary";
 
-// Narrowest a week's column gets before the chart scrolls sideways (inside itself, never the page)
-const MIN_COLUMN_PX = 14;
+// Narrowest a week's column gets before the chart scrolls sideways (inside itself, never the page):
+// wider on phones, so each week is big enough to tap
+const MIN_COLUMNS = "min-w-[calc(var(--weeks)*28px)] md:min-w-[calc(var(--weeks)*14px)]";
 const PLOT_HEIGHT = "h-28 md:h-36";
 
 function isFlagged(week: ChartWeek): boolean {
@@ -160,15 +161,28 @@ function ChartTable({ weeks }: { weeks: ChartWeek[] }) {
 // and block bars as separators. Hover (or tap on a phone) shows a week's numbers; clicking shows the week.
 export default function LoadChart({
   chart,
+  currentWeek,
   onShowWeek,
 }: {
   chart: LoadChartData;
+  currentWeek: string | null; // the week today is in, while the plan is under way
   onShowWeek: (startDate: string) => void;
 }) {
   const { weeks, max, ticks } = chart;
   const [hovered, setHovered] = useState<number | null>(null);
   const [selected, setSelected] = useState<number | null>(null);
   const columns = useRef<(HTMLButtonElement | null)[]>([]);
+  const scroller = useRef<HTMLDivElement>(null);
+  const currentIndex = weeks.findIndex((w) => w.summary.startDate === currentWeek);
+
+  // A chart that scrolls opens with this week in the middle, so the weeks around it are in view
+  useEffect(() => {
+    const container = scroller.current;
+    const column = columns.current[currentIndex];
+    if (!container || !column || container.scrollWidth <= container.clientWidth) return;
+    const left = column.getBoundingClientRect().left - container.getBoundingClientRect().left + container.scrollLeft;
+    container.scrollLeft = left - (container.clientWidth - column.offsetWidth) / 2;
+  }, [currentIndex]);
   // How the current click started: a tap only selects a week, so its numbers can be read first
   const pointerType = useRef("");
 
@@ -224,8 +238,8 @@ export default function LoadChart({
           ))}
         </div>
 
-        <div className="flex-1 min-w-0 overflow-x-auto">
-          <div style={{ minWidth: weeks.length * MIN_COLUMN_PX }}>
+        <div ref={scroller} data-chart-scroller className="flex-1 min-w-0 overflow-x-auto">
+          <div className={MIN_COLUMNS} style={{ "--weeks": weeks.length } as React.CSSProperties}>
             <div className={`relative ${PLOT_HEIGHT}`} onPointerLeave={() => setHovered(null)}>
               {ticks.map((t) => (
                 <div
