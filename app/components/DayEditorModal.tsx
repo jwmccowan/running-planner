@@ -112,7 +112,7 @@ function KmInput({
       step={0.1}
       value={value}
       onChange={(e) => onChange(e.target.value)}
-      className="w-20 border border-zinc-300 rounded px-2 py-0.5 text-sm"
+      className="w-20 border border-line-strong rounded px-2 py-0.5 text-sm"
     />
   );
 }
@@ -150,15 +150,16 @@ export default function DayEditorModal({
     <Dialog title={formatLongDate(date)} onClose={onClose}>
       <div className="flex flex-col gap-3">
         {drafts.length === 0 && (
-          <p className="text-sm text-zinc-400 italic">No activities</p>
+          <p className="text-sm text-faint italic">No activities</p>
         )}
         {drafts.map((draft) => (
           <div
             key={draft.id}
-            className="flex flex-col gap-2 border border-zinc-200 rounded p-3"
+            data-activity-draft
+            className="flex flex-col gap-2 border border-line rounded p-3"
           >
             <div className="flex gap-2 items-end">
-              <label className="flex flex-col gap-0.5 text-xs text-zinc-500">
+              <label className="flex flex-col gap-0.5 text-xs text-muted">
                 Type
                 <select
                   value={draft.type === "gym" ? "gym" : draft.runType}
@@ -167,7 +168,7 @@ export default function DayEditorModal({
                     if (val === "gym") updateDraft(draft.id, { type: "gym" });
                     else updateDraft(draft.id, { type: "run", runType: val as RunType });
                   }}
-                  className="text-sm text-ink border border-zinc-300 rounded px-1 py-0.5"
+                  className="text-sm text-ink border border-line-strong rounded px-1 py-0.5"
                 >
                   <option value="easy">Easy run</option>
                   <option value="workout">Workout</option>
@@ -176,21 +177,21 @@ export default function DayEditorModal({
                   <option value="gym">Gym</option>
                 </select>
               </label>
-              <label className="flex-1 min-w-0 flex flex-col gap-0.5 text-xs text-zinc-500">
+              <label className="flex-1 min-w-0 flex flex-col gap-0.5 text-xs text-muted">
                 Name
                 <input
                   value={draft.name}
                   maxLength={limits.maxNameLength}
                   onChange={(e) => updateDraft(draft.id, { name: e.target.value })}
                   placeholder={defaultName(draft)}
-                  className="w-full text-sm text-ink border border-zinc-300 rounded px-2 py-0.5"
+                  className="w-full text-sm text-ink border border-line-strong rounded px-2 py-0.5"
                 />
               </label>
               <button
                 onClick={() => removeDraft(draft.id)}
                 aria-label="Remove activity"
                 title="Remove activity"
-                className="shrink-0 w-8 h-8 -mr-1 flex items-center justify-center rounded text-zinc-400 hover:text-red-600 hover:bg-zinc-100 text-sm"
+                className="shrink-0 w-8 h-8 -mr-1 flex items-center justify-center rounded text-faint hover:text-alert hover:bg-surface text-sm"
               >
                 ✕
               </button>
@@ -198,7 +199,7 @@ export default function DayEditorModal({
 
             {draft.type !== "gym" && !isDone(draft) && (
               <div className="flex gap-3 items-center text-sm">
-                <label htmlFor={`${idPrefix}-${draft.id}-distance`} className="text-zinc-500 w-24">
+                <label htmlFor={`${idPrefix}-${draft.id}-distance`} className="text-muted w-24">
                   Distance ({DISTANCE_UNIT})
                 </label>
                 <KmInput
@@ -211,7 +212,7 @@ export default function DayEditorModal({
 
             {draft.type !== "gym" && !isDone(draft) && (
               <div className="flex gap-3 items-center text-sm">
-                <label htmlFor={`${idPrefix}-${draft.id}-intense`} className="text-zinc-500 w-24">
+                <label htmlFor={`${idPrefix}-${draft.id}-intense`} className="text-muted w-24">
                   Intense ({DISTANCE_UNIT})
                 </label>
                 <KmInput
@@ -225,9 +226,9 @@ export default function DayEditorModal({
             {isDone(draft) && (
               <div className="grid grid-cols-[6rem_5rem_5rem] gap-x-3 gap-y-1 items-center text-sm">
                 <span />
-                <span className="text-xs text-zinc-500">Planned</span>
-                <span className="text-xs text-zinc-500">Ran</span>
-                <span className="text-zinc-500">Distance ({DISTANCE_UNIT})</span>
+                <span className="text-xs text-muted">Planned</span>
+                <span className="text-xs text-muted">Ran</span>
+                <span className="text-muted">Distance ({DISTANCE_UNIT})</span>
                 <KmInput
                   label="Planned distance"
                   value={draft.distance}
@@ -238,7 +239,7 @@ export default function DayEditorModal({
                   value={draft.actualDistance}
                   onChange={(actualDistance) => updateDraft(draft.id, { actualDistance })}
                 />
-                <span className="text-zinc-500">Intense ({DISTANCE_UNIT})</span>
+                <span className="text-muted">Intense ({DISTANCE_UNIT})</span>
                 <KmInput
                   label="Planned intense distance"
                   value={draft.intenseDistance}
@@ -259,11 +260,11 @@ export default function DayEditorModal({
               placeholder={isDone(draft) ? "Notes: how it went" : "Notes: e.g. 6 × 800 m at 5k pace, 90 s jog"}
               aria-label="Notes"
               rows={2}
-              className="w-full text-sm border border-zinc-300 rounded px-2 py-1 resize-y"
+              className="w-full text-sm border border-line-strong rounded px-2 py-1 resize-y"
             />
 
             {draftProblem(draft) && (
-              <p className="text-xs text-red-600">{draftProblem(draft)}</p>
+              <p className="text-xs text-alert">{draftProblem(draft)}</p>
             )}
           </div>
         ))}
@@ -273,12 +274,12 @@ export default function DayEditorModal({
         onClick={() => setDrafts((prev) => [...prev, newDraft()])}
         disabled={atDayLimit}
         title={atDayLimit ? `Up to ${limits.maxActivitiesPerDay} activities per day` : undefined}
-        className="mt-3 text-sm text-blue-600 hover:text-blue-800 disabled:text-zinc-400 disabled:cursor-not-allowed"
+        className="mt-3 text-sm link disabled:text-faint disabled:no-underline disabled:cursor-not-allowed"
       >
         + Add activity
       </button>
       {atDayLimit && (
-        <span className="ml-2 text-xs text-zinc-500">
+        <span className="ml-2 text-xs text-muted">
           Up to {limits.maxActivitiesPerDay} activities per day
         </span>
       )}

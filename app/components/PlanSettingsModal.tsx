@@ -73,30 +73,30 @@ export default function PlanSettingsModal({
     <Dialog title={mode === "create" ? "New plan" : "Plan settings"} onClose={onClose}>
       <div className="flex flex-col gap-3 text-sm">
         <div className="flex gap-3 items-center">
-          <label htmlFor={`${idPrefix}-name`} className="text-zinc-500 w-24">Name</label>
+          <label htmlFor={`${idPrefix}-name`} className="text-muted w-24">Name</label>
           <input
             id={`${idPrefix}-name`}
             value={name}
             onChange={(e) => setName(e.target.value)}
             autoFocus={mode === "create"}
             maxLength={limits.maxNameLength}
-            className="flex-1 min-w-0 border border-zinc-300 rounded px-2 py-0.5 text-sm"
+            className="flex-1 min-w-0 border border-line-strong rounded px-2 py-0.5 text-sm"
           />
         </div>
-        {name !== "" && !nameValid && <p className="text-red-600">Name can&apos;t be empty.</p>}
+        {name !== "" && !nameValid && <p className="text-alert">Name can&apos;t be empty.</p>}
 
         <div className="flex flex-wrap gap-x-3 gap-y-1 items-center">
-          <label htmlFor={`${idPrefix}-start`} className="text-zinc-500 w-24">Start date</label>
+          <label htmlFor={`${idPrefix}-start`} className="text-muted w-24">Start date</label>
           <input
             id={`${idPrefix}-start`}
             type="date"
             value={startDate}
             onChange={(e) => handleStartChange(e.target.value)}
-            className="border border-zinc-300 rounded px-2 py-0.5 text-sm"
+            className="border border-line-strong rounded px-2 py-0.5 text-sm"
           />
-          {startValid && <span className="text-zinc-500">{formatShortDate(startDate, { withWeekday: true })}</span>}
+          {startValid && <span className="text-muted">{formatShortDate(startDate, { withWeekday: true })}</span>}
         </div>
-        {!startValid && <p className="text-red-600">Start date must be a Monday.</p>}
+        {!startValid && <p className="text-alert">Start date must be a Monday.</p>}
 
         {hasContent && startDate !== current.startDate && (
           <label className="flex gap-2 items-center ml-27">
@@ -105,12 +105,12 @@ export default function PlanSettingsModal({
               checked={moveActivities}
               onChange={(e) => handleMoveChange(e.target.checked)}
             />
-            <span className="text-zinc-700">Move activities and blocks with it</span>
+            <span className="text-ink-soft">Move activities and blocks with it</span>
           </label>
         )}
 
         <div className="flex flex-wrap gap-x-3 gap-y-1 items-center">
-          <label htmlFor={`${idPrefix}-weeks`} className="text-zinc-500 w-24">Weeks</label>
+          <label htmlFor={`${idPrefix}-weeks`} className="text-muted w-24">Weeks</label>
           <input
             id={`${idPrefix}-weeks`}
             type="number"
@@ -119,38 +119,38 @@ export default function PlanSettingsModal({
             step={1}
             value={weeks}
             onChange={(e) => setWeeks(e.target.value)}
-            className="w-20 border border-zinc-300 rounded px-2 py-0.5 text-sm"
+            className="w-20 border border-line-strong rounded px-2 py-0.5 text-sm"
           />
           {startValid && weeksValid && (
-            <span className="text-zinc-500">
+            <span className="text-muted">
               Ends {formatShortDate(planEndDate(startDate, weekCount), { withWeekday: true })}
             </span>
           )}
         </div>
-        {!weeksValid && <p className="text-red-600">Weeks must be a whole number from 1 to {limits.maxWeeks}.</p>}
+        {!weeksValid && <p className="text-alert">Weeks must be a whole number from 1 to {limits.maxWeeks}.</p>}
       </div>
 
       {removed.length > 0 && (
-        <div className="mt-4 text-sm border border-red-200 bg-red-50 rounded p-3">
-          <p className="text-red-700 font-medium mb-1">
+        <div className="mt-4 text-sm border border-alert-line bg-alert-soft rounded p-3">
+          <p className="text-alert font-medium mb-1">
             {removed.length === 1
               ? "1 activity falls outside the plan and will be deleted:"
               : `${removed.length} activities fall outside the plan and will be deleted:`}
           </p>
-          <ul className="text-red-700">
+          <ul className="text-alert">
             {removed.slice(0, MAX_LISTED).map((a) => (
               <li key={a.id}>{describeActivity(a)}</li>
             ))}
           </ul>
           {removed.length > MAX_LISTED && (
-            <p className="text-red-700">and {removed.length - MAX_LISTED} more</p>
+            <p className="text-alert">and {removed.length - MAX_LISTED} more</p>
           )}
         </div>
       )}
 
       {confirmingDelete && onDelete ? (
-        <div className="mt-6 text-sm border border-red-200 bg-red-50 rounded p-3">
-          <p className="text-red-700">
+        <div className="mt-6 text-sm border border-alert-line bg-alert-soft rounded p-3">
+          <p className="text-alert">
             Delete &ldquo;{current.name}&rdquo;?{" "}
             {current.activities.length > 0 &&
               `Its ${current.activities.length} ${current.activities.length === 1 ? "activity" : "activities"} will be deleted too. `}
@@ -170,7 +170,7 @@ export default function PlanSettingsModal({
           {onDelete && (
             <button
               onClick={() => setConfirmingDelete(true)}
-              className="mr-auto px-2 py-1.5 text-sm text-red-600 hover:text-red-800"
+              className="mr-auto px-2 py-1.5 text-sm text-alert hover:text-alert-ink"
             >
               Delete plan
             </button>

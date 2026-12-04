@@ -57,11 +57,11 @@ export default function AccountMenu({
         onClick={() => setOpen((prev) => !prev)}
         aria-expanded={open}
         aria-label={`Account: ${email}`}
-        className="flex items-center gap-2 rounded-full py-1 pl-1 pr-2 hover:bg-zinc-100 max-md:p-2"
+        className="flex items-center gap-2 rounded-full py-1 pl-1 pr-2 hover:bg-surface max-md:p-2"
       >
         <span
           aria-hidden="true"
-          className="hidden md:flex size-7 items-center justify-center rounded-full bg-zinc-200 text-xs font-semibold text-zinc-700"
+          className="hidden md:flex size-7 items-center justify-center rounded-full bg-line text-xs font-semibold text-ink-soft"
         >
           {initials(user)}
         </span>
@@ -79,19 +79,19 @@ export default function AccountMenu({
         </svg>
       </button>
       {open && (
-        <div className="absolute right-0 top-full mt-2 z-40 w-56 rounded border border-zinc-200 bg-white text-zinc-900 shadow-lg py-1 text-sm">
-          <p className="px-3 py-2 text-zinc-500 truncate">{email}</p>
+        <div className="absolute right-0 top-full mt-2 z-40 w-56 rounded border border-line bg-paper text-ink shadow-lg py-1 text-sm">
+          <p className="px-3 py-2 text-muted truncate">{email}</p>
           <Link
             href="/help"
             {...(onLeave && { target: "_blank", rel: "noopener" })}
-            className="md:hidden block px-3 py-2 hover:bg-zinc-100"
+            className="md:hidden block px-3 py-2 hover:bg-surface"
           >
             How it works
           </Link>
-          <Link href="/account" onClick={onLeave} className="block px-3 py-2 hover:bg-zinc-100">
+          <Link href="/account" onClick={onLeave} className="block px-3 py-2 hover:bg-surface">
             Account
           </Link>
-          <button onClick={handleSignOut} className="block w-full text-left px-3 py-2 hover:bg-zinc-100">
+          <button onClick={handleSignOut} className="block w-full text-left px-3 py-2 hover:bg-surface">
             Sign out
           </button>
         </div>

@@ -25,7 +25,7 @@ function barColor(week: WeekSummary, current: boolean): string {
   const level = acuteLevel(week);
   if (level === "alert") return "fill-alert";
   if (level === "warning") return "fill-warning";
-  return current ? "fill-here" : "fill-zinc-300";
+  return current ? "fill-here" : "fill-line-strong";
 }
 
 // The plan's weekly load at a glance, with this week picked out
@@ -51,13 +51,13 @@ export default function ThisWeekCard({ summary, current }: { summary: PlanSummar
       <Link
         href={`/plans/${summary.id}`}
         data-this-week
-        className="block rounded-lg border border-zinc-200 p-4 hover:border-zinc-300 hover:bg-zinc-50"
+        className="block rounded-lg border border-line p-4 hover:border-line-strong hover:bg-surface-soft"
       >
         <div className="flex items-baseline gap-2 text-sm">
           <h2 id="this-week-heading" className="font-semibold text-here">
             This week
           </h2>
-          <span className="text-zinc-500">
+          <span className="text-muted">
             Week {number} of {summary.weekCount} · {summary.name}
           </span>
         </div>
@@ -65,13 +65,13 @@ export default function ThisWeekCard({ summary, current }: { summary: PlanSummar
           <div>
             <div className="text-2xl font-bold leading-none">
               {formatNumber(week.ranDistance)}{" "}
-              <span className="text-base font-semibold text-zinc-500">of {formatDistance(week.plannedDistance)}</span>
+              <span className="text-base font-semibold text-muted">of {formatDistance(week.plannedDistance)}</span>
             </div>
-            <div className="text-xs text-zinc-500 mt-1">run so far this week</div>
+            <div className="text-xs text-muted mt-1">run so far this week</div>
           </div>
           <div className="flex-1 min-w-32">
             <Sparkline weeks={summary.weeks} current={number - 1} />
-            <div className="text-xs text-zinc-500 mt-1">Weekly load</div>
+            <div className="text-xs text-muted mt-1">Weekly load</div>
           </div>
         </div>
         <p className="mt-3 text-sm">
@@ -84,7 +84,7 @@ export default function ThisWeekCard({ summary, current }: { summary: PlanSummar
               <span className="font-semibold">Next:</span> {dayText(next.date)} · {activityText(next)}
             </>
           ) : (
-            <span className="text-zinc-500">Nothing else planned.</span>
+            <span className="text-muted">Nothing else planned.</span>
           )}
         </p>
       </Link>

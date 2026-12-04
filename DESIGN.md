@@ -24,7 +24,7 @@ Colour has one job each. Never reuse a signal colour for decoration or for a cat
 | Ink             | Content, and done         | Text, figures, the filled ✓                               |
 | Neutral greys   | Structure, ordinary runs  | Easy and long runs, borders, the ideal range band         |
 | Indigo          | Intensity                 | Workouts, races, the intense share of a week              |
-| Blue            | Where you are, and links  | Today, This week, links, the primary button               |
+| Volt            | The brand, and where you are | The logo, the primary button, Today, This week, link underlines |
 | Amber, then red | Risk only                 | Long-run jumps, weeks above the range, failed saves |
 
 - Run types are told apart by weight, a type mark and the indigo for intense sessions, not by hue. A parkrun must not look like an alert, nor a long run like approval.
@@ -32,7 +32,10 @@ Colour has one job each. Never reuse a signal colour for decoration or for a cat
 - Green is not a reward colour. "Inside the range" is the normal state and looks normal.
 - A week below the ideal range is usually a planned down week or a taper, not a risk: quiet outline and the words "below range", not red.
 - Never colour alone: a warning also has a shape (▲) or words, because red and green are the pair many people can't tell apart.
-- Define colours as CSS variables in `app/globals.css` and use them by role, rather than scattering Tailwind hues through components.
+- Volt (#c9ef2c) is always a fill with ink on it, never text or a thin line on white, where it can't be read. Panels stay neutral: no volt-tinted surfaces, and no outlines around volt.
+- Links are ink, underlined in volt.
+- To people with red-green colour blindness volt reads pale yellow, close to amber. It stays apart by being much paler, and by words: "This week" and "Today" are always labelled, and risk always has its ▲.
+- Define colours as role tokens in `app/globals.css` (paper, surface, line, ink, muted, volt, intense, warning, alert, …) and use only those: no Tailwind palette classes (`zinc-*`, `blue-*`, `bg-white`) in components, so dark mode is a second set of values.
 
 ## Voice
 

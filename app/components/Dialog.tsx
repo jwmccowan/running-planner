@@ -32,14 +32,14 @@ export default function Dialog({
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
-      className="m-auto w-[calc(100%-2rem)] max-w-md max-h-[calc(100%-2rem)] overflow-y-auto rounded-lg border-0 bg-white p-0 shadow-xl backdrop:bg-black/40"
+      className="m-auto w-[calc(100%-2rem)] max-w-md max-h-[calc(100%-2rem)] overflow-y-auto rounded-lg border-0 bg-paper p-0 shadow-xl backdrop:bg-ink/40"
     >
       <div className="p-4 md:p-6">
         <h2 id={titleId} className={`text-base font-semibold ${description ? "mb-1" : "mb-4"}`}>
           {title}
         </h2>
         {description && (
-          <p id={descriptionId} className="text-sm text-zinc-500 mb-4">
+          <p id={descriptionId} className="text-sm text-muted mb-4">
             {description}
           </p>
         )}

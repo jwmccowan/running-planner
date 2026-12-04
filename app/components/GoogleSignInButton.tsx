@@ -15,7 +15,7 @@ export default function GoogleSignInButton() {
     <button
       onClick={handleSignIn}
       disabled={redirecting}
-      className="px-4 py-2 text-sm rounded bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-40"
+      className="px-4 py-2 text-sm rounded bg-volt text-on-volt font-medium hover:bg-volt-strong disabled:opacity-40"
     >
       {redirecting ? "Redirecting…" : "Sign in with Google"}
     </button>

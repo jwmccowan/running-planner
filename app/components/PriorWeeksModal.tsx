@@ -61,7 +61,7 @@ export default function PriorWeeksModal({
       <div className="flex flex-col gap-2">
         {drafts.map((draft, i) => (
           <div key={i} className="flex gap-3 items-center text-sm">
-            <label htmlFor={`${idPrefix}-${i}`} className="text-zinc-500 w-36">
+            <label htmlFor={`${idPrefix}-${i}`} className="text-muted w-36">
               Week of {formatShortDate(addDays(planStartDate, -7 * (config.chronicWeeks - i)))}
             </label>
             <input
@@ -71,15 +71,15 @@ export default function PriorWeeksModal({
               step={0.1}
               value={draft}
               onChange={(e) => updateDraft(i, e.target.value)}
-              className="w-20 border border-zinc-300 rounded px-2 py-0.5 text-sm"
+              className="w-20 border border-line-strong rounded px-2 py-0.5 text-sm"
             />
-            <span className="text-zinc-400">{DISTANCE_UNIT}</span>
+            <span className="text-faint">{DISTANCE_UNIT}</span>
           </div>
         ))}
       </div>
 
-      <div className="flex gap-3 items-center text-sm mt-4 pt-4 border-t border-zinc-200">
-        <label htmlFor={`${idPrefix}-longest`} className="text-zinc-500 w-36">
+      <div className="flex gap-3 items-center text-sm mt-4 pt-4 border-t border-line">
+        <label htmlFor={`${idPrefix}-longest`} className="text-muted w-36">
           Longest run
         </label>
         <input
@@ -89,26 +89,26 @@ export default function PriorWeeksModal({
           step={0.1}
           value={longestDraft}
           onChange={(e) => setLongestDraft(e.target.value)}
-          className="w-20 border border-zinc-300 rounded px-2 py-0.5 text-sm"
+          className="w-20 border border-line-strong rounded px-2 py-0.5 text-sm"
         />
-        <span className="text-zinc-400">{DISTANCE_UNIT}</span>
+        <span className="text-faint">{DISTANCE_UNIT}</span>
       </div>
-      <p className="text-xs text-zinc-500 mt-1">
+      <p className="text-xs text-muted mt-1">
         {`In the ${config.longRunLookbackWeeks} weeks before ${formatShortDate(planStartDate)}. Long runs early in the plan are compared with it.`}
       </p>
 
       {hasGap && (
-        <p className="text-sm text-red-600 mt-3">
+        <p className="text-sm text-alert mt-3">
           Only the oldest weeks can be left blank.
         </p>
       )}
       {longestOutOfRange && (
-        <p className="text-sm text-red-600 mt-3">
+        <p className="text-sm text-alert mt-3">
           Longest run must be 0–{limits.maxActivityDistanceKm} {DISTANCE_UNIT}.
         </p>
       )}
       {outOfRange && (
-        <p className="text-sm text-red-600 mt-3">
+        <p className="text-sm text-alert mt-3">
           Weekly distances must be 0–{limits.maxPriorWeekDistanceKm} {DISTANCE_UNIT}.
         </p>
       )}

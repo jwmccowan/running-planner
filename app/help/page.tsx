@@ -13,16 +13,16 @@ const high = config.acuteRangeHigh;
 function Section({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
   return (
     <section id={id} className="scroll-mt-4">
-      <h2 className="text-base font-semibold text-zinc-900 mb-1">{title}</h2>
-      <div className="text-sm text-zinc-700 leading-relaxed flex flex-col gap-2">{children}</div>
+      <h2 className="text-base font-semibold text-ink mb-1">{title}</h2>
+      <div className="text-sm text-ink-soft leading-relaxed flex flex-col gap-2">{children}</div>
     </section>
   );
 }
 
 function Disclosure({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <details className="border border-zinc-200 rounded">
-      <summary className="cursor-pointer select-none px-3 py-2 font-medium text-zinc-900">{title}</summary>
+    <details className="border border-line rounded">
+      <summary className="cursor-pointer select-none px-3 py-2 font-medium text-ink">{title}</summary>
       <div className="px-3 pb-3 flex flex-col gap-2">{children}</div>
     </details>
   );
@@ -35,12 +35,12 @@ export default async function HelpPage() {
       <SiteHeader user={user ?? undefined} />
       <div className="p-4 md:p-6 max-w-2xl mx-auto w-full">
         <h1 className="text-2xl font-bold tracking-tight mb-2">How it works</h1>
-        <p className="text-sm text-zinc-700 leading-relaxed mb-4">
+        <p className="text-sm text-ink-soft leading-relaxed mb-4">
           Buildweeks lays out your training week by week and shows how each week&apos;s load compares
           with your recent running, so you can build up gradually.
         </p>
 
-        <div className="text-sm border border-amber-200 bg-amber-50 rounded p-3 mb-6 text-amber-900">
+        <div className="text-sm border border-warning-line bg-warning-soft rounded p-3 mb-6 text-warning-ink">
           The thresholds below are the app&apos;s defaults, based on common rules of thumb. They aren&apos;t
           medical or coaching advice. If you&apos;re injured or unsure, talk to a professional.
         </div>
@@ -199,7 +199,7 @@ export default async function HelpPage() {
             <Disclosure title="Disconnecting">
               <p>
                 Go to{" "}
-                <Link href="/account" className="text-blue-600 hover:text-blue-800">
+                <Link href="/account" className="link">
                   Account
                 </Link>{" "}
                 → <strong>Connected apps</strong> and select <strong>Disconnect</strong>. The app loses access
@@ -215,17 +215,17 @@ export default async function HelpPage() {
               looks calm.
             </p>
             <ul className="flex flex-wrap gap-2">
-              <li className="px-2 py-0.5 rounded bg-zinc-100 text-ink">Easy run</li>
-              <li className="px-2 py-0.5 rounded bg-zinc-100 text-ink font-semibold">Long run</li>
+              <li className="px-2 py-0.5 rounded bg-surface text-ink">Easy run</li>
+              <li className="px-2 py-0.5 rounded bg-surface text-ink font-semibold">Long run</li>
               <li className="px-2 py-0.5 rounded bg-intense-soft text-intense-ink">Workout or race</li>
-              <li className="px-2 py-0.5 rounded border border-dashed border-zinc-300 text-zinc-500">Gym</li>
+              <li className="px-2 py-0.5 rounded border border-dashed border-line-strong text-muted">Gym</li>
             </ul>
             <p>Workouts and races are indigo because they&apos;re intense. Gym sessions don&apos;t count toward your running load, so they stay in the background.</p>
           </Section>
         </div>
 
         <p className="mt-8 text-sm">
-          <Link href="/privacy" className="text-blue-600 hover:text-blue-800">
+          <Link href="/privacy" className="link">
             Privacy
           </Link>
         </p>

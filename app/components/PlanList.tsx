@@ -14,8 +14,8 @@ const STATUS_LABEL: Record<PlanStatus, string> = {
 
 const STATUS_STYLE: Record<PlanStatus, string> = {
   current: "bg-here-soft text-here",
-  upcoming: "bg-zinc-100 text-zinc-700",
-  past: "bg-zinc-50 text-zinc-500",
+  upcoming: "bg-surface text-ink-soft",
+  past: "bg-surface-soft text-muted",
 };
 
 // The server only knows its own (UTC) date, so it renders with that and the browser re-renders with the user's local date
@@ -34,15 +34,15 @@ export default function PlanList({ summaries, serverToday }: { summaries: PlanSu
             <li key={s.id}>
               <Link
                 href={`/plans/${s.id}`}
-                className="block border border-zinc-200 rounded p-3 hover:bg-zinc-50"
+                className="block border border-line rounded p-3 hover:bg-surface-soft"
               >
                 <div className="flex items-center gap-2">
-                  <span className="font-semibold text-zinc-900">{s.name}</span>
+                  <span className="font-semibold text-ink">{s.name}</span>
                   <span className={`text-xs px-1.5 py-0.5 rounded ${STATUS_STYLE[status]}`}>
                     {STATUS_LABEL[status]}
                   </span>
                 </div>
-                <div className="text-sm text-zinc-500 mt-0.5">
+                <div className="text-sm text-muted mt-0.5">
                   {formatPlanRange(s.startDate, s.endDate)} · {s.weekCount}{" "}
                   {s.weekCount === 1 ? "week" : "weeks"} · {formatDistance(s.totalDistance)}
                 </div>

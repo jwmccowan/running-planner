@@ -5,10 +5,21 @@
   --font-mono: var(--font-geist-mono);
 }
 
-/* Colour roles (DESIGN.md): one job each. Neutral structure uses Tailwind's zinc scale.
-   Use these by role (text-warning, bg-intense) rather than the hues they're made from. */
+/* Colour roles (DESIGN.md): one job each. Use these by role (text-warning, bg-volt),
+   never Tailwind's palette, so dark mode is a second set of values. */
 @theme {
+  --color-paper: #ffffff;
+  --color-surface: #f4f4f5;
+  --color-surface-soft: #fafafa;
+  --color-line: #e4e4e7;
+  --color-line-strong: #d4d4d8;
   --color-ink: #18181b;
+  --color-ink-soft: #3f3f46;
+  --color-muted: #71717a;
+  --color-faint: #a1a1aa;
+  --color-volt: #c9ef2c;
+  --color-volt-strong: #a8cc12;
+  --color-on-volt: #18181b;
   --color-intense: #4338ca;
   --color-intense-soft: #e6e8fb;
   --color-intense-ink: #1e1b6e;
@@ -16,8 +27,25 @@
   --color-here-soft: #eff6ff;
   --color-warning: #b45309;
   --color-warning-soft: #fef3c7;
+  --color-warning-line: #fde68a;
+  --color-warning-ink: #78350f;
   --color-alert: #dc2626;
+  --color-alert-strong: #b91c1c;
   --color-alert-soft: #fee2e2;
+  --color-alert-line: #fecaca;
+  --color-alert-ink: #991b1b;
+}
+
+/* Links are ink, underlined in volt */
+@utility link {
+  color: var(--color-ink);
+  text-decoration-line: underline;
+  text-decoration-color: var(--color-volt-strong);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+  &:hover {
+    text-decoration-color: var(--color-ink);
+  }
 }
 
 /* iOS Safari zooms in on any focused field under 16px and doesn't zoom back out.

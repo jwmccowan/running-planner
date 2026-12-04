@@ -21,11 +21,11 @@ export function nextStatus(current: ActivityStatus | undefined): ActivityStatus 
 // Colour is for risk (DESIGN.md), so run types are neutral: intense sessions get indigo, long runs more weight,
 // and gym sessions, which don't count toward load, recede behind a dashed outline
 export function chipColor(activity: Activity): string {
-  if (activity.type === "gym") return "border border-dashed border-zinc-300 text-zinc-500";
-  if (activity.status === "missed") return "bg-zinc-50 text-zinc-400";
+  if (activity.type === "gym") return "border border-dashed border-line-strong text-muted";
+  if (activity.status === "missed") return "bg-surface-soft text-faint";
   switch (activity.runType) {
-    case "easy":    return "bg-zinc-100 text-ink";
-    case "long":    return "bg-zinc-100 text-ink font-semibold";
+    case "easy":    return "bg-surface text-ink";
+    case "long":    return "bg-surface text-ink font-semibold";
     case "workout":
     case "race":    return "bg-intense-soft text-intense-ink";
   }
@@ -86,13 +86,13 @@ export function statusLabel(status: ActivityStatus | undefined): string {
 export function StatusIcon({ status }: { status: ActivityStatus | undefined }) {
   if (status === "completed") {
     return (
-      <span className="inline-flex size-4 items-center justify-center rounded-full bg-ink text-white">
+      <span className="inline-flex size-4 items-center justify-center rounded-full bg-ink text-paper">
         <Check size={11} strokeWidth={3} aria-hidden />
       </span>
     );
   }
-  if (status === "missed") return <X size={14} strokeWidth={2.5} aria-hidden className="text-zinc-500" />;
-  return <Circle size={13} aria-hidden className="text-zinc-400" />;
+  if (status === "missed") return <X size={14} strokeWidth={2.5} aria-hidden className="text-muted" />;
+  return <Circle size={13} aria-hidden className="text-faint" />;
 }
 
 // "Tue 8"
@@ -135,7 +135,7 @@ function ActivityChip({
         data-status={activity.status ?? "planned"}
         aria-label={statusLabel(activity.status)}
         title={statusLabel(activity.status)}
-        className={`px-1.5 py-0.5 shrink-0 flex items-start pt-1 rounded hover:bg-black/10 ${
+        className={`px-1.5 py-0.5 shrink-0 flex items-start pt-1 rounded hover:bg-ink/10 ${
           activity.status === undefined
             ? "[@media(hover:hover)]:opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
             : ""
@@ -196,8 +196,8 @@ function ExpandedDayCell({
   onStatusChange: (id: string, status: ActivityStatus | undefined) => void;
 }) {
   return (
-    <div className={`h-full border min-h-20 p-2 text-sm ${isToday ? "border-here bg-here-soft" : "border-zinc-200"}`}>
-      <div className={`text-xs mb-1 ${isToday ? "text-here font-semibold" : "text-zinc-500"}`}>
+    <div className={`h-full border min-h-20 p-2 text-sm ${isToday ? "border-here bg-here-soft" : "border-line"}`}>
+      <div className={`text-xs mb-1 ${isToday ? "text-here font-semibold" : "text-muted"}`}>
         {dayHeading(date)}
         {isToday && " · Today"}
       </div>
@@ -276,7 +276,7 @@ export default function DayCell({
     onDragLeave: () => setDragOver(false),
     onDrop: handleDrop,
   };
-  const dropRing = dragOver ? "ring-2 ring-blue-400" : "";
+  const dropRing = dragOver ? "ring-2 ring-ink" : "";
 
   if (expanded) {
     return (
@@ -285,7 +285,7 @@ export default function DayCell({
         aria-current={isToday ? "date" : undefined}
         onClick={handleClick}
         {...dropProps}
-        className={`h-full cursor-pointer hover:ring-1 hover:ring-blue-300 rounded ${dropRing}`}
+        className={`h-full cursor-pointer hover:ring-1 hover:ring-line-strong rounded ${dropRing}`}
       >
         <ExpandedDayCell
           date={date}
@@ -304,7 +304,7 @@ export default function DayCell({
       title={isToday ? "Today" : undefined}
       onClick={handleClick}
       {...dropProps}
-      className={`cursor-pointer rounded ${isToday ? "bg-here-soft ring-1 ring-inset ring-here hover:bg-blue-100" : "hover:bg-zinc-100"} ${dropRing}`}
+      className={`cursor-pointer rounded ${isToday ? "bg-here-soft ring-1 ring-inset ring-here" : "hover:bg-surface"} ${dropRing}`}
     >
       <CompactDayCell activities={activities} runChecks={runChecks} onStatusChange={onStatusChange} />
     </div>

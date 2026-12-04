@@ -22,5 +22,5 @@ export default function ConnectedAppTimes({
     connectedAt && `Connected ${formatDateTime(connectedAt, timeZone)}`,
     lastUsedAt && `last used ${formatTimeAgo(lastUsedAt, renderedAt)}`,
   ].filter(Boolean);
-  return <div className="text-zinc-500">{parts.join(" · ")}</div>;
+  return <div className="text-muted">{parts.join(" · ")}</div>;
 }

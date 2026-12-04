@@ -269,12 +269,12 @@ export default function PlanView({ plan, user }: { plan: Plan; user: { email: st
 
   return (
     <>
-      <div ref={stickyHeader} className="md:sticky top-0 z-30 bg-white">
+      <div ref={stickyHeader} className="md:sticky top-0 z-30 bg-paper">
         <SiteHeader user={user} onLeave={handleLeave} />
-        <div data-plan-header className="flex flex-wrap items-end gap-x-4 gap-y-3 px-4 md:px-6 pt-4 pb-3 border-b md:border-b-0 border-zinc-200">
+        <div data-plan-header className="flex flex-wrap items-end gap-x-4 gap-y-3 px-4 md:px-6 pt-4 pb-3 border-b md:border-b-0 border-line">
           <div className="w-full md:w-auto">
             <h1 className="text-2xl font-bold tracking-tight">{name}</h1>
-            <p className="text-sm text-zinc-500">
+            <p className="text-sm text-muted">
               {formatPlanRange(startDate, planEndDate(startDate, weekCount))} · {weekCount}{" "}
               {weekCount === 1 ? "week" : "weeks"}
             </p>
@@ -285,7 +285,7 @@ export default function PlanView({ plan, user }: { plan: Plan; user: { email: st
               disabled={!canUndo}
               aria-label="Undo"
               title="Undo (Cmd+Z)"
-              className="p-1.5 rounded text-zinc-700 hover:bg-zinc-100 disabled:opacity-30 disabled:cursor-not-allowed"
+              className="p-1.5 rounded text-ink-soft hover:bg-surface disabled:opacity-30 disabled:cursor-not-allowed"
             >
               <Undo2 size={18} aria-hidden />
             </button>
@@ -294,7 +294,7 @@ export default function PlanView({ plan, user }: { plan: Plan; user: { email: st
               disabled={!canRedo}
               aria-label="Redo"
               title="Redo (Cmd+Shift+Z)"
-              className="p-1.5 rounded text-zinc-700 hover:bg-zinc-100 disabled:opacity-30 disabled:cursor-not-allowed"
+              className="p-1.5 rounded text-ink-soft hover:bg-surface disabled:opacity-30 disabled:cursor-not-allowed"
             >
               <Redo2 size={18} aria-hidden />
             </button>
@@ -302,7 +302,7 @@ export default function PlanView({ plan, user }: { plan: Plan; user: { email: st
           {editingBlocks && (
             <button
               onClick={() => setEditingBlocks(false)}
-              className="px-2.5 py-1 text-sm rounded-full bg-ink text-white hover:bg-zinc-700"
+              className="px-2.5 py-1 text-sm rounded-full bg-ink text-paper hover:bg-ink-soft"
             >
               Done editing blocks
             </button>
@@ -314,12 +314,12 @@ export default function PlanView({ plan, user }: { plan: Plan; user: { email: st
               aria-label="More actions"
               title="More actions"
               aria-expanded={menuOpen}
-              className="p-1.5 rounded text-zinc-700 hover:bg-zinc-100"
+              className="p-1.5 rounded text-ink-soft hover:bg-surface"
             >
               <Ellipsis size={18} aria-hidden />
             </button>
             {menuOpen && (
-              <div className="absolute left-0 md:left-auto md:right-0 top-full mt-1 z-40 w-44 rounded border border-zinc-200 bg-white shadow-lg py-1">
+              <div className="absolute left-0 md:left-auto md:right-0 top-full mt-1 z-40 w-44 rounded border border-line bg-paper shadow-lg py-1">
                 {[
                   { label: "Plan settings", action: () => setEditingSettings(true) },
                   { label: "Prior weeks", action: () => setEditingPriorWeeks(true) },
@@ -336,7 +336,7 @@ export default function PlanView({ plan, user }: { plan: Plan; user: { email: st
                       setMenuOpen(false);
                       action();
                     }}
-                    className="block w-full text-left px-3 py-2 text-sm hover:bg-zinc-100 active:bg-zinc-100"
+                    className="block w-full text-left px-3 py-2 text-sm hover:bg-surface active:bg-surface"
                   >
                     {label}
                   </button>
@@ -348,7 +348,7 @@ export default function PlanView({ plan, user }: { plan: Plan; user: { email: st
             role="status"
             data-save-status={saveStatus}
             className={`ml-auto md:ml-0 px-1 py-1 text-sm whitespace-nowrap flex items-center gap-1 ${
-              saveStatus === "failed" || saveStatus === "conflict" ? "text-alert font-medium" : "text-zinc-400"
+              saveStatus === "failed" || saveStatus === "conflict" ? "text-alert font-medium" : "text-faint"
             }`}
           >
             {saveStatus === "saved" && <Check size={14} aria-hidden />}
@@ -359,42 +359,42 @@ export default function PlanView({ plan, user }: { plan: Plan; user: { email: st
       </div>
       <div className="px-4 md:px-6 py-4">
         {saveStatus === "failed" && (
-          <div className="mb-4 text-sm border border-red-200 bg-red-50 rounded p-3 flex items-center gap-3">
-            <p className="text-red-700">
+          <div className="mb-4 text-sm border border-alert-line bg-alert-soft rounded p-3 flex items-center gap-3">
+            <p className="text-alert">
               Your changes couldn&apos;t be saved. They&apos;re still here, so check your connection and
               try again.
             </p>
             <button
               onClick={() => void saveNow()}
-              className="ml-auto px-3 py-1 rounded bg-red-600 text-white hover:bg-red-700 whitespace-nowrap"
+              className="ml-auto px-3 py-1 rounded bg-alert text-paper hover:bg-alert-strong whitespace-nowrap"
             >
               Retry
             </button>
           </div>
         )}
         {reloaded && (
-          <div role="status" className="mb-4 text-sm border border-blue-200 bg-blue-50 rounded p-3 flex items-center gap-3">
-            <p className="text-blue-800">
+          <div role="status" className="mb-4 text-sm border border-line bg-surface rounded p-3 flex items-center gap-3">
+            <p className="text-ink">
               This plan was changed somewhere else, e.g. by Claude, so it&apos;s been updated here. Undo starts
               again from now.
             </p>
             <button
               onClick={() => setReloaded(false)}
-              className="ml-auto px-3 py-1 rounded border border-blue-300 text-blue-800 hover:bg-blue-100 whitespace-nowrap"
+              className="ml-auto px-3 py-1 rounded border border-line-strong text-ink hover:bg-paper whitespace-nowrap"
             >
               Dismiss
             </button>
           </div>
         )}
         {saveStatus === "conflict" && (
-          <div className="mb-4 text-sm border border-red-200 bg-red-50 rounded p-3 flex items-center gap-3">
-            <p className="text-red-700">
+          <div className="mb-4 text-sm border border-alert-line bg-alert-soft rounded p-3 flex items-center gap-3">
+            <p className="text-alert">
               This plan was changed somewhere else since you opened it, so your changes weren&apos;t
               saved. Reload to get the latest version. Unsaved changes here will be lost.
             </p>
             <button
               onClick={() => window.location.reload()}
-              className="ml-auto px-3 py-1 rounded bg-red-600 text-white hover:bg-red-700 whitespace-nowrap"
+              className="ml-auto px-3 py-1 rounded bg-alert text-paper hover:bg-alert-strong whitespace-nowrap"
             >
               Reload
             </button>
@@ -409,14 +409,14 @@ export default function PlanView({ plan, user }: { plan: Plan; user: { email: st
       <div
         ref={weekdays}
         data-weekdays
-        className="hidden md:grid md:sticky z-20 gap-px px-6 py-1.5 bg-zinc-50 border-y border-zinc-200"
+        className="hidden md:grid md:sticky z-20 gap-px px-6 py-1.5 bg-surface-soft border-y border-line"
         style={{ top: headerHeight, gridTemplateColumns: "minmax(0, 1.5fr) repeat(7, minmax(0, 1fr))" }}
       >
         <div />
         {WEEKDAYS.map((day) => (
           <div
             key={day}
-            className="text-xs font-semibold text-zinc-500 px-1"
+            className="text-xs font-semibold text-muted px-1"
           >
             {day}
           </div>
@@ -445,7 +445,7 @@ export default function PlanView({ plan, user }: { plan: Plan; user: { email: st
               onDrop={(e) => handleBlockDrop(e, summary.startDate)}
             >
               {blockDropTarget === summary.startDate && (
-                <div className="pointer-events-none absolute top-0 inset-x-0 h-6 z-20 border-2 border-dashed border-blue-400" />
+                <div className="pointer-events-none absolute top-0 inset-x-0 h-6 z-20 border-2 border-dashed border-ink" />
               )}
               {block ? (
                 <BlockBar

@@ -46,29 +46,29 @@ export default async function ConsentPage({
               <span className="text-lg font-bold tracking-tight">Buildweeks</span>
             </div>
             <h1 className="text-2xl font-bold tracking-tight mb-2">Allow access to your plans?</h1>
-            <p className="text-sm text-zinc-700 leading-relaxed mb-3">
+            <p className="text-sm text-ink-soft leading-relaxed mb-3">
               <strong className="break-words">{client.client_name ?? "An app"}</strong> wants to:
             </p>
-            <ul data-consent-access className="text-sm text-zinc-700 leading-relaxed mb-3 flex flex-col gap-1.5">
+            <ul data-consent-access className="text-sm text-ink-soft leading-relaxed mb-3 flex flex-col gap-1.5">
               {[
                 "See your plans: their weeks, activities and notes",
                 "Add, change, move and delete activities, saved straight away",
                 "Know your name and email",
               ].map((item) => (
                 <li key={item} className="flex gap-2">
-                  <Check size={16} aria-hidden className="mt-0.5 shrink-0 text-zinc-500" />
+                  <Check size={16} aria-hidden className="mt-0.5 shrink-0 text-muted" />
                   {item}
                 </li>
               ))}
             </ul>
-            <p className="text-sm text-zinc-500 leading-relaxed mb-3">
+            <p className="text-sm text-muted leading-relaxed mb-3">
               It can&apos;t create or delete plans or change their settings. You can disconnect it any time from{" "}
-              <Link href="/account" className="text-blue-600 hover:text-blue-800">
+              <Link href="/account" className="link">
                 Account
               </Link>
               .
             </p>
-            <p className="text-sm text-zinc-500 leading-relaxed mb-6">
+            <p className="text-sm text-muted leading-relaxed mb-6">
               Signed in as {user.email}. Only allow apps you started connecting yourself.
             </p>
             <form className="flex items-center gap-3">
@@ -83,7 +83,7 @@ export default async function ConsentPage({
         ) : (
           <>
             <h1 className="text-2xl font-bold tracking-tight mb-2">This link has expired</h1>
-            <p className="text-sm text-zinc-700 leading-relaxed">
+            <p className="text-sm text-ink-soft leading-relaxed">
               Start connecting again from the app you were using.
             </p>
           </>

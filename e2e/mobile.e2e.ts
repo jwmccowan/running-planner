@@ -65,7 +65,7 @@ test("the day editor's remove button stays inside its activity box", async ({ pa
   await mobileWeek(page, "2026-12-07").getByText("Easy", { exact: true }).click();
 
   const remove = dialog(page).getByRole("button", { name: "Remove activity" });
-  const box = await remove.locator("xpath=ancestor::div[contains(@class, 'border-zinc-200')][1]").boundingBox();
+  const box = await remove.locator("xpath=ancestor::div[@data-activity-draft][1]").boundingBox();
   const button = await remove.boundingBox();
   expect(button && box && button.x + button.width <= box.x + box.width).toBe(true);
   await expect(remove).toBeInViewport();

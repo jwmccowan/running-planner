@@ -42,7 +42,7 @@ function barColor(s: ChartWeek["summary"]): string {
   const level = acuteLevel(s);
   if (level === "alert") return "text-alert";
   if (level === "warning") return "text-warning";
-  return "text-zinc-500";
+  return "text-muted";
 }
 
 // "+3% on last week, +25% on 4-week average", or as much of it as there's history for
@@ -60,24 +60,24 @@ function WeekDetails({ week, onShowWeek }: { week: ChartWeek; onShowWeek?: () =>
   const s = week.summary;
   return (
     <div data-chart-details className="flex flex-wrap items-baseline gap-x-4 gap-y-0.5">
-      <span className="font-semibold text-zinc-900">{weekTitle(week)}</span>
+      <span className="font-semibold text-ink">{weekTitle(week)}</span>
       <span className={acuteColor(s)}>
         Acute {formatDistance(s.acuteDistance)}
         {acuteLevelText(s) && ` · ${acuteLevelText(s)}`}
-        {acuteChanges(s) && <span className="text-zinc-500"> ({acuteChanges(s)})</span>}
+        {acuteChanges(s) && <span className="text-muted"> ({acuteChanges(s)})</span>}
       </span>
       {s.loggedRuns > 0 && (
-        <span className="text-zinc-700">
+        <span className="text-ink-soft">
           Ran {formatNumber(s.ranDistance)} of {formatDistance(s.plannedDistance)} planned
         </span>
       )}
-      <span className="text-zinc-700">Ideal {rangeText(s.idealAcuteRange)}</span>
+      <span className="text-ink-soft">Ideal {rangeText(s.idealAcuteRange)}</span>
       <span className={longRunColor(s.longestRunCheck)}>
         Longest run {formatDistance(s.longestRun)}
         {s.longestRunCheck && ` (${formatIncrease(s.longestRunCheck)})`}
       </span>
       {onShowWeek && (
-        <button onClick={onShowWeek} className="text-blue-600 hover:text-blue-800">
+        <button onClick={onShowWeek} className="link">
           Show week ›
         </button>
       )}
@@ -87,17 +87,17 @@ function WeekDetails({ week, onShowWeek }: { week: ChartWeek; onShowWeek?: () =>
 
 function Legend() {
   return (
-    <ul className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-zinc-500" aria-hidden>
+    <ul className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted" aria-hidden>
       <li className="flex items-center gap-1.5">
-        <span className="inline-block w-2.5 h-3 bg-zinc-500 opacity-75" />
+        <span className="inline-block w-2.5 h-3 bg-muted opacity-75" />
         Ran
       </li>
       <li className="flex items-center gap-1.5">
-        <span className="inline-block w-2.5 h-3 border border-zinc-500 bg-zinc-500/25" />
+        <span className="inline-block w-2.5 h-3 border border-muted bg-muted/25" />
         Planned
       </li>
       <li className="flex items-center gap-1.5">
-        <span className="inline-block w-3 h-3 bg-zinc-100" />
+        <span className="inline-block w-3 h-3 bg-surface" />
         Ideal range
       </li>
       <li className="flex items-center gap-1.5">
@@ -221,7 +221,7 @@ export default function LoadChart({
   return (
     <figure data-load-chart className="mb-4 md:mb-6">
       <figcaption className="flex flex-wrap items-baseline gap-x-4 gap-y-1 mb-2">
-        <span className="text-sm font-semibold text-zinc-900">Weekly load (km)</span>
+        <span className="text-sm font-semibold text-ink">Weekly load (km)</span>
         <Legend />
       </figcaption>
 
@@ -230,7 +230,7 @@ export default function LoadChart({
           {ticks.map((t) => (
             <span
               key={t}
-              className="absolute right-1.5 translate-y-1/2 text-[10px] leading-none text-zinc-400"
+              className="absolute right-1.5 translate-y-1/2 text-[10px] leading-none text-faint"
               style={{ bottom: `${y(t)}%` }}
             >
               {t}
@@ -244,7 +244,7 @@ export default function LoadChart({
               {ticks.map((t) => (
                 <div
                   key={t}
-                  className={`absolute inset-x-0 border-t ${t === 0 ? "border-zinc-300" : "border-zinc-100"}`}
+                  className={`absolute inset-x-0 border-t ${t === 0 ? "border-line-strong" : "border-surface"}`}
                   style={{ bottom: `${y(t)}%` }}
                   aria-hidden
                 />
@@ -267,12 +267,12 @@ export default function LoadChart({
                       onFocus={(e) => e.currentTarget.matches(":focus-visible") && handleKeyboardFocus(i)}
                       onKeyDown={(e) => handleKeyDown(e, i)}
                       onClick={() => handleClick(i)}
-                      className="relative flex-1 h-full cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-500"
+                      className="relative flex-1 h-full cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ink"
                     >
-                      {active === i && <span className="absolute inset-0 bg-zinc-900/5" />}
+                      {active === i && <span className="absolute inset-0 bg-ink/5" />}
                       {s.idealAcuteRange && (
                         <span
-                          className="absolute inset-x-0 bg-zinc-100"
+                          className="absolute inset-x-0 bg-surface"
                           style={{
                             bottom: `${y(s.idealAcuteRange[0])}%`,
                             height: `${y(s.idealAcuteRange[1]) - y(s.idealAcuteRange[0])}%`,
@@ -299,7 +299,7 @@ export default function LoadChart({
                         )}
                       </span>
                       {w.blockStart && (
-                        <span data-chart-block className="absolute inset-y-0 left-0 w-0.5 -translate-x-1/2 bg-zinc-300" />
+                        <span data-chart-block className="absolute inset-y-0 left-0 w-0.5 -translate-x-1/2 bg-line-strong" />
                       )}
                     </button>
                   );
@@ -336,7 +336,7 @@ export default function LoadChart({
                         {isFlagged(w) ? (
                           <span
                             data-chart-long-run={w.summary.longestRunCheck?.level}
-                            className={`block text-xs leading-none font-bold [text-shadow:0_0_2px_white] ${longRunColor(w.summary.longestRunCheck)}`}
+                            className={`block text-xs leading-none font-bold [text-shadow:0_0_2px_var(--color-paper)] ${longRunColor(w.summary.longestRunCheck)}`}
                           >
                             ▲
                           </span>
@@ -354,7 +354,7 @@ export default function LoadChart({
               {weeks.map((w, i) => (
                 <span
                   key={w.summary.startDate}
-                  className={`flex-1 text-center text-[10px] leading-4 ${active === i ? "text-zinc-900 font-semibold" : "text-zinc-400"}`}
+                  className={`flex-1 text-center text-[10px] leading-4 ${active === i ? "text-ink font-semibold" : "text-faint"}`}
                 >
                   {i % labelStep === 0 || active === i ? w.number : ""}
                 </span>
@@ -371,7 +371,7 @@ export default function LoadChart({
             onShowWeek={active === selected ? () => onShowWeek(activeWeek.summary.startDate) : undefined}
           />
         ) : (
-          <p className="text-zinc-400">Hover or tap a week for its numbers, and click it to go to the week.</p>
+          <p className="text-faint">Hover or tap a week for its numbers, and click it to go to the week.</p>
         )}
       </div>
 

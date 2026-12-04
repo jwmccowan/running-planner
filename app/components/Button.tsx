@@ -1,7 +1,7 @@
 const VARIANTS = {
-  primary: "rounded bg-blue-600 text-white hover:bg-blue-700",
-  danger: "rounded bg-red-600 text-white hover:bg-red-700",
-  quiet: "text-zinc-600 hover:text-zinc-900",
+  primary: "rounded bg-volt text-on-volt font-medium hover:bg-volt-strong",
+  danger: "rounded bg-alert text-paper hover:bg-alert-strong",
+  quiet: "text-muted hover:text-ink",
 };
 
 export default function Button({

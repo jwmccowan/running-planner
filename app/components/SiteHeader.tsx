@@ -1,12 +1,12 @@
 import Link from "next/link";
 import AccountMenu from "./AccountMenu";
 
-// Buildweeks' mark: a rising line in a rounded square
+// Buildweeks' mark: an ink rising line on a volt tile
 export function LogoMark({ size = 26 }: { size?: number }) {
   return (
-    <svg aria-hidden="true" width={size} height={size} viewBox="0 0 26 26" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-      <rect x="1.5" y="1.5" width="23" height="23" rx="6" strokeWidth="1.6" opacity=".35" />
-      <polyline points="6,18 11,12 14.5,15 20,8" />
+    <svg aria-hidden="true" width={size} height={size} viewBox="0 0 26 26" fill="none" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+      <rect width="26" height="26" rx="7" className="fill-volt" />
+      <polyline points="6,18 11,12 14.5,15 20,8" className="stroke-on-volt" />
     </svg>
   );
 }
@@ -21,13 +21,13 @@ export default function SiteHeader({
   onLeave?: (e: React.MouseEvent) => Promise<void> | void;
 }) {
   return (
-    <header className="bg-white text-ink border-b border-zinc-200">
+    <header className="bg-paper text-ink border-b border-line">
       <div className="flex items-center gap-6 h-14 pl-4 pr-2 md:px-6">
         <Link href="/" onClick={onLeave} className="flex items-center gap-2.5 text-[17px] font-bold tracking-tight">
           <LogoMark />
           Buildweeks
         </Link>
-        <nav className="ml-auto flex items-center gap-5 text-sm text-zinc-600">
+        <nav className="ml-auto flex items-center gap-5 text-sm text-muted">
           <Link
             href="/help"
             {...(onLeave && { target: "_blank", rel: "noopener" })}

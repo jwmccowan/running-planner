@@ -8,8 +8,8 @@ export const metadata: Metadata = { title: "Privacy · Buildweeks" };
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section>
-      <h2 className="text-base font-semibold text-zinc-900 mb-1">{title}</h2>
-      <div className="text-sm text-zinc-700 leading-relaxed flex flex-col gap-2">{children}</div>
+      <h2 className="text-base font-semibold text-ink mb-1">{title}</h2>
+      <div className="text-sm text-ink-soft leading-relaxed flex flex-col gap-2">{children}</div>
     </section>
   );
 }
@@ -22,7 +22,7 @@ export default async function PrivacyPage() {
       <SiteHeader user={user ?? undefined} />
       <div className="p-4 md:p-6 max-w-2xl mx-auto w-full">
         <h1 className="text-2xl font-bold tracking-tight mb-2">Privacy</h1>
-        <p className="text-sm text-zinc-700 leading-relaxed mb-6">
+        <p className="text-sm text-ink-soft leading-relaxed mb-6">
           Buildweeks is a small personal project. Here&apos;s what it keeps about you.
         </p>
 
@@ -69,7 +69,7 @@ export default async function PrivacyPage() {
             </p>
             <p>
               To revoke access, go to{" "}
-              <Link href="/account" className="text-blue-600 hover:text-blue-800">
+              <Link href="/account" className="link">
                 Account
               </Link>{" "}
               → <strong>Connected apps</strong> and select <strong>Disconnect</strong>. It takes effect
@@ -79,7 +79,7 @@ export default async function PrivacyPage() {
 
           <Section title="Deleting your data">
             <p>
-              <Link href="/account" className="text-blue-600 hover:text-blue-800">
+              <Link href="/account" className="link">
                 Account
               </Link>{" "}
               → <strong>Delete my account</strong> removes your account, your plans, your sessions and your

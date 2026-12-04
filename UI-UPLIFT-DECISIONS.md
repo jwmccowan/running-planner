@@ -65,3 +65,13 @@ Calls made while building #86–#93 without checking in. Go through these before
 
 - Each week's column is at least 28px wide on phones (14px on desktop, as before), so a 24-week plan scrolls inside the chart rather than squeezing into the screen.
 - While the plan is under way, the chart opens scrolled so this week is in the middle (only when the chart actually scrolls; desktop usually fits). SPEC updated.
+
+## #97 Volt brand and colour tokens
+
+- **Tokens beyond the review's list**: the neutral scale needed more steps than paper/surface/line/ink/muted to keep today's look, so there's also `surface-soft` (zinc-50), `line-strong` (zinc-300), `ink-soft` (zinc-700, body text) and `faint` (zinc-400). Risk colours got `-line`, `-ink` and `alert-strong` (danger button hover).
+- **Muted stays zinc-500** (#71717a), not the review's #52525b, so secondary text keeps its distance from body text.
+- **Links**: a `link` utility (ink, 2px underline in `volt-strong` #a8cc12, ink underline on hover). Plain volt underlines were barely visible on white; the slightly deeper volt keeps them readable as links.
+- **Primary button**: volt with ink text, `volt-strong` on hover. Danger buttons stay alert red with paper text.
+- **Drop targets and focus outlines** are ink (they were blue). The "plan was reloaded" notice is neutral (surface, line), not blue.
+- **`here` tokens stay** until #101 replaces them with volt labels, and the chart and home sparkline keep their current colours until #98.
+- **Sign-in chart**: a made-up 12-week build drawn as static SVG beside the button, run weeks grey, this week volt, later weeks light, on the ideal-range band. Decorative (`aria-hidden`).

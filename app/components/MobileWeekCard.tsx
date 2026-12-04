@@ -33,7 +33,7 @@ export default function MobileWeekCard({
     <div
       data-mobile-week={summary.startDate}
       data-current-week={current || undefined}
-      className="md:hidden border-b border-zinc-200 py-3"
+      className="md:hidden border-b border-line py-3"
     >
       <button
         onClick={onToggle}
@@ -47,7 +47,7 @@ export default function MobileWeekCard({
         <span className="ml-auto">
           <AcuteTotal summary={summary} />
         </span>
-        <span className="text-zinc-400 w-3">{expanded ? "▾" : "▸"}</span>
+        <span className="text-faint w-3">{expanded ? "▾" : "▸"}</span>
       </button>
 
       {expanded ? (
@@ -91,7 +91,7 @@ export default function MobileWeekCard({
                 data-status={a.status ?? "planned"}
                 aria-label={statusLabel(a.status)}
                 title={statusLabel(a.status)}
-                className="w-11 shrink-0 flex items-center justify-center active:bg-black/10"
+                className="w-11 shrink-0 flex items-center justify-center active:bg-ink/10"
               >
                 <StatusIcon status={a.status} />
               </button>
@@ -101,7 +101,7 @@ export default function MobileWeekCard({
       )}
 
       <div className="mt-2 flex items-center gap-1">
-        <span className="text-xs text-zinc-400 mr-1">Edit day</span>
+        <span className="text-xs text-faint mr-1">Edit day</span>
         {dates.map((date, i) => {
           const hasActivities = activities.some((a) => a.date === date);
           return (
@@ -111,13 +111,13 @@ export default function MobileWeekCard({
               aria-current={date === today ? "date" : undefined}
               onClick={() => onDayEdit(date)}
               aria-label={`Edit ${WEEKDAYS[i]} ${date}${date === today ? " (today)" : ""}`}
-              className={`relative flex-1 h-9 rounded border text-xs active:bg-zinc-100 ${
-                date === today ? "border-here bg-here-soft text-here font-semibold" : "border-zinc-200 text-zinc-600"
+              className={`relative flex-1 h-9 rounded border text-xs active:bg-surface ${
+                date === today ? "border-here bg-here-soft text-here font-semibold" : "border-line text-muted"
               }`}
             >
               {WEEKDAY_LETTERS[i]}
               {hasActivities && (
-                <span className="absolute bottom-1 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full bg-zinc-400" />
+                <span className="absolute bottom-1 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full bg-faint" />
               )}
             </button>
           );

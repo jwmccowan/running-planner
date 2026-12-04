@@ -10,7 +10,7 @@ export function acuteColor(summary: WeekSummaryType): string {
   const level = acuteLevel(summary);
   if (level === "alert") return "text-alert";
   if (level === "warning") return "text-warning";
-  return "text-zinc-800";
+  return "text-ink";
 }
 
 // The level in words, when there's something to say
@@ -38,7 +38,7 @@ export function AcuteTotal({ summary }: { summary: WeekSummaryType }) {
 
 // The week's date range turns blue instead of showing a visible badge, so the summary line doesn't wrap
 export function weekRangeColor(current: boolean) {
-  return current ? "text-here" : "text-zinc-900";
+  return current ? "text-here" : "text-ink";
 }
 
 export function ThisWeekLabel() {
@@ -57,7 +57,7 @@ export function AddPriorWeeksPrompt({ onClick }: { onClick: () => void }) {
         onClick();
       }}
       title="Your running before the plan starts, so early weeks have something to compare against"
-      className="text-xs text-blue-600 hover:text-blue-800"
+      className="text-xs link"
     >
       Add prior weeks
     </button>
@@ -101,7 +101,7 @@ function HelpLink() {
       target="_blank"
       rel="noopener"
       onClick={(e) => e.stopPropagation()}
-      className="text-xs text-blue-600 hover:text-blue-800"
+      className="text-xs link"
     >
       What these mean
     </Link>
@@ -115,8 +115,8 @@ function RangeBar({ summary }: { summary: WeekSummaryType }) {
   const max = Math.max(high * 1.25, summary.acuteDistance * 1.05, 1);
   const at = (km: number) => `${(Math.min(km, max) / max) * 100}%`;
   return (
-    <div aria-hidden className="relative h-2 my-1.5 rounded-full bg-zinc-100">
-      <span className="absolute inset-y-0 rounded-full bg-zinc-300" style={{ left: at(low), width: `calc(${at(high)} - ${at(low)})` }} />
+    <div aria-hidden className="relative h-2 my-1.5 rounded-full bg-surface">
+      <span className="absolute inset-y-0 rounded-full bg-line-strong" style={{ left: at(low), width: `calc(${at(high)} - ${at(low)})` }} />
       <span
         className={`absolute -top-1 h-4 w-[3px] -translate-x-1/2 rounded-full bg-current ${acuteColor(summary)}`}
         style={{ left: at(summary.acuteDistance) }}
@@ -129,7 +129,7 @@ function Stat({ name, value, label, className = "" }: { name: string; value: Rea
   return (
     <div data-stat={name}>
       <div className={`text-base font-semibold leading-tight tabular-nums ${className}`}>{value}</div>
-      <div className="text-xs text-zinc-500 leading-snug">{label}</div>
+      <div className="text-xs text-muted leading-snug">{label}</div>
     </div>
   );
 }
@@ -158,7 +158,7 @@ export function WeekStats({
           {formatNumber(summary.acuteDistance)} <span className="text-sm font-semibold">km</span>
         </div>
         <RangeBar summary={summary} />
-        <div className="text-xs text-zinc-500 leading-snug">
+        <div className="text-xs text-muted leading-snug">
           <div>
             {summary.idealAcuteRange
               ? `Ideal ${formatNumber(summary.idealAcuteRange[0])}–${formatDistance(summary.idealAcuteRange[1])}`
@@ -210,7 +210,7 @@ export function WeekStats({
             e.stopPropagation();
             onGenerate();
           }}
-          className="text-xs text-blue-600 hover:text-blue-800"
+          className="text-xs link"
         >
           Generate week…
         </button>

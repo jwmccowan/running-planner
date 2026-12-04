@@ -15,7 +15,7 @@ export function longRunDescription(distance: number, check: LongRunCheck): strin
 export function longRunColor(check: LongRunCheck | null): string {
   if (check?.level === "alert") return "text-alert";
   if (check?.level === "warning") return "text-warning";
-  return "text-zinc-800";
+  return "text-ink";
 }
 
 // A ▲ before a run that's a big jump on the longest run in the previous weeks
