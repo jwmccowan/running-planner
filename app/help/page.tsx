@@ -215,12 +215,13 @@ export default async function HelpPage() {
               looks calm.
             </p>
             <ul className="flex flex-wrap gap-2">
-              <li className="px-2 py-0.5 rounded bg-surface text-ink">Easy run</li>
-              <li className="px-2 py-0.5 rounded bg-surface text-ink font-semibold">Long run</li>
-              <li className="px-2 py-0.5 rounded bg-intense-soft text-intense-ink">Workout or race</li>
+              <li className="px-2 py-0.5 rounded border border-line-strong bg-paper text-ink">Easy run</li>
+              <li className="px-2 py-0.5 rounded border border-transparent bg-surface text-ink">Easy run, done</li>
+              <li className="px-2 py-0.5 rounded border border-l-[3px] border-line-strong border-l-ink bg-paper text-ink font-semibold">Long run</li>
+              <li className="px-2 py-0.5 rounded border border-l-[3px] border-intense-soft border-l-intense bg-paper text-intense-ink">Workout or race</li>
               <li className="px-2 py-0.5 rounded border border-dashed border-line-strong text-muted">Gym</li>
             </ul>
-            <p>Workouts and races are indigo because they&apos;re intense. Gym sessions don&apos;t count toward your running load, so they stay in the background.</p>
+            <p>Planned runs are outlined and done runs filled in, so you can see how far through the plan you are. Long runs have a dark edge, and workouts and races are indigo because they&apos;re intense. Gym sessions don&apos;t count toward your running load, so they stay in the background.</p>
           </Section>
         </div>
 

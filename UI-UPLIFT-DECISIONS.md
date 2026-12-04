@@ -82,3 +82,9 @@ Calls made while building #86–#93 without checking in. Go through these before
 - **This week**: the column is tinted `volt/40` and its week number sits on a volt tag; "This week" joins the legend only while the plan is under way. No separate "This week" text tag under the column: it doesn't fit a 14px column.
 - **Range band**: a new `range` token (#e4e4e7) with a `faint` hairline along the top of the range.
 - **Home sparkline**: this week in volt unless it's a risk week, which stays amber or red.
+
+## #99 Chips
+
+- **Planned**: paper with a `line-strong` outline. **Done**: filled (`surface`, or `intense-soft` for workouts and races) with no outline. Every chip keeps a 1px border (transparent when filled) so planned and done chips are the same size.
+- **Long runs**: a 3px ink left edge, planned or done, plus semibold. **Workouts and races**: a 3px indigo left edge when planned; the indigo fill replaces it when done.
+- The help page's colour key shows the planned and done looks.

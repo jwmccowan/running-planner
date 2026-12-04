@@ -18,16 +18,23 @@ export function nextStatus(current: ActivityStatus | undefined): ActivityStatus 
   return undefined;
 }
 
-// Colour is for risk (DESIGN.md), so run types are neutral: intense sessions get indigo, long runs more weight,
-// and gym sessions, which don't count toward load, recede behind a dashed outline
+// Colour is for risk (DESIGN.md), so run types are neutral: intense sessions get indigo, long runs an ink edge,
+// and gym sessions, which don't count toward load, recede behind a dashed outline.
+// Planned runs are open and done runs filled, like the chart's light and solid bars
 export function chipColor(activity: Activity): string {
   if (activity.type === "gym") return "border border-dashed border-line-strong text-muted";
-  if (activity.status === "missed") return "bg-surface-soft text-faint";
+  if (activity.status === "missed") return "border border-transparent bg-surface-soft text-faint";
+  const done = activity.status === "completed";
   switch (activity.runType) {
-    case "easy":    return "bg-surface text-ink";
-    case "long":    return "bg-surface text-ink font-semibold";
+    case "easy":
+      return done ? "border border-transparent bg-surface text-ink" : "border border-line-strong bg-paper text-ink";
+    case "long":
+      return `border border-l-[3px] border-l-ink font-semibold text-ink ${done ? "border-transparent bg-surface" : "border-line-strong bg-paper"}`;
     case "workout":
-    case "race":    return "bg-intense-soft text-intense-ink";
+    case "race":
+      return done
+        ? "border border-transparent bg-intense-soft text-intense-ink"
+        : "border border-l-[3px] border-intense-soft border-l-intense bg-paper text-intense-ink";
   }
 }
 
