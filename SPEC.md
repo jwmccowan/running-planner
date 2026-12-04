@@ -104,7 +104,7 @@ The following values should be defined centrally so they're easy to change:
 | `chronicWeeks`     | 4       | Number of weeks for chronic load average |
 | `acuteRangeLow`    | 0.8     | Lower multiplier for ideal acute range   |
 | `acuteRangeHigh`   | 1.3     | Upper multiplier for ideal acute range   |
-| `acuteRangeWarning` | 1.28   | Multiplier above which acute distance is a warning |
+| `acuteRangeWarning` | 1.3    | Multiplier above which acute distance is a warning |
 | `acuteRangeAlert`  | 1.4     | Multiplier above which acute distance is an alert |
 | `easyTargetPercent` | 80     | Percent easy a week aims for             |
 | `easyWarningPercent` | 70    | Percent easy below which a week is a warning |
@@ -131,7 +131,7 @@ A calendar grid, one row per week, columns for Mon–Sun. Each cell shows the da
 While the plan is under way (today is between its first Monday and last Sunday, by the browser's date), today's day is outlined in blue with "Today", and the current week is labelled **This week**. The plan opens with the current week expanded and scrolled into view, just below the sticky header; in the first week it's only expanded, so the load chart stays in view.
 
 Colour coding (see DESIGN.md: colour is for risk only, neutral → amber → red):
-- Acute distance: neutral up to 1.28× chronic distance, **amber** above 1.28× up to 1.4× (at or just past the top of the range), **red** above 1.4×. Below the range (under 0.8×) is neutral with the words "below range": it's usually a down week or a taper, not a risk
+- Acute distance: neutral up to 1.3× chronic distance, **amber** above 1.3× up to 1.4× (above the range), **red** above 1.4×. Below the range (under 0.8×) is neutral with the words "below range": it's usually a down week or a taper, not a risk
 - Percent easy: neutral at 70% or more, **amber** below 70%, never red. Below the 80% target it says so in words, e.g. "72% easy · target 80%"
 - Longest run: neutral within 10% of the previous 6 weeks, **amber** above 10%, **red** above 30%
 - Runs over 10% or 30% get an amber or red ▲ in the calendar, with the numbers on hover
@@ -140,7 +140,7 @@ Colour coding (see DESIGN.md: colour is for risk only, neutral → amber → red
 
 Above the calendar, a chart shows the whole plan with one column per week:
 
-- **Acute distance** as bars, coloured like the week summary (neutral, amber above 1.28× chronic, red above 1.4×; neutral with no history), with the same words as the summary on hover and in the table. The bar is solid for what was run and light for what's still to run, with an outline at the week's planned distance, so a missed run or a short run shows as a gap
+- **Acute distance** as bars, coloured like the week summary (neutral, amber above 1.3× chronic, red above 1.4×; neutral with no history), with the same words as the summary on hover and in the table. The bar is solid for what was run and light for what's still to run, with an outline at the week's planned distance, so a missed run or a short run shows as a gap
 - **Ideal acute range** as a shaded band behind the bars
 - **Longest run** as a line, with an amber or red ▲ on weeks whose longest run is a warning or alert. Weeks with no runs break the line
 - **Block bars** as vertical separators

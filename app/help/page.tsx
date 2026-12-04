@@ -67,11 +67,14 @@ export default async function HelpPage() {
               {`By default, ${low}–${high}× your chronic distance. Staying inside it means changing your load gradually rather than in big jumps. `}
             </p>
             <p>
-              {`Acute distance turns amber above ${config.acuteRangeWarning}× your chronic distance, near the top of the range, and red above ${config.acuteRangeAlert}×, with a ▲. A week below the range is shown in plain text with the words “below range”: it's usually a planned down week or a taper, not a problem.`}
+              {`Acute distance turns amber above ${config.acuteRangeWarning}× your chronic distance, above the range, and red above ${config.acuteRangeAlert}×, with a ▲. A week below the range is shown in plain text with the words “below range”: it's usually a planned down week or a taper, not a problem.`}
             </p>
             <p>
               The range comes from the acute:chronic workload ratio, a popular but debated guideline. Treat it
               as a prompt to think, not a rule.
+            </p>
+            <p>
+              {`Here the ratio compares a week with the ${config.chronicWeeks} weeks before it, not including it, so it reads a little higher than in studies that include the current week.`}
             </p>
           </Section>
 

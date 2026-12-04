@@ -5,7 +5,7 @@ import { ACUTE_LEVEL_TEXT, acuteLevel, belowEasyTarget, easyLevel } from "@/lib/
 import type { WeekSummary as WeekSummaryType } from "@/lib/types";
 import { formatIncrease, longRunColor } from "./LongRunMarker";
 
-// Neutral unless the week is a risk: amber near the top of the range, red well above it
+// Neutral unless the week is a risk: amber above the range, red well above it
 export function acuteColor(summary: WeekSummaryType): string {
   const level = acuteLevel(summary);
   if (level === "alert") return "text-alert";

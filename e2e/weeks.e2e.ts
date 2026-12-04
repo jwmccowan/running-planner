@@ -195,7 +195,7 @@ test("acute distance is neutral in range, amber or red above it, and says when i
   const level = (start: string) => week(page, start).locator("[data-acute-level]");
   await expect(level("2026-12-07")).toHaveAttribute("data-acute-level", "warning");
   await expect(level("2026-12-07")).toHaveClass(/text-warning/);
-  await expect(level("2026-12-07")).toContainText("27 km, near the top of the range");
+  await expect(level("2026-12-07")).toContainText("27 km, above the range");
   await expect(level("2026-12-14")).toHaveAttribute("data-acute-level", "below");
   await expect(level("2026-12-14")).toHaveAttribute("title", "below range");
   await expect(level("2026-12-14")).not.toHaveClass(/text-(warning|alert)/);

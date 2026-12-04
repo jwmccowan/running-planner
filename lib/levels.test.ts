@@ -14,10 +14,10 @@ describe("acuteLevel", () => {
     expect(level(30, null)).toBeNull();
   });
 
-  it("is neutral in range, a warning above 1.28× and an alert above 1.4×, but not at exactly those", () => {
+  it("is neutral in range, a warning above 1.3× and an alert above 1.4×, but not at exactly those", () => {
     expect(level(80)).toBe("ok");
-    expect(level(128)).toBe("ok");
-    expect(level(128.1)).toBe("warning");
+    expect(level(130)).toBe("ok");
+    expect(level(130.1)).toBe("warning");
     expect(level(140)).toBe("warning");
     expect(level(140.1)).toBe("alert");
   });

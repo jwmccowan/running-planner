@@ -5,7 +5,7 @@ export const config = {
   acuteRangeLow: 0.8,
   acuteRangeHigh: 1.3,
   // Acute distance is a warning above this multiple of chronic distance, and an alert above the next
-  acuteRangeWarning: 1.28,
+  acuteRangeWarning: 1.3,
   acuteRangeAlert: 1.4,
   easyTargetPercent: 80,
   easyWarningPercent: 70,

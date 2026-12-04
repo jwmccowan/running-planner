@@ -42,7 +42,7 @@ describe("formatPlan", () => {
     );
     expect(thresholds).toBe(
       "Thresholds (app defaults, not advice): acute distance should be within 0.8–1.3× chronic distance " +
-        "(the average of the previous 4 weeks), and is a warning above 1.28× and an alert above 1.4× (below the " +
+        "(the average of the previous 4 weeks), and is a warning above 1.3× and an alert above 1.4× (below the " +
         "range is usually a down week, not a risk); at least 80% of distance easy, and a warning below 70%; a run " +
         "is a warning when it's more than 10% longer than the longest run in the previous 6 weeks, an alert above 30%, and never " +
         "flagged for 1 km or less. Done runs count the distance actually run; missed runs and gym sessions " +
