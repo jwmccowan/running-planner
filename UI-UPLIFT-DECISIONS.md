@@ -49,3 +49,9 @@ Calls made while building #86–#93 without checking in. Go through these before
 - **Block 1** gets a label at the top of the plan only once there's a second block; a plan with no bars has no labels.
 - **Edit blocks**: the label becomes a draggable chip with a grip icon and an × ("Remove block"); block 1's label can't be dragged or removed. The "+ block" buttons between weeks show on hover or focus with a mouse, and always on phones. Block names are still for later.
 - SPEC's Blocks section and the help page now describe labelled rules instead of grey bars.
+
+## #91 Consent page
+
+- The page shows the Buildweeks mark and name above the question, then "<app> wants to:" with three ticked lines (see your plans, their weeks, activities and notes; add, change, move and delete activities, saved straight away; know your name and email), what it can't do (create or delete plans, change settings), and that it can be disconnected from Account. "Signed in as …" stays.
+- The logo SVG moved into a shared `LogoMark` component.
+- Not checked by screenshot (it needs the OAuth flow); the MCP browser tests cover its text and buttons. Worth a look in the preview.

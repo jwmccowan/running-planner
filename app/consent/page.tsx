@@ -3,7 +3,9 @@ import { headers } from "next/headers";
 import { verifyOAuthQueryParams } from "@better-auth/oauth-provider";
 import { oauthConsentAction } from "@/app/actions";
 import Button from "@/app/components/Button";
-import SiteHeader from "@/app/components/SiteHeader";
+import Link from "next/link";
+import { Check } from "lucide-react";
+import SiteHeader, { LogoMark } from "@/app/components/SiteHeader";
 import { auth } from "@/lib/auth";
 import { requireUser } from "@/lib/session";
 
@@ -39,10 +41,32 @@ export default async function ConsentPage({
       <div className="p-6 max-w-md mx-auto w-full">
         {query && client ? (
           <>
+            <div className="flex items-center gap-2 mb-4 text-ink">
+              <LogoMark size={32} />
+              <span className="text-lg font-bold tracking-tight">Buildweeks</span>
+            </div>
             <h1 className="text-2xl font-bold tracking-tight mb-2">Allow access to your plans?</h1>
-            <p className="text-sm text-zinc-700 leading-relaxed mb-2">
-              <strong className="break-words">{client.client_name ?? "An app"}</strong> wants to see and edit
-              your Buildweeks plans, and to know your name and email.
+            <p className="text-sm text-zinc-700 leading-relaxed mb-3">
+              <strong className="break-words">{client.client_name ?? "An app"}</strong> wants to:
+            </p>
+            <ul data-consent-access className="text-sm text-zinc-700 leading-relaxed mb-3 flex flex-col gap-1.5">
+              {[
+                "See your plans: their weeks, activities and notes",
+                "Add, change, move and delete activities, saved straight away",
+                "Know your name and email",
+              ].map((item) => (
+                <li key={item} className="flex gap-2">
+                  <Check size={16} aria-hidden className="mt-0.5 shrink-0 text-zinc-500" />
+                  {item}
+                </li>
+              ))}
+            </ul>
+            <p className="text-sm text-zinc-500 leading-relaxed mb-3">
+              It can&apos;t create or delete plans or change their settings. You can disconnect it any time from{" "}
+              <Link href="/account" className="text-blue-600 hover:text-blue-800">
+                Account
+              </Link>
+              .
             </p>
             <p className="text-sm text-zinc-500 leading-relaxed mb-6">
               Signed in as {user.email}. Only allow apps you started connecting yourself.

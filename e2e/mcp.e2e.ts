@@ -138,7 +138,8 @@ test("after you allow a client on the consent page, its token lists only your pl
   const verifier = await startAuthorization(page, clientId);
   await expect(page).toHaveURL(/\/consent\?/);
   await expect(page.getByRole("heading", { name: "Allow access to your plans?" })).toBeVisible();
-  await expect(page.getByText("Test MCP client wants to see and edit your Buildweeks plans")).toBeVisible();
+  await expect(page.getByText("Test MCP client wants to:")).toBeVisible();
+  await expect(page.locator("[data-consent-access]")).toContainText("Add, change, move and delete activities");
   await expect(page.getByText(`Signed in as ${me.email}`)).toBeVisible();
   await page.getByRole("button", { name: "Allow" }).click();
 
