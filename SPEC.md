@@ -47,8 +47,8 @@ The top-level object. Activities are grouped into the plan's weeks by their date
 | `priorLongestRun`      | number \| null | Longest run (km) in the 6 weeks before `startDate`, if known          |
 | `blockStarts`          | string[]   | ISO Mondays where a new block begins (see [Blocks](#blocks))              |
 
-- `name`, `startDate` and `weekCount` are edited from the **Plan settings** dialog in the plan header. Changing the start date can either move the activities and blocks with it, or leave them on their dates (adding or removing weeks at the start, with the end date fixed). Activities that end up outside the plan's weeks are deleted after a warning; block bars outside the plan are dropped.
-- `priorWeeklyDistances` and `priorLongestRun` give the early weeks enough history for chronic distance and the longest run check. Both are edited from the **Prior weeks** dialog in the plan header.
+- `name`, `startDate` and `weekCount` are edited from the **Plan settings** dialog, in the plan's menu. Changing the start date can either move the activities and blocks with it, or leave them on their dates (adding or removing weeks at the start, with the end date fixed). Activities that end up outside the plan's weeks are deleted after a warning; block bars outside the plan are dropped.
+- `priorWeeklyDistances` and `priorLongestRun` give the early weeks enough history for chronic distance and the longest run check. Both are edited from the **Prior weeks** dialog, in the plan's menu.
 
 ## Calculations
 
@@ -72,6 +72,7 @@ All calculations operate on **running activities only** (type: "run"). Done runs
 | Ideal acute range (low)   | Chronic distance × 0.8                                         |
 | Ideal acute range (high)  | Chronic distance × 1.3                                         |
 | Week-over-week change     | (Current acute − Previous acute) / Previous acute × 100        |
+| Acute vs chronic change   | (Current acute − Chronic distance) / Chronic distance × 100    |
 | Longest run vs prev week  | Current longest − Previous week's longest                      |
 | Longest run vs 4-wk avg   | Current longest − Average of longest runs over previous 4 weeks |
 
@@ -90,9 +91,9 @@ Each run is compared with the longest run in the 6 weeks (42 days) before its da
 
 - For runs whose 6-week window starts before the plan, `priorLongestRun` counts as one of the earlier runs.
 - Missed runs and runs of 0 km aren't checked and don't count as earlier runs. A run with no earlier runs (and no prior longest run) isn't checked.
-- Over 10% is a **warning** (amber ▲ on the run), over 15% an **alert** (red ▲). Exactly 10% or 15% doesn't count.
+- Over 10% is a **warning** (amber ▲ on the run), over 30% an **alert** (red ▲). Exactly 10% or 30% doesn't count.
 - An increase of 1 km or less is never flagged, so small steps on short runs (4.5 → 5.5 km is +22%) don't get a ▲.
-- The week summary shows the week's longest run with its increase: green within 10%, amber for a warning, red for an alert, uncoloured when it isn't checked.
+- The week summary shows the week's longest run with its increase: uncoloured within 10% or when it isn't checked, amber for a warning, red for an alert.
 
 ### Configuration
 
@@ -103,9 +104,13 @@ The following values should be defined centrally so they're easy to change:
 | `chronicWeeks`     | 4       | Number of weeks for chronic load average |
 | `acuteRangeLow`    | 0.8     | Lower multiplier for ideal acute range   |
 | `acuteRangeHigh`   | 1.3     | Upper multiplier for ideal acute range   |
+| `acuteRangeWarning` | 1.28   | Multiplier above which acute distance is a warning |
+| `acuteRangeAlert`  | 1.4     | Multiplier above which acute distance is an alert |
+| `easyTargetPercent` | 80     | Percent easy a week aims for             |
+| `easyWarningPercent` | 70    | Percent easy below which a week is a warning |
 | `longRunLookbackWeeks` | 6   | Weeks a run is compared against          |
 | `longRunWarningPercent` | 10 | Increase above which a run is a warning  |
-| `longRunAlertPercent` | 15   | Increase above which a run is an alert   |
+| `longRunAlertPercent` | 30   | Increase above which a run is an alert   |
 | `longRunMinFlaggedKm` | 1 | Increase (km) at or below which a run isn't flagged |
 | `generatedIncreasePercent` | 7.5 | Suggested target for a generated week: increase on the bigger of the last two weeks |
 
@@ -118,29 +123,29 @@ A calendar grid, one row per week, columns for Mon–Sun. Each cell shows the da
 - Date range
 - Chronic distance
 - Ideal acute range
-- Acute distance (with week-over-week % change)
+- Acute distance, with its change on last week and on chronic distance, each labelled (e.g. "+3% on last week", "+25% on 4-week average")
 - Percent easy
 - Longest run (with its increase on the previous 6 weeks)
 - Ran vs planned, e.g. "Ran: 35 of 36 planned", once the week has runs marked done or missed. Planned is every run in the week as planned (missed and done ones included); ran is what was run on done runs
 
 While the plan is under way (today is between its first Monday and last Sunday, by the browser's date), today's day is outlined in blue with "Today", and the current week is labelled **This week**. The plan opens with the current week expanded and scrolled into view, just below the sticky header; in the first week it's only expanded, so the load chart stays in view.
 
-Color coding:
-- Acute distance: **green** if within ideal range, **red** if outside
-- Percent easy: **green** if >= 80%, **red** if below
-- Longest run: **green** within 10% of the previous 6 weeks, **amber** above 10%, **red** above 15%
-- Runs over 10% or 15% get an amber or red ▲ in the calendar, with the numbers on hover
+Colour coding (see DESIGN.md: colour is for risk only, neutral → amber → red):
+- Acute distance: neutral up to 1.28× chronic distance, **amber** above 1.28× up to 1.4× (at or just past the top of the range), **red** above 1.4×. Below the range (under 0.8×) is neutral with the words "below range": it's usually a down week or a taper, not a risk
+- Percent easy: neutral at 70% or more, **amber** below 70%, never red. Below the 80% target it says so in words, e.g. "72% easy · target 80%"
+- Longest run: neutral within 10% of the previous 6 weeks, **amber** above 10%, **red** above 30%
+- Runs over 10% or 30% get an amber or red ▲ in the calendar, with the numbers on hover
 
 ### Load chart
 
 Above the calendar, a chart shows the whole plan with one column per week:
 
-- **Acute distance** as bars, coloured like the week summary (green inside the ideal range, red outside, neutral with no history). The bar is solid for what was run and light for what's still to run, with an outline at the week's planned distance, so a missed run or a short run shows as a gap
+- **Acute distance** as bars, coloured like the week summary (neutral, amber above 1.28× chronic, red above 1.4×; neutral with no history), with the same words as the summary on hover and in the table. The bar is solid for what was run and light for what's still to run, with an outline at the week's planned distance, so a missed run or a short run shows as a gap
 - **Ideal acute range** as a shaded band behind the bars
 - **Longest run** as a line, with an amber or red ▲ on weeks whose longest run is a warning or alert. Weeks with no runs break the line
 - **Block bars** as vertical separators
 
-Hovering a week (or tapping it on a phone) shows its date range, acute distance with week-over-week change, ran vs planned (once the week has done or missed runs), ideal range and longest run. Clicking a week (or **Show week** after a tap) scrolls to it and expands it. The chart follows edits, undo and redo like the rest of the stats. On a phone it fits the width; long plans scroll inside the chart, never the page. A visually hidden table gives screen readers the same numbers.
+Hovering a week (or tapping it on a phone) shows its date range, acute distance with its labelled changes on last week and on chronic distance, ran vs planned (once the week has done or missed runs), ideal range and longest run. Clicking a week (or **Show week** after a tap) scrolls to it and expands it. The chart follows edits, undo and redo like the rest of the stats. On a phone it fits the width; long plans scroll inside the chart, never the page. A visually hidden table gives screen readers the same numbers.
 
 ### Editing
 
@@ -151,7 +156,7 @@ Clicking a day cell opens an editor for that day's activities. The user can:
 - For a run marked done, change what was run (distance and intense distance) next to the plan
 - Add or remove activities on that day
 
-The status button on each activity cycles planned → done → missed. Done logs the run as planned; a run that went differently is edited in the day editor. A done run whose distance differs from the plan shows the plan struck out before what was run, e.g. "Easy run (~~8~~ 7 km)"; screen readers and the hover text get "7 km, 8 km planned". A run that wasn't planned is added and marked done the same way.
+The status button on each activity cycles planned → done → missed. Done logs the run as planned; a run that went differently is edited in the day editor. A done run whose distance differs from the plan shows the plan struck out before what was run, e.g. "River loop (~~8~~ 7 km)"; screen readers and the hover text get "7 km, 8 km planned". A run that wasn't planned is added and marked done the same way.
 
 All stats update live as edits are made.
 
@@ -212,7 +217,7 @@ These are not part of v1 but the data model and state management should not prec
 Weeks are grouped into blocks (mesocycles), visually separated by a grey bar. Blocks can be any length.
 
 - A plan stores `blockStarts`: the ISO Mondays where a new block begins. The first week of the plan never has a bar.
-- Bars are edited in an **Edit blocks** mode, toggled from the plan header. Outside the mode, bars are plain separators with no controls.
+- Bars are edited in an **Edit blocks** mode, toggled from the plan's menu. Outside the mode, bars are plain separators with no controls.
 - In the mode, the user can add a bar in any gap between weeks, remove a bar, or drag a bar to another week. A bar can't be dropped on the first week or on a week that already has one.
 - Block edits share the undo history and save state with other plan edits.
 
