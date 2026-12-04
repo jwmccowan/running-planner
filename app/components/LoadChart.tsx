@@ -283,7 +283,6 @@ export default function LoadChart({
                       onClick={() => handleClick(i)}
                       className="relative flex-1 h-full cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ink"
                     >
-                      {i === currentIndex && <span className="absolute inset-0 bg-volt/10" />}
                       {i === currentIndex && <span data-chart-this-week className="absolute inset-x-0 -bottom-1 h-1 bg-volt" />}
                       {active === i && <span className="absolute inset-0 bg-ink/5" />}
                       {s.idealAcuteRange && (

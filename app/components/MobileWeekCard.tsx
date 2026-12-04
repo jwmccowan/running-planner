@@ -33,7 +33,7 @@ export default function MobileWeekCard({
     <div
       data-mobile-week={summary.startDate}
       data-current-week={current || undefined}
-      className={`md:hidden border-b border-line py-3 ${current ? "-mx-4 px-4 bg-volt/10" : ""}`}
+      className="md:hidden border-b border-line py-3"
     >
       <button
         onClick={onToggle}
