@@ -31,7 +31,7 @@
 | 5m | Autosave (#69)            | done   | PR #82      |
 | 5n | Reload a plan changed elsewhere when you come back to it | in progress | PR #83 |
 | 7  | Design language: bring the app in line with DESIGN.md | done | PR #95 |
-| 7a | Dark mode (#103)          | done   |             |
+| 7a | Dark mode (#103)          | done   | PR #106     |
 
 ## Decisions
 
