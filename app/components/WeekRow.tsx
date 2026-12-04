@@ -32,7 +32,7 @@ export default function WeekRow({
     <div
       data-week-start={summary.startDate}
       data-current-week={current || undefined}
-      className="hidden md:grid gap-px"
+      className={`hidden md:grid gap-px rounded ${current ? "bg-volt/10" : ""}`}
       style={{ gridTemplateColumns: 'minmax(0, 1.3fr) repeat(7, minmax(0, 1fr))' }}
     >
       <div
