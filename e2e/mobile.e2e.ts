@@ -1,4 +1,4 @@
-import { accountMenuButton, dialog, expect, run, waitForSave, test, type TestUser } from "./support/fixtures";
+import { accountMenuButton, dialog, expect, run, stat, waitForSave, test, type TestUser } from "./support/fixtures";
 import type { Page } from "@playwright/test";
 
 test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
@@ -31,7 +31,7 @@ test("pages fit the screen with no sideways scrolling", async ({ page, signIn, s
   await expect(page.locator("[data-week-start]").first()).toBeHidden();
   await expect(mobileWeek(page, "2026-12-07")).toBeVisible();
 
-  await mobileWeek(page, "2026-12-07").getByText("Easy run").click();
+  await mobileWeek(page, "2026-12-07").getByText("Easy", { exact: true }).click();
   await expect(dialog(page).getByRole("button", { name: "Save" })).toBeInViewport();
 });
 
@@ -44,7 +44,7 @@ test("form fields are at least 16px so iOS doesn't zoom in when they're focused"
       .evaluateAll((fields) => fields.map((f) => parseFloat(getComputedStyle(f).fontSize)));
 
   await page.goto(`/plans/${plan.id}`);
-  await mobileWeek(page, "2026-12-07").getByText("Easy run").click();
+  await mobileWeek(page, "2026-12-07").getByText("Easy", { exact: true }).click();
   expect(Math.min(...(await fieldSizes()))).toBeGreaterThanOrEqual(16);
   await dialog(page).getByRole("button", { name: "Cancel" }).click();
 
@@ -62,7 +62,7 @@ test("the day editor's remove button stays inside its activity box", async ({ pa
   const me = await signIn();
   const plan = await seedWeek(seedPlan, me);
   await page.goto(`/plans/${plan.id}`);
-  await mobileWeek(page, "2026-12-07").getByText("Easy run").click();
+  await mobileWeek(page, "2026-12-07").getByText("Easy", { exact: true }).click();
 
   const remove = dialog(page).getByRole("button", { name: "Remove activity" });
   const box = await remove.locator("xpath=ancestor::div[contains(@class, 'border-zinc-200')][1]").boundingBox();
@@ -79,10 +79,10 @@ test("week cards list activities; tapping one edits its day", async ({ page, sig
   const firstWeek = mobileWeek(page, "2026-12-07");
   await expect(firstWeek).toContainText("Dec 7 – Dec 13");
   await expect(firstWeek).toContainText("20 km");
-  await expect(firstWeek.getByRole("listitem")).toHaveText([/Tue\s*Easy run\s*6 km/, /Sun\s*▲\s*Long run\s*14 km/]);
+  await expect(firstWeek.getByRole("listitem")).toHaveText([/Tue\s*Easy\s*6 km/, /Sun\s*▲\s*Long\s*14 km/]);
   await expect(firstWeek.getByRole("img", { name: /^14 km is \+133.3% on your longest run/ })).toBeVisible();
 
-  await firstWeek.getByText("Long run").click();
+  await firstWeek.getByText("Long", { exact: true }).click();
   await expect(dialog(page).getByRole("heading")).toHaveText("Sunday, December 13, 2026");
   await dialog(page).locator("input[type=number]").first().fill("16");
   await dialog(page).getByRole("button", { name: "Save" }).click();
@@ -92,13 +92,13 @@ test("week cards list activities; tapping one edits its day", async ({ page, sig
   expect((await dbPlan(plan.id, me)).activities.find((a) => a.id === "long")?.distance).toBe(16);
 });
 
-test("week cards strike out the plan of a run that went differently", async ({ page, signIn, seedPlan }) => {
+test("week cards show what was run, then the plan, for a run that went differently", async ({ page, signIn, seedPlan }) => {
   const me = await signIn();
   const ran = run("easy", "2026-12-08", 8, { status: "completed", actual: { distance: 7, intenseDistance: 0 } });
   const plan = await seedPlan(me, { weekCount: 3, activities: [ran] });
   await page.goto(`/plans/${plan.id}`);
   const row = mobileWeek(page, "2026-12-07").getByRole("listitem");
-  await expect(row.locator("s")).toHaveText("8");
+  await expect(row.locator("span[aria-hidden=true]")).toHaveText("7 / 8 km");
   await expect(row.locator(".sr-only")).toHaveText("7 km, 8 km planned");
 });
 
@@ -123,12 +123,12 @@ test("the day strip opens empty days, and the status button cycles", async ({ pa
   await dialog(page).getByRole("button", { name: "Save" }).click();
   await expect(firstWeek.getByRole("listitem")).toHaveCount(3);
 
-  const status = firstWeek.getByRole("listitem").first().getByTitle("Toggle status");
-  await expect(status).toHaveText("○");
+  const status = firstWeek.getByRole("listitem").first().locator("[data-status]");
+  await expect(status).toHaveAttribute("data-status", "planned");
   await status.click();
-  await expect(status).toHaveText("✓");
+  await expect(status).toHaveAttribute("data-status", "completed");
   await status.click();
-  await expect(status).toHaveText("✗");
+  await expect(status).toHaveAttribute("data-status", "missed");
 
   await waitForSave(page);
   const saved = await dbPlan(plan.id, me);
@@ -159,9 +159,9 @@ test("week 1 shows the prior weeks prompt, and expanding shows the stats", async
   const firstWeek = mobileWeek(page, "2026-12-07");
 
   await firstWeek.getByRole("button", { name: "Dec 7 – Dec 13" }).click();
-  await expect(firstWeek).toContainText("Chronic distance: —");
-  await expect(firstWeek).toContainText("Percent easy: 100%");
-  await expect(firstWeek).toContainText("Longest run:");
+  await expect(stat(firstWeek, "chronic")).toContainText("—");
+  await expect(stat(firstWeek, "easy")).toHaveText("100%easy");
+  await expect(stat(firstWeek, "longest")).toBeVisible();
 
   await firstWeek.getByRole("button", { name: "Add prior weeks" }).click();
   await expect(dialog(page).getByRole("heading", { name: "Prior weeks" })).toBeVisible();
@@ -181,9 +181,9 @@ test("tapping a week in the load chart shows its numbers, and Show week goes to 
   await page.locator('[data-chart-week="2026-12-14"]').tap();
   await expect(chart.locator("[data-chart-details]")).toContainText("Week 2 · Dec 14 – Dec 20");
   await expect(chart.locator("[data-chart-details]")).toContainText("Acute 28 km");
-  await expect(mobileWeek(page, "2026-12-14")).not.toContainText("Chronic distance");
+  await expect(stat(mobileWeek(page, "2026-12-14"), "chronic")).toHaveCount(0);
 
   await chart.getByRole("button", { name: "Show week ›" }).tap();
-  await expect(mobileWeek(page, "2026-12-14")).toContainText("Chronic distance");
+  await expect(stat(mobileWeek(page, "2026-12-14"), "chronic")).toBeVisible();
   await expect(mobileWeek(page, "2026-12-14")).toBeInViewport();
 });

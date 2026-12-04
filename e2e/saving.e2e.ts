@@ -30,9 +30,9 @@ test("quick edits are saved together", async ({ page, signIn, seedPlan, dbPlan }
   const plan = await seedPlan(me, { activities: [run("a", "2026-12-08", 6), run("b", "2026-12-10", 8)] });
   await page.goto(`/plans/${plan.id}`);
 
-  await day(page, "2026-12-08").getByTitle("Toggle status").click();
-  await day(page, "2026-12-10").getByTitle("Toggle status").click();
-  await day(page, "2026-12-10").getByTitle("Toggle status").click();
+  await day(page, "2026-12-08").locator("[data-status]").click();
+  await day(page, "2026-12-10").locator("[data-status]").click();
+  await day(page, "2026-12-10").locator("[data-status]").click();
   await waitForAutosave(page);
   const saved = await dbPlan(plan.id, me);
   expect(saved.version).toBe(2);

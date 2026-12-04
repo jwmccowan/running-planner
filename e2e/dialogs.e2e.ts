@@ -76,5 +76,5 @@ test("dialogs are named by their heading and their fields by their labels", asyn
   await editor.getByLabel("Distance (km)").fill("8");
   await editor.getByLabel("Intense (km)").fill("2");
   await editor.getByRole("button", { name: "Save" }).click();
-  await expect(day(page, "2026-12-08")).toContainText("Easy run (8 km)");
+  await expect(day(page, "2026-12-08")).toContainText("Easy 8 km");
 });

@@ -1,9 +1,12 @@
 "use client";
 
 import { useState } from "react";
+import { Check, Circle, X } from "lucide-react";
 import { countedDistances, ranDifferently } from "@/lib/actuals";
+import { parseDate, WEEKDAYS } from "@/lib/dates";
 import { formatDistance, formatNumber } from "@/lib/format";
 import { limits } from "@/lib/limits";
+import { DEFAULT_NAMES } from "@/lib/plan-edits";
 import type { Activity, ActivityStatus, LongRunCheck } from "@/lib/types";
 import LongRunMarker from "./LongRunMarker";
 
@@ -28,6 +31,20 @@ export function chipColor(activity: Activity): string {
   }
 }
 
+const SHORT_NAMES: Record<keyof typeof DEFAULT_NAMES, string> = {
+  easy: "Easy",
+  workout: "Workout",
+  long: "Long",
+  race: "Race",
+  gym: "Gym",
+};
+
+// The name to show: a short type word while the name is still the type's default, so chips don't repeat "run"
+export function chipName(activity: Activity): string {
+  const kind = activity.type === "gym" ? "gym" : activity.runType;
+  return activity.name === DEFAULT_NAMES[kind] ? SHORT_NAMES[kind] : activity.name;
+}
+
 // "7 km", or "7 km, 8 km planned" for a done run whose distance differs from the plan
 export function distanceLabel(activity: Activity): string {
   const { distance } = countedDistances(activity);
@@ -41,24 +58,47 @@ export function showsDistance(activity: Activity): boolean {
   return countedDistances(activity).distance > 0 || ranDifferently(activity);
 }
 
-// The distance counted, with the plan struck out before it when a done run differs from it:
-// "~~8~~ 7 km". Screen readers hear "7 km, 8 km planned" instead
+// The distance counted, then the plan when a done run differs from it: "7 / 8 km".
+// Screen readers hear "7 km, 8 km planned" instead
 export function ChipDistance({ activity }: { activity: Activity }) {
   if (!ranDifferently(activity)) return formatDistance(countedDistances(activity).distance);
   return (
     <>
       <span aria-hidden="true" className="whitespace-nowrap">
-        <s className="opacity-60">{formatNumber(activity.distance)}</s> {formatDistance(countedDistances(activity).distance)}
+        {formatNumber(countedDistances(activity).distance)}
+        <span className="opacity-60"> / {formatNumber(activity.distance)}</span> km
       </span>
       <span className="sr-only">{distanceLabel(activity)}</span>
     </>
   );
 }
 
-export function statusIcon(status: ActivityStatus | undefined): string {
-  if (status === "completed") return "✓";
-  if (status === "missed") return "✗";
-  return "○";
+const STATUS_NAMES = { planned: "Planned", completed: "Done", missed: "Missed" } as const;
+const NEXT_ACTIONS = { planned: "mark done", completed: "mark missed", missed: "mark planned" } as const;
+
+// What the status button says it will do, e.g. "Planned: mark done"
+export function statusLabel(status: ActivityStatus | undefined): string {
+  const current = status ?? "planned";
+  return `${STATUS_NAMES[current]}: ${NEXT_ACTIONS[current]}`;
+}
+
+// ○ planned, a filled ✓ done, ✗ missed
+export function StatusIcon({ status }: { status: ActivityStatus | undefined }) {
+  if (status === "completed") {
+    return (
+      <span className="inline-flex size-4 items-center justify-center rounded-full bg-ink text-white">
+        <Check size={11} strokeWidth={3} aria-hidden />
+      </span>
+    );
+  }
+  if (status === "missed") return <X size={14} strokeWidth={2.5} aria-hidden className="text-zinc-500" />;
+  return <Circle size={13} aria-hidden className="text-zinc-400" />;
+}
+
+// "Tue 8"
+function dayHeading(date: string): string {
+  const d = parseDate(date);
+  return `${WEEKDAYS[(d.getUTCDay() + 6) % 7]} ${d.getUTCDate()}`;
 }
 
 function ActivityChip({
@@ -84,17 +124,24 @@ function ActivityChip({
     <div
       draggable
       onDragStart={handleDragStart}
-      className={`flex rounded overflow-hidden text-xs cursor-grab ${chipColor(activity)}`}
+      className={`group flex rounded overflow-hidden text-xs cursor-grab ${chipColor(activity)}`}
     >
       <div className={`flex-1 px-1.5 py-0.5 min-w-0 ${activity.status === "missed" ? "line-through" : ""}`}>
         {children}
       </div>
+      {/* Planned runs are the norm, so their status shows on hover and focus where there's a mouse */}
       <button
         onClick={handleStatusClick}
-        className="px-2 py-0.5 border-l border-black/10 bg-black/5 hover:bg-black/15 shrink-0 leading-none"
-        title="Toggle status"
+        data-status={activity.status ?? "planned"}
+        aria-label={statusLabel(activity.status)}
+        title={statusLabel(activity.status)}
+        className={`px-1.5 py-0.5 shrink-0 flex items-start pt-1 rounded hover:bg-black/10 ${
+          activity.status === undefined
+            ? "[@media(hover:hover)]:opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
+            : ""
+        }`}
       >
-        {statusIcon(activity.status)}
+        <StatusIcon status={activity.status} />
       </button>
     </div>
   );
@@ -115,16 +162,16 @@ function CompactDayCell({
     <div className="p-1 min-h-8 flex flex-col gap-0.5">
       {activities.map((a) => {
         const { distance } = countedDistances(a);
-        const label = showsDistance(a) ? `${a.name} (${distanceLabel(a)})` : a.name;
+        const label = showsDistance(a) ? `${a.name}, ${distanceLabel(a)}` : a.name;
         return (
           <ActivityChip key={a.id} activity={a} onStatusChange={onStatusChange}>
             <span className="truncate block" title={a.notes ? `${label}\n${a.notes}` : label}>
               <LongRunMarker distance={distance} check={runChecks.get(a.id)} />
-              {a.name}
+              <span className="font-medium">{chipName(a)}</span>
               {showsDistance(a) && (
                 <>
-                  {" ("}
-                  <ChipDistance activity={a} />)
+                  {" "}
+                  <ChipDistance activity={a} />
                 </>
               )}
             </span>
@@ -136,39 +183,36 @@ function CompactDayCell({
 }
 
 function ExpandedDayCell({
-  dayNumber,
+  date,
   isToday,
   activities,
-  weekTotal,
   runChecks,
   onStatusChange,
 }: {
-  dayNumber: number;
+  date: string;
   isToday: boolean;
   activities: Activity[];
-  weekTotal: number;
   runChecks: Map<string, LongRunCheck>;
   onStatusChange: (id: string, status: ActivityStatus | undefined) => void;
 }) {
   return (
     <div className={`h-full border min-h-20 p-2 text-sm ${isToday ? "border-here bg-here-soft" : "border-zinc-200"}`}>
       <div className={`text-xs mb-1 ${isToday ? "text-here font-semibold" : "text-zinc-500"}`}>
-        Day #{dayNumber}
+        {dayHeading(date)}
         {isToday && " · Today"}
       </div>
       <div className="flex flex-col gap-1">
         {activities.map((a) => {
           const { distance, intenseDistance } = countedDistances(a);
-          const pct = weekTotal > 0 ? Math.round((distance / weekTotal) * 100) : 0;
           return (
             <ActivityChip key={a.id} activity={a} onStatusChange={onStatusChange}>
-              <div title={ranDifferently(a) ? `${a.name} (${distanceLabel(a)})` : undefined}>
+              <div title={ranDifferently(a) ? `${a.name}, ${distanceLabel(a)}` : undefined}>
                 <LongRunMarker distance={distance} check={runChecks.get(a.id)} />
-                {a.name}
+                <span className="font-medium">{chipName(a)}</span>
                 {showsDistance(a) && (
                   <>
-                    {" ("}
-                    <ChipDistance activity={a} /> · {pct}%)
+                    {" "}
+                    <ChipDistance activity={a} />
                   </>
                 )}
               </div>
@@ -188,10 +232,8 @@ function ExpandedDayCell({
 
 export default function DayCell({
   date,
-  dayNumber,
   isToday,
   activities,
-  weekTotal,
   runChecks,
   expanded,
   onEdit,
@@ -199,10 +241,8 @@ export default function DayCell({
   onActivityMove,
 }: {
   date: string;
-  dayNumber: number;
   isToday: boolean;
   activities: Activity[];
-  weekTotal: number;
   runChecks: Map<string, LongRunCheck>;
   expanded: boolean;
   onEdit: (date: string) => void;
@@ -248,10 +288,9 @@ export default function DayCell({
         className={`h-full cursor-pointer hover:ring-1 hover:ring-blue-300 rounded ${dropRing}`}
       >
         <ExpandedDayCell
-          dayNumber={dayNumber}
+          date={date}
           isToday={isToday}
           activities={activities}
-          weekTotal={weekTotal}
           runChecks={runChecks}
           onStatusChange={onStatusChange}
         />

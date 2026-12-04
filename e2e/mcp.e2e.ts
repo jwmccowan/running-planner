@@ -167,7 +167,7 @@ test("after you allow a client on the consent page, its token lists only your pl
 
   // Saved, so the app shows it
   await page.goto(`/plans/${planId}`);
-  await expect(day(page, "2026-12-08").locator("[draggable=true]")).toContainText("Easy run");
+  await expect(day(page, "2026-12-08").locator("[draggable=true]")).toContainText("Easy");
 });
 
 test("a token with a bad signature is rejected", async ({ page, request, signIn }) => {

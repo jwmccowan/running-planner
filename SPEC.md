@@ -156,7 +156,7 @@ Clicking a day cell opens an editor for that day's activities. The user can:
 - For a run marked done, change what was run (distance and intense distance) next to the plan
 - Add or remove activities on that day
 
-The status button on each activity cycles planned → done → missed. Done logs the run as planned; a run that went differently is edited in the day editor. A done run whose distance differs from the plan shows the plan struck out before what was run, e.g. "River loop (~~8~~ 7 km)"; screen readers and the hover text get "7 km, 8 km planned". A run that wasn't planned is added and marked done the same way.
+The status button on each activity cycles planned → done → missed, and is labelled with what it will do (e.g. "Planned: mark done"). On desktop a planned activity's button shows on hover and focus only; done and missed always show, and on phones every button shows. Done logs the run as planned; a run that went differently is edited in the day editor. A done run whose distance differs from the plan shows what was run, then the plan, e.g. "River loop 7 / 8 km"; screen readers and the hover text get "7 km, 8 km planned". A run that wasn't planned is added and marked done the same way.
 
 All stats update live as edits are made.
 

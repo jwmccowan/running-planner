@@ -1,4 +1,4 @@
-import { test as base, expect, type Page } from "@playwright/test";
+import { test as base, expect, type Locator, type Page } from "@playwright/test";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { testUtils } from "better-auth/plugins";
@@ -103,6 +103,8 @@ export const run = (id: string, date: string, distance: number, extra: Partial<A
 export const week = (page: Page, startDate: string) => page.locator(`[data-week-start="${startDate}"]`);
 export const day = (page: Page, date: string) => page.locator(`[data-date="${date}"]`);
 export const dialog = (page: Page) => page.getByRole("dialog");
+// One number in an expanded week's panel: "acute", "ran", "easy", "chronic" or "longest"
+export const stat = (scope: Locator, name: string) => scope.locator(`[data-stat="${name}"]`);
 // The plan page header (the row with the plan name) holds Undo, Redo, the dialogs' buttons and Save
 export const header = (page: Page) => page.locator("[data-plan-header]");
 export const siteHeader = (page: Page) => page.getByRole("banner");

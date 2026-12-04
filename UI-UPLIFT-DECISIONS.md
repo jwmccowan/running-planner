@@ -15,3 +15,14 @@ Calls made while building #86–#93 without checking in. Go through these before
 - **Chips**: easy and long runs are light grey with ink text, long runs semibold; workouts and races are indigo (by run type, not by whether they have intense distance); gym has a dashed outline and no fill; missed runs are faded with a strike-through. Done runs no longer get a darker shade (the status mark shows it; see #87).
 - **Home plan badges**: "Now" uses the `here` blue; upcoming and past are grey.
 - **MCP `get_plan`** uses the same levels and words: "(+0% on 4-week average): in range", "below range", "near the top of the range (warning)", and "(warning)" after a percent easy under 70%. The thresholds line lists the new levels.
+
+## #87 Week panel and chips
+
+- **Panel layout**: acute distance large, coloured by level, on a range bar (grey band = ideal range, tick = this week; the bar's scale runs to 1.25× the top of the range). Under it: "Ideal 22.8–37.1 km", each change on its own line ("+3% on last week", "+30% on 4-week average"), then the level in words. Then a 2-column grid: ran of planned (only once runs are logged), percent easy, chronic, longest run. Same component on phones.
+- **"Chronic distance" is labelled "4-week average"** (or "2-week average" early in a plan) in the panel. The help page still explains it as chronic distance.
+- **Longest run** reads "15 km" with "longest, +25% on 6 wks" under it; flagged runs get a ▲.
+- **One help link** per panel, "What these mean", opening `/help#acute` in a new tab, next to Generate week….
+- **Chip names**: a run still named its type's default ("Easy run", "Long run") shows the short type word ("Easy", "Long") in medium weight; custom names show as written. Hover text and the MCP still use the full name.
+- **Short runs** read "7 / 8 km" (ran / planned, the plan dimmed). SPEC and the help page updated.
+- **Status button**: lucide icons (○ planned, ✓ in a filled ink circle for done, ✗ missed), labelled with what it does ("Planned: mark done"). On desktop with a mouse, a planned activity's button appears on hover or keyboard focus; done and missed always show. Touch devices (no hover) always show it. Tests find it by `data-status`.
+- **Day headings** are "Tue 8", and "Thu 10 · Today".

@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { day, dialog, expect, header, run, test, week } from "./support/fixtures";
+import { day, dialog, expect, header, run, stat, test, week } from "./support/fixtures";
 
 const chart = (page: Page) => page.locator("[data-load-chart]");
 const column = (page: Page, startDate: string) => page.locator(`[data-chart-week="${startDate}"]`);
@@ -73,7 +73,7 @@ test("clicking a chart week scrolls to it and expands it", async ({ page, signIn
 
   await column(page, "2027-02-15").click();
   await expectClearOfHeader(page, "2027-02-15");
-  await expect(week(page, "2027-02-15")).toContainText("Chronic distance");
+  await expect(stat(week(page, "2027-02-15"), "chronic")).toBeVisible();
 
   // from the keyboard: arrows move between weeks, Enter goes to one
   await page.evaluate(() => window.scrollTo(0, 0));
@@ -85,7 +85,7 @@ test("clicking a chart week scrolls to it and expands it", async ({ page, signIn
   await expect(column(page, "2027-02-22")).toBeFocused();
   await page.keyboard.press("Enter");
   await expectClearOfHeader(page, "2027-02-22");
-  await expect(week(page, "2027-02-22")).toContainText("Chronic distance");
+  await expect(stat(week(page, "2027-02-22"), "chronic")).toBeVisible();
 });
 
 test("the chart shows what was run against the plan", async ({ page, signIn, seedPlan }) => {

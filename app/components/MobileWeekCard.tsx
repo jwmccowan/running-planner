@@ -4,7 +4,7 @@ import { countedDistances, ranDifferently } from "@/lib/actuals";
 import { WEEKDAY_LETTERS, WEEKDAYS, weekDates } from "@/lib/dates";
 import { formatWeekRange } from "@/lib/format";
 import type { Activity, LongRunCheck, WeekSummary as WeekSummaryType } from "@/lib/types";
-import { ChipDistance, chipColor, distanceLabel, nextStatus, showsDistance, statusIcon } from "./DayCell";
+import { ChipDistance, chipColor, chipName, distanceLabel, nextStatus, showsDistance, StatusIcon, statusLabel } from "./DayCell";
 import LongRunMarker from "./LongRunMarker";
 import { AcuteTotal, AddPriorWeeksPrompt, ThisWeekLabel, weekRangeColor, WeekStats } from "./WeekSummary";
 import type { WeekActions } from "./week-actions";
@@ -72,7 +72,7 @@ export default function MobileWeekCard({
                 <span className="flex-1 min-w-0">
                   <span className="block truncate">
                     <LongRunMarker distance={countedDistances(a).distance} check={runChecks.get(a.id)} />
-                    {a.name}
+                    <span className="font-medium">{chipName(a)}</span>
                   </span>
                   {a.notes && (
                     <span data-activity-notes className="block truncate text-xs opacity-70">
@@ -88,10 +88,12 @@ export default function MobileWeekCard({
               </button>
               <button
                 onClick={() => onStatusChange(a.id, nextStatus(a.status))}
-                title="Toggle status"
-                className="w-11 shrink-0 border-l border-black/10 bg-black/5 active:bg-black/15"
+                data-status={a.status ?? "planned"}
+                aria-label={statusLabel(a.status)}
+                title={statusLabel(a.status)}
+                className="w-11 shrink-0 flex items-center justify-center active:bg-black/10"
               >
-                {statusIcon(a.status)}
+                <StatusIcon status={a.status} />
               </button>
             </li>
           ))}

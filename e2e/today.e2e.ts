@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { expect, run, test, week } from "./support/fixtures";
+import { expect, run, stat, test, week } from "./support/fixtures";
 
 const chart = (page: Page) => page.locator("[data-load-chart]");
 
@@ -17,7 +17,7 @@ test.describe("a plan that's under way", () => {
     await expect(current).toHaveCount(1);
     await expect(current).toHaveAttribute("data-week-start", "2026-12-14");
     await expect(current).toContainText("This week");
-    await expect(current).toContainText("Chronic distance"); // expanded
+    await expect(stat(current, "chronic")).toBeVisible(); // expanded
 
     const today = page.locator('[aria-current="date"]:visible');
     await expect(today).toHaveCount(1);
@@ -31,7 +31,7 @@ test.describe("a plan that's under way", () => {
     const bandBottom = await page.locator("[data-weekdays]").evaluate((el) => el.getBoundingClientRect().bottom);
     expect(weekTop).toBeGreaterThanOrEqual(bandBottom - 1);
     expect(weekTop).toBeLessThan(bandBottom + 40);
-    await expect(week(page, "2026-12-07")).not.toContainText("Chronic distance");
+    await expect(stat(week(page, "2026-12-07"), "chronic")).toHaveCount(0);
   });
 
   test("in its first week, expands it without scrolling past the chart", async ({ page, signIn, seedPlan }) => {
@@ -39,7 +39,7 @@ test.describe("a plan that's under way", () => {
     const plan = await seedPlan(me, { startDate: "2026-12-14" });
     await page.goto(`/plans/${plan.id}`);
 
-    await expect(week(page, "2026-12-14")).toContainText("Chronic distance");
+    await expect(stat(week(page, "2026-12-14"), "chronic")).toBeVisible();
     await expect(week(page, "2026-12-14")).toContainText("This week");
     await expect(chart(page)).toBeInViewport();
   });

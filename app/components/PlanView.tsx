@@ -440,7 +440,6 @@ export default function PlanView({ plan, email }: { plan: Plan; email: string })
               <WeekRow
                 summary={summary}
                 activities={weekActivities}
-                dayOffset={i * 7}
                 runChecks={runChecks}
                 expanded={expandedWeeks.has(summary.startDate)}
                 today={today}
