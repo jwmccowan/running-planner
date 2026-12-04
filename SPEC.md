@@ -131,7 +131,7 @@ A calendar grid, one row per week, columns for Mon–Sun. Each cell shows the da
 While the plan is under way (today is between its first Monday and last Sunday, by the browser's date), today's day has an ink top edge and a volt "Today" label, and the current week is labelled **This week** in volt, in the week list and on the chart. The plan opens with the current week expanded and scrolled into view, just below the sticky header; in the first week it's only expanded, so the load chart stays in view.
 
 Colour coding (see DESIGN.md: colour is for risk only, neutral → amber → red):
-- Acute distance: neutral up to 1.3× chronic distance, **amber** above 1.3× up to 1.4× (above the range), **red** above 1.4×. Below the range (under 0.8×) is neutral with the words "below range": it's usually a down week or a taper, not a risk
+- Acute distance: neutral up to 1.3× chronic distance, **amber** above 1.3× up to 1.4× (above the range), **red** above 1.4×. Above the range, the words say by how much, e.g. "above the range by 2.2 km" or "well above the range by 8 km", so a near-miss reads as one. Below the range (under 0.8×) is neutral with the words "below range": it's usually a down week or a taper, not a risk
 - Percent easy: neutral at 70% or more, **amber** below 70%, never red. Below the 80% target it says so in words, e.g. "72% easy · target 80%"
 - Longest run: neutral within 10% of the previous 6 weeks, **amber** above 10%, **red** above 30%
 - Runs over 10% or 30% get an amber or red ▲ in the calendar, with the numbers on hover

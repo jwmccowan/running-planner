@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { config } from "@/lib/config";
 import { changeOnAverage, changeOnLastWeek, formatDistance, formatNumber, formatWeekRange } from "@/lib/format";
-import { ACUTE_LEVEL_TEXT, acuteLevel, belowEasyTarget, easyLevel } from "@/lib/levels";
+import { acuteLevel, acuteLevelWords, belowEasyTarget, easyLevel } from "@/lib/levels";
 import type { WeekSummary as WeekSummaryType } from "@/lib/types";
 import { formatIncrease, longRunColor } from "./LongRunMarker";
 
@@ -15,8 +15,7 @@ export function acuteColor(summary: WeekSummaryType): string {
 
 // The level in words, when there's something to say
 export function acuteLevelText(summary: WeekSummaryType): string | null {
-  const level = acuteLevel(summary);
-  return level && level !== "ok" ? ACUTE_LEVEL_TEXT[level] : null;
+  return acuteLevel(summary) === "ok" ? null : acuteLevelWords(summary);
 }
 
 // A week's total where space is tight: a ▲ when it's a risk, and the level in words for hover and screen readers

@@ -1,4 +1,5 @@
 import { config } from "./config";
+import { formatDistance } from "./format";
 import type { WeekSummary } from "./types";
 
 // How a week's numbers read against the thresholds. Colour and words in the UI come from these levels,
@@ -23,12 +24,16 @@ export function acuteLevel(summary: WeekSummary): AcuteLevel | null {
   return "ok";
 }
 
-export const ACUTE_LEVEL_TEXT: Record<AcuteLevel, string> = {
-  below: "below range",
-  ok: "in range",
-  warning: "above the range",
-  alert: "well above the range",
-};
+// The level in words. Above the range it says by how much, so the runner knows what to trim
+// and a week just over reads as the near-miss it is: "above the range by 0.4 km"
+export function acuteLevelWords(summary: WeekSummary): string | null {
+  const level = acuteLevel(summary);
+  if (level === null) return null;
+  if (level === "below") return "below range";
+  if (level === "ok") return "in range";
+  const over = formatDistance(summary.acuteDistance - (summary.idealAcuteRange?.[1] ?? 0));
+  return level === "warning" ? `above the range by ${over}` : `well above the range by ${over}`;
+}
 
 // Weeks with no running have nothing to judge
 export function easyLevel(summary: WeekSummary): "ok" | "warning" {

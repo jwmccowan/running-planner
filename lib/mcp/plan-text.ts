@@ -2,7 +2,7 @@ import { computeWeekSummaries, groupActivitiesByDate, longRunChecks } from "../c
 import { config } from "../config";
 import { addDays, WEEKDAYS } from "../dates";
 import { changeOnAverage, changeOnLastWeek, formatDistance, formatNumber, formatSignedPercent } from "../format";
-import { ACUTE_LEVEL_TEXT, acuteLevel, easyLevel } from "../levels";
+import { acuteLevel, acuteLevelWords, easyLevel } from "../levels";
 import { planEndDate } from "../plan-settings";
 import type { Activity, LongRunCheck, Plan, WeekSummary } from "../types";
 
@@ -32,7 +32,7 @@ function loadLine(week: WeekSummary): string {
   return (
     `${distance} Chronic ${formatDistance(week.chronicDistance)} (${week.chronicWeeks} wks), ` +
     `ideal range ${formatNumber(low)}–${formatDistance(high)}${onAverage}: ` +
-    `${ACUTE_LEVEL_TEXT[level]}${level === "warning" || level === "alert" ? ` (${level})` : ""}.`
+    `${acuteLevelWords(week)}${level === "warning" || level === "alert" ? ` (${level})` : ""}.`
   );
 }
 
