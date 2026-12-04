@@ -28,9 +28,9 @@ export function chipColor(activity: Activity): string {
   const done = activity.status === "completed";
   switch (activity.runType) {
     case "easy":
-      return done ? "border border-transparent bg-surface text-ink" : "border border-line-strong bg-paper text-ink";
+      return done ? "border border-transparent bg-surface text-ink" : "border border-line bg-paper text-ink";
     case "long":
-      return `border border-l-[3px] border-l-ink font-semibold text-ink ${done ? "border-transparent bg-surface" : "border-line-strong bg-paper"}`;
+      return `border border-l-[3px] border-l-ink font-semibold text-ink ${done ? "border-transparent bg-surface" : "border-line bg-paper"}`;
     case "workout":
     case "race":
       return done
