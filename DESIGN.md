@@ -25,7 +25,7 @@ Colour has one job each. Never reuse a signal colour for decoration or for a cat
 | Neutral greys   | Structure, ordinary runs  | Easy and long runs, borders, the ideal range band         |
 | Indigo          | Intensity                 | Workouts, races, the intense share of a week              |
 | Blue            | Where you are, and links  | Today, This week, links, the primary button               |
-| Amber, then red | Risk only                 | Long-run jumps, weeks above range, failed saves           |
+| Amber, then red | Risk only                 | Long-run jumps, weeks near or above the top of the range, failed saves |
 
 - Run types are told apart by weight, a type mark and the indigo for intense sessions, not by hue. A parkrun must not look like an alert, nor a long run like approval.
 - Gym sessions don't count toward load, so they recede (dashed outline).
