@@ -13,7 +13,7 @@ const STATUS_LABEL: Record<PlanStatus, string> = {
 };
 
 const STATUS_STYLE: Record<PlanStatus, string> = {
-  current: "bg-here-soft text-here",
+  current: "bg-volt text-on-volt",
   upcoming: "bg-surface text-ink-soft",
   past: "bg-surface-soft text-muted",
 };

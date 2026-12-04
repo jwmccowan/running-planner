@@ -93,3 +93,10 @@ Calls made while building #86–#93 without checking in. Go through these before
 
 - A 6px bar under the percent easy: `faint` grey for easy, indigo for intense, a 2px ink tick at `easyTargetPercent`. Hidden for screen readers (the number says it) and for weeks with no running. Same component on phones, since both use `WeekStats`.
 - Skipped the review's "28 km easy · 5 km intense" line: the panel is already tall, and the intense km show on the chips.
+
+## #101 Where you are
+
+- **This week**: a volt pill with ink text after the date range, in the collapsed list, the expanded week and the phone card. The date goes back to ink. The pill may wrap the collapsed summary onto two lines in a narrow column; labelled beats compact here.
+- **Today, expanded**: a 2px ink top edge on the day cell and a volt "Today" pill after the date, instead of the pale blue cell. **Collapsed**: just the ink top edge (and the "Today" title). **Phone day strip**: today's letter is a volt fill with an ink outline.
+- **Home**: the "Now" badge and the "This week" heading are volt pills.
+- The `here` tokens are gone; volt does the job. SPEC.md and the help page updated (the help page says "yellow-green", since users don't know "volt").

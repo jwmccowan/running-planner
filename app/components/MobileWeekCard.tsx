@@ -6,7 +6,7 @@ import { formatWeekRange } from "@/lib/format";
 import type { Activity, LongRunCheck, WeekSummary as WeekSummaryType } from "@/lib/types";
 import { ChipDistance, chipColor, chipName, distanceLabel, nextStatus, showsDistance, StatusIcon, statusLabel } from "./DayCell";
 import LongRunMarker from "./LongRunMarker";
-import { AcuteTotal, AddPriorWeeksPrompt, ThisWeekLabel, weekRangeColor, WeekStats } from "./WeekSummary";
+import { AcuteTotal, AddPriorWeeksPrompt, HereTag, WeekStats } from "./WeekSummary";
 import type { WeekActions } from "./week-actions";
 
 // Phone layout for one week: activities as rows, plus a strip for opening any day
@@ -40,9 +40,9 @@ export default function MobileWeekCard({
         aria-expanded={expanded}
         className="w-full flex items-baseline gap-2 text-left text-sm"
       >
-        <span className={`font-semibold ${weekRangeColor(current)}`}>
+        <span className="font-semibold text-ink">
           {formatWeekRange(summary.startDate, summary.endDate)}
-          {current && <ThisWeekLabel />}
+          {current && <HereTag>This week</HereTag>}
         </span>
         <span className="ml-auto">
           <AcuteTotal summary={summary} />
@@ -112,7 +112,7 @@ export default function MobileWeekCard({
               onClick={() => onDayEdit(date)}
               aria-label={`Edit ${WEEKDAYS[i]} ${date}${date === today ? " (today)" : ""}`}
               className={`relative flex-1 h-9 rounded border text-xs active:bg-surface ${
-                date === today ? "border-here bg-here-soft text-here font-semibold" : "border-line text-muted"
+                date === today ? "border-ink bg-volt text-on-volt font-semibold" : "border-line text-muted"
               }`}
             >
               {WEEKDAY_LETTERS[i]}

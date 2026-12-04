@@ -36,17 +36,13 @@ export function AcuteTotal({ summary }: { summary: WeekSummaryType }) {
   );
 }
 
-// The week's date range turns blue instead of showing a visible badge, so the summary line doesn't wrap
-export function weekRangeColor(current: boolean) {
-  return current ? "text-here" : "text-ink";
-}
-
-export function ThisWeekLabel() {
-  return <span className="sr-only">, This week</span>;
-}
-
-function ThisWeekDot() {
-  return <span aria-hidden="true" className="ml-1.5 inline-block size-1.5 rounded-full bg-here align-middle" />;
+// Where you are, in volt with ink on it (DESIGN.md)
+export function HereTag({ children }: { children: React.ReactNode }) {
+  return (
+    <span className="ml-1.5 inline-block rounded-full bg-volt px-1.5 text-xs font-semibold leading-5 text-on-volt whitespace-nowrap">
+      {children}
+    </span>
+  );
 }
 
 export function AddPriorWeeksPrompt({ onClick }: { onClick: () => void }) {
@@ -75,11 +71,8 @@ function CompactWeekSummary({
 }) {
   return (
     <div className="text-sm py-1 pr-4">
-      <span className={`font-semibold ${weekRangeColor(current)}`}>
-        {formatWeekRange(summary.startDate, summary.endDate)}
-      </span>
-      {current && <ThisWeekDot />}
-      {current && <ThisWeekLabel />}
+      <span className="font-semibold text-ink">{formatWeekRange(summary.startDate, summary.endDate)}</span>
+      {current && <HereTag>This week</HereTag>}
       <span className="ml-2">
         <AcuteTotal summary={summary} />
       </span>
@@ -259,10 +252,9 @@ function ExpandedWeekSummary({
 }) {
   return (
     <div className="text-sm py-2 pr-4">
-      <div className={`font-semibold ${weekRangeColor(current)}`}>
+      <div className="font-semibold text-ink">
         {formatWeekRange(summary.startDate, summary.endDate)}
-        {current && <ThisWeekDot />}
-        {current && <ThisWeekLabel />}
+        {current && <HereTag>This week</HereTag>}
       </div>
       <WeekStats summary={summary} onAddPriorWeeks={onAddPriorWeeks} onGenerate={onGenerate} />
     </div>

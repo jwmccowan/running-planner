@@ -54,7 +54,7 @@ export default function ThisWeekCard({ summary, current }: { summary: PlanSummar
         className="block rounded-lg border border-line p-4 hover:border-line-strong hover:bg-surface-soft"
       >
         <div className="flex items-baseline gap-2 text-sm">
-          <h2 id="this-week-heading" className="font-semibold text-here">
+          <h2 id="this-week-heading" className="rounded-full bg-volt px-2 text-xs font-semibold leading-5 text-on-volt">
             This week
           </h2>
           <span className="text-muted">

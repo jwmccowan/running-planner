@@ -128,7 +128,7 @@ A calendar grid, one row per week, columns for Mon–Sun. Each cell shows the da
 - Longest run (with its increase on the previous 6 weeks)
 - Ran vs planned, e.g. "Ran: 35 of 36 planned", once the week has runs marked done or missed. Planned is every run in the week as planned (missed and done ones included); ran is what was run on done runs
 
-While the plan is under way (today is between its first Monday and last Sunday, by the browser's date), today's day is outlined in blue with "Today", and the current week is labelled **This week**. The plan opens with the current week expanded and scrolled into view, just below the sticky header; in the first week it's only expanded, so the load chart stays in view.
+While the plan is under way (today is between its first Monday and last Sunday, by the browser's date), today's day has an ink top edge and a volt "Today" label, and the current week is labelled **This week** in volt, in the week list and on the chart. The plan opens with the current week expanded and scrolled into view, just below the sticky header; in the first week it's only expanded, so the load chart stays in view.
 
 Colour coding (see DESIGN.md: colour is for risk only, neutral → amber → red):
 - Acute distance: neutral up to 1.3× chronic distance, **amber** above 1.3× up to 1.4× (above the range), **red** above 1.4×. Below the range (under 0.8×) is neutral with the words "below range": it's usually a down week or a taper, not a risk

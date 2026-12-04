@@ -9,6 +9,7 @@ import { limits } from "@/lib/limits";
 import { DEFAULT_NAMES } from "@/lib/plan-edits";
 import type { Activity, ActivityStatus, LongRunCheck } from "@/lib/types";
 import LongRunMarker from "./LongRunMarker";
+import { HereTag } from "./WeekSummary";
 
 const ACTIVITY_MIME = "application/x-activity-id";
 
@@ -203,10 +204,10 @@ function ExpandedDayCell({
   onStatusChange: (id: string, status: ActivityStatus | undefined) => void;
 }) {
   return (
-    <div className={`h-full border min-h-20 p-2 text-sm ${isToday ? "border-here bg-here-soft" : "border-line"}`}>
-      <div className={`text-xs mb-1 ${isToday ? "text-here font-semibold" : "text-muted"}`}>
+    <div className={`h-full border border-line min-h-20 p-2 text-sm ${isToday ? "border-t-2 border-t-ink" : ""}`}>
+      <div className={`text-xs mb-1 ${isToday ? "text-ink font-semibold" : "text-muted"}`}>
         {dayHeading(date)}
-        {isToday && " · Today"}
+        {isToday && <HereTag>Today</HereTag>}
       </div>
       <div className="flex flex-col gap-1">
         {activities.map((a) => {
@@ -311,7 +312,7 @@ export default function DayCell({
       title={isToday ? "Today" : undefined}
       onClick={handleClick}
       {...dropProps}
-      className={`cursor-pointer rounded ${isToday ? "bg-here-soft ring-1 ring-inset ring-here" : "hover:bg-surface"} ${dropRing}`}
+      className={`cursor-pointer rounded ${isToday ? "shadow-[inset_0_2px_0_var(--color-ink)] hover:bg-surface" : "hover:bg-surface"} ${dropRing}`}
     >
       <CompactDayCell activities={activities} runChecks={runChecks} onStatusChange={onStatusChange} />
     </div>

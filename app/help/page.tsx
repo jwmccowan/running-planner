@@ -147,7 +147,7 @@ export default async function HelpPage() {
               summary shows what you ran against the plan, e.g. “Ran: 35 of 36 planned”.
             </p>
             <p>
-              While a plan is under way, today is outlined in blue and the current week is labelled{" "}
+              While a plan is under way, today has a dark top edge and a “Today” label, and the current week is labelled{" "}
               <strong>This week</strong>. The plan opens at that week, so today&apos;s runs are the first thing
               you see. Today follows your device&apos;s date.
             </p>
@@ -211,7 +211,7 @@ export default async function HelpPage() {
           <Section id="colours" title="Colours">
             <p>
               Colour is kept for things that need your attention: amber for a warning and red for an alert, always
-              with a ▲ or words as well. Blue marks today and this week. Everything else is plain, so a healthy plan
+              with a ▲ or words as well. Yellow-green labels mark today and this week. Everything else is plain, so a healthy plan
               looks calm.
             </p>
             <ul className="flex flex-wrap gap-2">
