@@ -88,3 +88,8 @@ Calls made while building #86–#93 without checking in. Go through these before
 - **Planned**: paper with a `line-strong` outline. **Done**: filled (`surface`, or `intense-soft` for workouts and races) with no outline. Every chip keeps a 1px border (transparent when filled) so planned and done chips are the same size.
 - **Long runs**: a 3px ink left edge, planned or done, plus semibold. **Workouts and races**: a 3px indigo left edge when planned; the indigo fill replaces it when done.
 - The help page's colour key shows the planned and done looks.
+
+## #100 Easy/intense bar
+
+- A 6px bar under the percent easy: `faint` grey for easy, indigo for intense, a 2px ink tick at `easyTargetPercent`. Hidden for screen readers (the number says it) and for weeks with no running. Same component on phones, since both use `WeekStats`.
+- Skipped the review's "28 km easy · 5 km intense" line: the panel is already tall, and the intense km show on the chips.

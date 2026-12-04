@@ -161,6 +161,7 @@ test("week 1 shows the prior weeks prompt, and expanding shows the stats", async
   await firstWeek.getByRole("button", { name: "Dec 7 – Dec 13" }).click();
   await expect(stat(firstWeek, "chronic")).toContainText("—");
   await expect(stat(firstWeek, "easy")).toHaveText("100%easy");
+  await expect(stat(firstWeek, "easy").locator("[data-easy-bar]")).toBeVisible();
   await expect(stat(firstWeek, "longest")).toBeVisible();
 
   await firstWeek.getByRole("button", { name: "Add prior weeks" }).click();

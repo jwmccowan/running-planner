@@ -125,10 +125,34 @@ function RangeBar({ summary }: { summary: WeekSummaryType }) {
   );
 }
 
-function Stat({ name, value, label, className = "" }: { name: string; value: React.ReactNode; label: React.ReactNode; className?: string }) {
+// The week's easy and intense shares, grey and indigo, with a tick at the easy target
+function EasyBar({ summary }: { summary: WeekSummaryType }) {
+  if (summary.acuteDistance === 0) return null;
+  return (
+    <div data-easy-bar aria-hidden className="relative h-1.5 my-1 rounded-full overflow-hidden bg-intense">
+      <span className="absolute inset-y-0 left-0 bg-faint" style={{ width: `${summary.percentEasy}%` }} />
+      <span className="absolute inset-y-0 w-0.5 -translate-x-1/2 bg-ink" style={{ left: `${config.easyTargetPercent}%` }} />
+    </div>
+  );
+}
+
+function Stat({
+  name,
+  value,
+  label,
+  className = "",
+  children,
+}: {
+  name: string;
+  value: React.ReactNode;
+  label: React.ReactNode;
+  className?: string;
+  children?: React.ReactNode;
+}) {
   return (
     <div data-stat={name}>
       <div className={`text-base font-semibold leading-tight tabular-nums ${className}`}>{value}</div>
+      {children}
       <div className="text-xs text-muted leading-snug">{label}</div>
     </div>
   );
@@ -185,7 +209,9 @@ export function WeekStats({
           value={`${Math.round(summary.percentEasy)}%`}
           label={belowEasyTarget(summary) ? `easy · target ${config.easyTargetPercent}%` : "easy"}
           className={easyLevel(summary) === "warning" ? "text-warning" : ""}
-        />
+        >
+          <EasyBar summary={summary} />
+        </Stat>
         <Stat
           name="chronic"
           value={summary.chronicDistance === null ? "—" : formatNumber(summary.chronicDistance)}
