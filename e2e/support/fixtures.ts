@@ -100,10 +100,22 @@ export const run = (id: string, date: string, distance: number, extra: Partial<A
 
 // Page helpers
 
+// A week's row in the Plan tab's calendar (on a laptop)
 export const week = (page: Page, startDate: string) => page.locator(`[data-week-start="${startDate}"]`);
+// The week sheet that's showing: the panel beside the calendar or charts on a laptop, the bottom sheet on a phone,
+// or inline on Today
+export const sheet = (page: Page) => page.locator("[data-week-sheet]:visible");
+// Opens a week's sheet from its row in the calendar
+export async function openWeek(page: Page, startDate: string) {
+  await week(page, startDate).getByRole("button", { name: /Open week/ }).click();
+  await expect(page.locator(`[data-week-sheet="${startDate}"]:visible`)).toBeVisible();
+}
 export const day = (page: Page, date: string) => page.locator(`[data-date="${date}"]`);
-export const dialog = (page: Page) => page.getByRole("dialog");
-// One number in an expanded week's panel: "acute", "ran", "easy", "chronic" or "longest"
+// The open dialog (a day editor, Plan settings…), not a phone's week sheet, which is a dialog too
+export const dialog = (page: Page) => page.getByRole("dialog").and(page.locator(":not([data-phone-sheet])"));
+// A phone's week sheet, over the tab that opened it
+export const phoneSheet = (page: Page) => page.locator("dialog[data-phone-sheet]");
+// One of a week sheet's four figures: "ran", "acute" (against the last four), "longest" or "easy"
 export const stat = (scope: Locator, name: string) => scope.locator(`[data-stat="${name}"]`);
 // The plan page header (the row with the plan name) holds Undo, Redo, the dialogs' buttons and Save
 export const header = (page: Page) => page.locator("[data-plan-header]");

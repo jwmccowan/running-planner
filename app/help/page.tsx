@@ -67,7 +67,7 @@ export default async function HelpPage() {
               {`By default, ${low}–${high}× your chronic distance. Staying inside it means changing your load gradually rather than in big jumps. `}
             </p>
             <p>
-              {`Acute distance turns amber above ${config.acuteRangeWarning}× your chronic distance, above the range, and red above ${config.acuteRangeAlert}×, with a ▲ and how far over it is, e.g. “above the range by 2 km”. A week below the range is shown in plain text with the words “below range”: it's usually a planned down week or a taper, not a problem.`}
+              {`Above ${config.acuteRangeWarning}× your chronic distance a week is a big step, in amber, and above ${config.acuteRangeAlert}× a much bigger step, in red, always with a ▲, how far over it is (e.g. “above your range by 2 km”) and the distance that would keep it inside. A week below the range is shown in plain text with the words “below your range”: it's usually a planned down week or a taper.`}
             </p>
             <p>
               The range comes from the acute:chronic workload ratio, a popular but debated guideline. Treat it
@@ -86,26 +86,53 @@ export default async function HelpPage() {
 
           <Section id="long-run" title="Longest run">
             <p>
-              {`Each run is compared with your longest run in the ${config.longRunLookbackWeeks} weeks before it. A run more than ${config.longRunWarningPercent}% longer gets an amber ▲, and more than ${config.longRunAlertPercent}% a red one. An increase of ${config.longRunMinFlaggedKm} km or less isn't flagged, so short runs can grow a little at a time. Hover or tap the ▲ to see the numbers.`}
+              {`Each run is compared with your longest run in the ${config.longRunLookbackWeeks} weeks before it. A run more than ${config.longRunWarningPercent}% longer is a big step, with an amber ▲, and more than ${config.longRunAlertPercent}% a much bigger step, with a red one. An increase of ${config.longRunMinFlaggedKm} km or less isn't flagged, so short runs can grow a little at a time, and races aren't flagged: a race is the distance it is. Hover or tap the ▲ to see the numbers.`}
             </p>
             <p>
               {`A week's longest run shows the same comparison as a percentage, in plain text within ${config.longRunWarningPercent}%, amber or red above. Missed runs don't count, and a run with no earlier runs to compare against isn't checked.`}
             </p>
           </Section>
 
+          <Section id="tabs" title="Today, Plan and Insights">
+            <p>
+              Each plan has three tabs. <strong>Today</strong> is for logging: today&apos;s runs with Done and
+              Missed, the oldest run not logged yet, and this week at a glance. <strong>Plan</strong> is for
+              shaping weeks: any big steps, the load chart, then the calendar. <strong>Insights</strong> has the
+              other charts: what you&apos;ve run, blocks, big steps, how the plan builds, and its mix of runs.
+            </p>
+            <p>
+              Tap a week anywhere (a row in the plan, a bar in a chart) to open it: on a computer it opens in a
+              panel beside the plan, on a phone it slides up from the bottom. The week shows the same four
+              figures everywhere: what you&apos;ve run, against the last four weeks, your long run and how much
+              was easy, then every run with its status. Tap a run to edit its day.
+            </p>
+          </Section>
+
           <Section id="chart" title="Weekly load chart">
             <p>
-              The chart at the top of a plan shows every week at once: acute distance as bars, the ideal acute
-              range as a shaded band behind them, and your longest run as a line, with a ▲ where it jumps. Grey
-              lines mark where blocks start.
+              The chart on the Plan tab shows every week at once: its distance as a bar on the ideal range, the
+              shaded band behind it. Weeks you&apos;ve run are solid, weeks to come pale, and this week is
+              yellow-green. A big step is amber or red with a ▲. Where you ran less than planned, a light bar
+              behind shows the plan.
+            </p>
+            <p>Hover over a week to see its distance, and click or tap it to open the week.</p>
+          </Section>
+
+          <Section id="big-steps" title="Big steps">
+            <p>
+              {`A big step is a week above your range, or a long run more than ${config.longRunWarningPercent}% longer than your last ${config.longRunLookbackWeeks} weeks. Each comes with the distance that would keep it inside the rule of thumb, e.g. “17.5 km keeps it within ${config.longRunWarningPercent}%”. The Plan tab lists them above the chart, and Insights explains each one.`}
             </p>
             <p>
-              Each bar is solid for what you&apos;ve run and light for what&apos;s still to run, with an outline
-              around the whole plan for the week. A missed run leaves a gap between the bar and the outline.
+              These are rules of thumb. Going past one is worth a second look, not a reason to stop.
             </p>
+          </Section>
+
+          <Section id="missed" title="Missed runs">
             <p>
-              Hover over a week, or tap it on a phone, to see its numbers. Click it (or tap{" "}
-              <strong>Show week</strong>) to jump to that week in the plan.
+              A missed run doesn&apos;t count toward your load, so it lowers the average that later weeks are
+              compared with. When that makes a later week a bigger step than planned, the week where the run
+              was missed says so once, with the numbers, e.g. “Week 3 is now 133% of its 4-week average (120%
+              as planned)”. The weeks it affects say “Recent weeks were lighter than planned”.
             </p>
           </Section>
 
@@ -133,13 +160,13 @@ export default async function HelpPage() {
 
           <Section id="status" title="Planned, done and missed">
             <p>
-              Tap an activity&apos;s status to cycle it: ○ planned, ✓ done, ✗ missed. On a computer, a planned activity&apos;s ○ appears when you point at it. A run marked done is
+              On the Today tab, mark today&apos;s run <strong>Done</strong> or <strong>Missed</strong>. Elsewhere, tap an activity&apos;s status to cycle it: ○ planned, ✓ done, – missed. On a computer, a planned activity&apos;s status in the calendar appears when you point at it. A run marked done is
               recorded as run to plan; if it went differently, tap the day and change what you ran. The plan
               stays as it was, and the run shows the plan after what you ran, e.g. 7 / 8 km.
             </p>
             <p>
               Each activity has notes, in the day editor: what the session is, e.g. “6 × 800 m at 5k pace”, or
-              how it went. They show under the activity when its week is open, and Claude can read them.
+              how it went. They show under the activity in its week, and Claude can read them.
             </p>
             <p>
               The stats count what you ran for done runs and leave missed runs out, so past weeks show the load
@@ -147,9 +174,8 @@ export default async function HelpPage() {
               summary shows what you ran against the plan, e.g. “35 km ran of 36 planned”.
             </p>
             <p>
-              While a plan is under way, today has a dark top edge and a “Today” label, and the current week is labelled{" "}
-              <strong>This week</strong>. The plan opens at that week, so today&apos;s runs are the first thing
-              you see. Today follows your device&apos;s date.
+              While a plan is under way, it opens at the Today tab, today has a dark top edge in the calendar,
+              and the current week is labelled <strong>This week</strong>. Today follows your device&apos;s date.
             </p>
           </Section>
 
@@ -210,18 +236,23 @@ export default async function HelpPage() {
 
           <Section id="colours" title="Colours">
             <p>
-              Colour is kept for things that need your attention: amber for a warning and red for an alert, always
-              with a ▲ or words as well. Yellow-green labels mark today and this week. Everything else is plain, so a healthy plan
-              looks calm.
+              Each kind of run has its own colour, so you can see a week&apos;s shape at a glance. Planned runs
+              are outlined with a coloured edge, and done runs filled in, so you can see how far through the plan
+              you are. Missed runs and gym sessions, which don&apos;t count toward your running load, lose their
+              colour behind a dashed outline.
             </p>
             <ul className="flex flex-wrap gap-2">
-              <li className="px-2 py-0.5 rounded border border-line bg-paper text-ink">Easy run</li>
-              <li className="px-2 py-0.5 rounded border border-transparent bg-surface text-ink">Easy run, done</li>
-              <li className="px-2 py-0.5 rounded border border-l-[3px] border-line border-l-ink bg-paper text-ink font-semibold">Long run</li>
-              <li className="px-2 py-0.5 rounded border border-l-[3px] border-intense-soft border-l-intense bg-paper text-intense-ink">Workout or race</li>
-              <li className="px-2 py-0.5 rounded border border-dashed border-line-strong text-muted">Gym</li>
+              <li className="px-2 py-0.5 rounded border border-l-[3px] border-line border-l-easy bg-paper text-ink">Easy</li>
+              <li className="px-2 py-0.5 rounded border border-l-[3px] border-line border-l-long bg-paper text-ink">Long run</li>
+              <li className="px-2 py-0.5 rounded border border-l-[3px] border-line border-l-workout bg-paper text-ink">Workout</li>
+              <li className="px-2 py-0.5 rounded border border-l-[3px] border-line border-l-race bg-paper text-ink">Race</li>
+              <li className="px-2 py-0.5 rounded border border-l-[3px] border-easy-soft border-l-easy bg-easy-soft text-ink">Easy, done</li>
+              <li className="px-2 py-0.5 rounded border border-dashed border-faint text-muted">Gym</li>
             </ul>
-            <p>Planned runs are outlined and done runs filled in, so you can see how far through the plan you are. Long runs have a dark edge, and workouts and races are indigo because they&apos;re intense. Gym sessions don&apos;t count toward your running load, so they stay in the background.</p>
+            <p>
+              Amber and red mean a big step and a much bigger step, always with a ▲ or words as well.
+              Yellow-green labels mark today and this week. A healthy plan looks calm.
+            </p>
           </Section>
         </div>
 

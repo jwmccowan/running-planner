@@ -49,7 +49,7 @@ export default function ThisWeekCard({ summary, current }: { summary: PlanSummar
   return (
     <section aria-labelledby="this-week-heading" className="mb-6">
       <Link
-        href={`/plans/${summary.id}`}
+        href={`/plans/${summary.id}/today`}
         data-this-week
         className="block rounded-lg border border-line p-4 hover:border-line-strong hover:bg-surface-soft"
       >

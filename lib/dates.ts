@@ -4,6 +4,7 @@
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 export const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] as const;
+export const WEEKDAY_NAMES = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"] as const;
 export const WEEKDAY_LETTERS = ["M", "T", "W", "T", "F", "S", "S"] as const;
 
 export function parseDate(iso: string): Date {
@@ -21,7 +22,7 @@ export function weeksBetween(from: string, to: string): number {
 }
 
 // 0 for Monday through 6 for Sunday
-function weekdayIndex(iso: string): number {
+export function weekdayIndex(iso: string): number {
   return (parseDate(iso).getUTCDay() + 6) % 7;
 }
 

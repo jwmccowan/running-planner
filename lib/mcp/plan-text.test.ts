@@ -41,12 +41,14 @@ describe("formatPlan", () => {
         "Longest run in the 6 weeks before the plan: 10 km."
     );
     expect(thresholds).toBe(
-      "Thresholds (app defaults, not advice): acute distance should be within 0.8–1.3× chronic distance " +
-        "(the average of the previous 4 weeks), and is a warning above 1.3× and an alert above 1.4× (below the " +
-        "range is usually a down week, not a risk); at least 80% of distance easy, and a warning below 70%; a run " +
-        "is a warning when it's more than 10% longer than the longest run in the previous 6 weeks, an alert above 30%, and never " +
-        "flagged for 1 km or less. Done runs count the distance actually run; missed runs and gym sessions " +
-        "don't count toward any of these."
+      "Thresholds (app defaults and rules of thumb, not advice): acute distance should be within 0.8–1.3× chronic " +
+        "distance (the average of the previous 4 weeks); above 1.3× a week is a big step, and above 1.4× a much bigger " +
+        "step (below the range is usually a down week or a taper); at least 80% of distance easy, flagged below 70%; a " +
+        "run more than 10% longer than the longest run in the previous 6 weeks is a big step, more than 30% a much " +
+        "bigger step, and 1 km or less is never flagged; races aren't flagged. Done runs count the distance actually " +
+        "run; missed runs and gym sessions don't count toward any of these. \"As planned\" compares with the 4-week " +
+        "average if every earlier run had gone to plan, to show the effect of missed or shorter runs. Describe big " +
+        "steps as the change they are, with the distance that fits, not as a danger."
     );
   });
 
@@ -55,31 +57,31 @@ describe("formatPlan", () => {
     expect(weeks[0]).toBe(
       [
         "Week 1 (2026-12-07 to 2026-12-13):",
-        "- Distance: 30 km. Chronic 30 km (4 wks), ideal range 24–39 km (+0% on 4-week average): in range.",
+        "- Distance: 30 km. Chronic 30 km (4 wks), ideal range 24–39 km (+0% on 4-week average): inside your range.",
         "- Ran: 8 of 30 km planned.",
-        "- Easy: 87% (4 km intense). Longest run: 12 km, +20% on the longest in the previous 6 weeks (10 km): warning.",
+        "- Easy: 87% (4 km intense). Longest run: 12 km, +20% on the longest in the previous 6 weeks (10 km): a big step; 11 km keeps it within 10%.",
         "- Activities:",
         "  - Tue 2026-12-08: Easy run (id: a), 8 km, easy, done",
         "  - Wed 2026-12-09: Gym (id: g), gym",
         "  - Fri 2026-12-11: Intervals (id: b), 10 km (4 km intense), workout",
-        "  - Sun 2026-12-13: Long run (id: c), 12 km, long, ▲ +20% on the longest in the previous 6 weeks (10 km): warning",
+        "  - Sun 2026-12-13: Long run (id: c), 12 km, long, ▲ +20% on the longest in the previous 6 weeks (10 km): a big step; 11 km keeps it within 10%",
       ].join("\n")
     );
     expect(weeks[1]).toBe(
       [
         "Week 2 (2026-12-14 to 2026-12-20), a new block starts:",
-        "- Distance: 14 km, -53% on last week. Chronic 30 km (4 wks), ideal range 24–39 km (-53% on 4-week average): below range.",
+        "- Distance: 14 km, -53% on last week. Chronic 30 km (4 wks), ideal range 24–39 km (-53% on 4-week average): below your range.",
         "- Ran: 0 of 20 km planned.",
-        "- Easy: 100%. Longest run: 14 km, +17% on the longest in the previous 6 weeks (12 km): warning.",
+        "- Easy: 100%. Longest run: 14 km, +17% on the longest in the previous 6 weeks (12 km): a big step; 13 km keeps it within 10%.",
         "- Activities:",
         "  - Wed 2026-12-16: Easy run (id: d), 6 km, easy, missed",
-        "  - Sun 2026-12-20: Long run (id: e), 14 km, long, ▲ +17% on the longest in the previous 6 weeks (12 km): warning",
+        "  - Sun 2026-12-20: Long run (id: e), 14 km, long, ▲ +17% on the longest in the previous 6 weeks (12 km): a big step; 13 km keeps it within 10%",
       ].join("\n")
     );
     expect(weeks[2]).toBe(
       [
         "Week 3 (2026-12-21 to 2026-12-27):",
-        "- Distance: 0 km, -100% on last week. Chronic 26 km (4 wks), ideal range 20.8–33.8 km (-100% on 4-week average): below range.",
+        "- Distance: 0 km, -100% on last week. Chronic 26 km (4 wks), ideal range 20.8–33.8 km (-100% on 4-week average): below your range.",
         "- No activities.",
       ].join("\n")
     );
