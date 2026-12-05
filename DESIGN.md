@@ -14,6 +14,9 @@ A week-by-week calendar under a load chart. That structure is right and stays. T
 - **Every number says what it compares with.** "+3% on last week", "+25% on 4-week average", never a bare "+25%". The week summary, the chart and MCP output must agree on the same number.
 - **Only show what helps planning.** No counters nobody plans by ("Day #92"), no unlabelled percentages, no repeating the run type as the run's name. Days are headed by their date.
 - **Defaults, not advice.** Thresholds come from `lib/config.ts` and are rules of thumb. Copy never presents them as medical or coaching advice, and never reads them as hard-coded numbers.
+- **Analysis, not coaching.** The app shows how a plan builds and what a change does to it; the runner decides what to run. Generated weeks are a shortcut to the runner's own plan, not a programme that adapts to them.
+- **Staying healthy, not performance.** No pace, race predictions, personal bests or streaks. Volt marks where you are, never achievement.
+- **Missed runs show their effect, not a score.** No completion percentages, "missed" counts or streaks, and no colour on a missed run. When a missed run makes a later week a bigger step, that week says so, with the numbers (see [Missed runs](#missed-runs)).
 
 ## Colour
 
@@ -42,7 +45,7 @@ Colour has one job each. Never reuse a signal colour for decoration or for a cat
 
 ## Voice
 
-Write like a knowledgeable friend talking to a runner: plain, specific and honest. For example, Generate week's warning: "This replaces the 7 activities already in this week. You can undo it."
+Write like a knowledgeable friend talking to a runner: plain, specific and honest. Professional and supportive: not coddling, not clinical, not alarming. For example, Generate week's warning: "This replaces the 7 activities already in this week. You can undo it."
 
 - **Say what will happen, with the real numbers.** "This replaces the 7 activities already in this week", not "Are you sure?".
 - **Say how to get back.** If something can be undone, say so. If it can't, say what is lost.
@@ -54,6 +57,29 @@ Write like a knowledgeable friend talking to a runner: plain, specific and hones
 - **Spelling**: British ("colour", "organising"). Dates in the app's format from `lib/format.ts` ("Feb 9", "Mon, Feb 9, 2026"), never the browser's numeric date. Distances in km with a space ("7 km"), from `formatDistance`. Percentages are whole ("+9%") and words aren't abbreviated ("6 weeks", not "6 wks").
 - **Examples in quotes, with "e.g."**, as in "e.g. “6 × 800 m at 5k pace”". Use curly quotes and real symbols (×, –, —, …) in copy.
 - **Claude-facing text** (MCP tool descriptions and output) is compact, plain text in the same voice, not raw JSON, and uses the same words and numbers as the UI.
+
+### Big steps
+
+Amber and red mark risk, but the words describe the change, not the danger. A 12% longer long run is worth a second look, and the copy should say exactly that much.
+
+- **Describe the change, not the danger.** Steps, jumps, how fast a plan builds. Not "risk", "danger", "safe", "injury" or "warning" in the app's words; `warning` and `alert` stay as names in the code.
+- **Scale the words to the step, calmly.** Amber is "a big step", red "a much bigger step". The ▲ and the colour carry the weight.
+- **Give the number that fits.** "17.5 km keeps it within 10%." It's arithmetic, not coaching, and turns a flag into something to act on.
+- **Leave the decision with the runner.** No "you should" or "reduce this": state the step and the number that fits, and stop.
+- **Thresholds are norms, not limits.** "These are rules of thumb. Going past one is worth a second look, not a reason to stop."
+
+| Too soft | Too clinical | About right |
+| -------- | ------------ | ----------- |
+| "Don't worry, a little extra is fine!" | "Acute:chronic ratio 1.34 exceeds threshold." | "Week 9 is a big step: 52 km against your usual 38. 49.5 km keeps it within your range." |
+
+### Missed runs
+
+A missed run is neither good nor bad, but it changes the numbers: it lowers the next 4-week averages, so later weeks become bigger steps. Say how, plainly, without blame or comfort.
+
+- **What was run is a fact.** "13 km ran of 36 planned", in neutral colours.
+- **Show the effect on the weeks ahead**, compared with the plan as written: "Week 3 is now 133% of its 4-week average (120% as planned): a big step. 37 km keeps it within your range." That needs the 4-week average as planned, the same sum run on the planned distances.
+- **Say it once, where it happened**: one line in the week where the run was marked missed, and only if it changes something. The weeks it affects give the reason with their ▲: "Recent weeks were lighter than planned."
+- **Never** reassure ("That's okay!"), blame ("You missed 3 runs"), list misses as a tally, or hide the effect to spare feelings.
 
 ## Layout and interaction
 
