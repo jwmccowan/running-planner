@@ -331,7 +331,7 @@ export default function PlanShell({
                 {weekCount === 1 ? "week" : "weeks"}
               </p>
             </div>
-            <nav aria-label="Plan" className="hidden md:inline-flex gap-1 rounded-lg bg-surface p-1">
+            <nav aria-label="Plan tabs" className="hidden md:inline-flex gap-1 rounded-lg bg-surface p-1">
               {TABS.map(({ tab, label }) => (
                 <Link
                   key={tab}
@@ -478,7 +478,7 @@ export default function PlanShell({
 
         {/* A phone's tabs sit at the bottom, in reach of a thumb */}
         <nav
-          aria-label="Plan"
+          aria-label="Plan tabs"
           className="md:hidden fixed inset-x-0 bottom-0 z-30 flex border-t border-line bg-paper pb-[env(safe-area-inset-bottom)]"
         >
           {TABS.map(({ tab, label }) => (
@@ -500,7 +500,8 @@ export default function PlanShell({
           <PhoneWeekSheet index={selectedWeek} onClose={closeWeek} />
         )}
 
-        {editingDate && (
+        {/* After the width is known, so on a phone the editor opens on top of the week sheet behind it */}
+        {editingDate && isDesktop !== null && (
           <DayEditorModal
             key={editingDate}
             date={editingDate}

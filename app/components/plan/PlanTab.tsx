@@ -50,8 +50,7 @@ function BigStepLines() {
 }
 
 // A week's summary on its row: this week's tag, dates, total, and a ▲ for a long run that's a big step
-function RowSummary({ summary, current, index }: { summary: WeekSummary; current: boolean; index: number }) {
-  const { missingPriorWeeks, editPriorWeeks } = usePlan();
+function RowSummary({ summary, current }: { summary: WeekSummary; current: boolean }) {
   const long = summary.longestRunCheck?.level;
   return (
     <div className="px-3 py-2 text-[13px] leading-snug min-w-0">
@@ -70,7 +69,6 @@ function RowSummary({ summary, current, index }: { summary: WeekSummary; current
           </>
         )}
       </div>
-      {index === 0 && missingPriorWeeks && <AddPriorWeeksPrompt onClick={editPriorWeeks} />}
     </div>
   );
 }
@@ -132,7 +130,8 @@ function BlockAbove({ index, summary, drag }: { index: number; summary: WeekSumm
 
 // On a laptop: one row per week, its summary then its days. Clicking a row opens the week in the panel beside it
 function Calendar({ shown }: { shown: number }) {
-  const { summaries, byWeek, runChecks, today, currentWeek, openWeek, editDay, setStatus, moveActivity } = usePlan();
+  const { summaries, byWeek, runChecks, today, currentWeek, openWeek, editDay, setStatus, moveActivity, missingPriorWeeks, editPriorWeeks } =
+    usePlan();
   const drag = useBlockDragging();
   return (
     <div data-calendar>
@@ -169,18 +168,25 @@ function Calendar({ shown }: { shown: number }) {
               }`}
               style={{ gridTemplateColumns: "9.5rem repeat(7, minmax(0, 1fr))" }}
             >
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  openWeek(i);
-                }}
-                aria-label={`Week ${i + 1}, ${formatWeekRange(summary.startDate, summary.endDate)}. Open week`}
-                aria-pressed={shown === i}
-                className="text-left"
-              >
-                <RowSummary summary={summary} current={current} index={i} />
-              </button>
+              <div className="min-w-0">
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    openWeek(i);
+                  }}
+                  aria-label={`Week ${i + 1}, ${formatWeekRange(summary.startDate, summary.endDate)}. Open week`}
+                  aria-pressed={shown === i}
+                  className="block w-full text-left"
+                >
+                  <RowSummary summary={summary} current={current} />
+                </button>
+                {i === 0 && missingPriorWeeks && (
+                  <div className="px-3 pb-2 -mt-1">
+                    <AddPriorWeeksPrompt onClick={editPriorWeeks} />
+                  </div>
+                )}
+              </div>
               {Array.from({ length: 7 }, (_, d) => {
                 const date = new Date(Date.parse(summary.startDate) + d * 86400000).toISOString().slice(0, 10);
                 return (

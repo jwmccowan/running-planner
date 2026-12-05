@@ -134,7 +134,7 @@ function ActivityChip({
         <span className={`block truncate text-[11px] ${missed ? "" : "text-ink-soft"}`}>
           <LongRunMarker distance={distance} check={check} />
           {missed ? "Missed" : chipName(activity)}
-        </span>
+        </span>{" "}
         {showsDistance(activity) && (
           <span className={`block font-semibold ${missed ? "line-through font-normal" : ""}`}>
             <ChipDistance activity={activity} />

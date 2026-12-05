@@ -270,6 +270,7 @@ export function PhoneWeekSheet({ index, onClose }: { index: number; onClose: () 
   return (
     <dialog
       ref={ref}
+      data-phone-sheet
       aria-label={summary ? `Week ${index + 1}, ${formatWeekRange(summary.startDate, summary.endDate)}` : "Week"}
       onCancel={(e) => {
         e.preventDefault();

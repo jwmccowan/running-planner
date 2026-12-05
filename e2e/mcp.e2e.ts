@@ -154,7 +154,9 @@ test("after you allow a client on the consent page, its token lists only your pl
   // Through the production build, whose minifier once garbled this text
   const planId = text.match(/My spring build \(id: ([^)]+)\)/)![1];
   const plan = await toolText(request, access_token, "get_plan", { planId, to: "2026-12-13" });
-  expect(plan).toContain("acute distance should be within 0.8–1.3× chronic distance (the average of the previous 4 weeks), and is a warning above 1.3×");
+  expect(plan).toContain(
+    "acute distance should be within 0.8–1.3× chronic distance (the average of the previous 4 weeks); above 1.3× a week is a big step"
+  );
   expect(plan).toContain("Week 1 (2026-12-07 to 2026-12-13):");
 
   const added = await toolText(request, access_token, "add_activity", {

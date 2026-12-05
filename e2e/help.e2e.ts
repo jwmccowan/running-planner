@@ -1,5 +1,5 @@
 import { config } from "../lib/config";
-import { dialog, expect, run, stat, test, week } from "./support/fixtures";
+import { dialog, expect, openWeek, run, sheet, stat, test } from "./support/fixtures";
 import { e2e } from "./support/env";
 
 test("new users get an introduction and a button to create their first plan", async ({ page, signIn }) => {
@@ -21,7 +21,7 @@ test("the help page is public, says it isn't advice, and uses the configured thr
   await expect(page.locator("#blocks")).toContainText("Use Edit blocks to add");
   await expect(page.locator("#prior-weeks")).toContainText("Add them from Prior weeks on the plan page");
   await expect(page.locator("#long-run")).toContainText(
-    `${config.longRunLookbackWeeks} weeks before it. A run more than ${config.longRunWarningPercent}% longer gets an amber ▲, and more than ${config.longRunAlertPercent}% a red one`
+    `${config.longRunLookbackWeeks} weeks before it. A run more than ${config.longRunWarningPercent}% longer is a big step, with an amber ▲, and more than ${config.longRunAlertPercent}% a much bigger step, with a red one`
   );
 });
 
@@ -29,15 +29,15 @@ test("the week panel's help link opens the help page in a new tab", async ({ pag
   const me = await signIn();
   const plan = await seedPlan(me, { priorWeeklyDistances: [20, 20, 20, 20], activities: [run("a", "2026-12-08", 20)] });
   await page.goto(`/plans/${plan.id}`);
-  await week(page, "2026-12-07").locator("> div").first().click();
+  await openWeek(page, "2026-12-07");
 
-  const link = week(page, "2026-12-07").getByRole("link", { name: "What these mean" });
+  const link = sheet(page).getByRole("link", { name: "What these mean" });
   await expect(link).toHaveAttribute("target", "_blank");
   const [helpTab] = await Promise.all([context.waitForEvent("page"), link.click()]);
   await expect(helpTab).toHaveURL(/\/help#acute$/);
   await expect(helpTab.locator("#acute")).toBeInViewport();
-  // the plan page stays put, with the week still expanded
-  await expect(stat(week(page, "2026-12-07"), "chronic")).toContainText("20");
+  // the plan page stays put, with the week still open
+  await expect(stat(sheet(page), "acute")).toContainText("of 20 km");
 
   await expect(page.getByRole("link", { name: "How it works" })).toHaveAttribute("target", "_blank");
 });
