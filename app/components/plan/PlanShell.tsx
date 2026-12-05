@@ -1,0 +1,549 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
+import Link from "next/link";
+import { usePathname, useSearchParams } from "next/navigation";
+import { Check, Ellipsis, Redo2, TriangleAlert, Undo2 } from "lucide-react";
+import type { Activity, ActivityStatus, Plan } from "@/lib/types";
+import {
+  applySettings,
+  canMoveActivity,
+  moveActivity,
+  replaceDay,
+  replaceWeek,
+  setActivityStatus,
+  setPriorWeeks,
+  type PlanEdits,
+  type PriorWeeks,
+} from "@/lib/plan-edits";
+import type { PlanSettingsFields } from "@/lib/plan-settings";
+import { computeWeekSummaries, groupActivitiesByWeek, longRunChecks } from "@/lib/calculations";
+import { bigSteps, missedRunEffects } from "@/lib/big-steps";
+import { blockInfos } from "@/lib/blocks";
+import { formatPlanRange } from "@/lib/format";
+import { currentWeekStart, planEndDate } from "@/lib/plan-settings";
+import { useUndoHistory } from "@/lib/use-undo-history";
+import { deletePlanAction, loadNewerPlanAction, savePlanAction } from "@/app/actions";
+import DayEditorModal from "../DayEditorModal";
+import GenerateWeekModal from "../GenerateWeekModal";
+import PriorWeeksModal from "../PriorWeeksModal";
+import PlanSettingsModal from "../PlanSettingsModal";
+import SiteHeader from "../SiteHeader";
+import { useAutosave } from "../use-autosave";
+import { useToday } from "../use-today";
+import { PlanContext, tabPath, type PlanContextValue, type PlanTabName } from "./plan-context";
+import { DESKTOP_QUERY, useMediaQuery } from "./use-media-query";
+import { PhoneWeekSheet } from "./WeekSheet";
+
+function toEdits(plan: Plan): PlanEdits {
+  return {
+    name: plan.name,
+    startDate: plan.startDate,
+    weekCount: plan.weekCount,
+    activities: plan.activities,
+    priorWeeklyDistances: plan.priorWeeklyDistances ?? [],
+    priorLongestRun: plan.priorLongestRun ?? null,
+    blockStarts: plan.blockStarts ?? [],
+  };
+}
+
+const TABS: { tab: PlanTabName; label: string }[] = [
+  { tab: "today", label: "Today" },
+  { tab: "plan", label: "Plan" },
+  { tab: "insights", label: "Insights" },
+];
+
+function tabOf(pathname: string, planId: string): PlanTabName {
+  if (pathname.startsWith(`/plans/${planId}/today`)) return "today";
+  if (pathname.startsWith(`/plans/${planId}/insights`)) return "insights";
+  return "plan";
+}
+
+// The week sheet and day editor live in the address, so a link or a reload opens the same view, and Back
+// closes them. Next.js follows history.pushState/replaceState without asking the server again
+function setAddress(url: string, mode: "push" | "replace") {
+  if (mode === "push") window.history.pushState(null, "", url);
+  else window.history.replaceState(null, "", url);
+}
+
+// A plan's three tabs share this shell: the plan with its undo history and autosave, the header with the tabs,
+// the dialogs, and on a phone the week sheet and the tab bar. It lives in the plan's layout, so switching tabs
+// keeps unsaved edits and undo
+export default function PlanShell({
+  plan,
+  user,
+  children,
+}: {
+  plan: Plan;
+  user: { email: string; name: string };
+  children: React.ReactNode;
+}) {
+  const {
+    value: edits,
+    set: setEdits,
+    reset: resetEdits,
+    undo,
+    redo,
+    canUndo,
+    canRedo,
+  } = useUndoHistory<PlanEdits>(toEdits(plan));
+  const { name, startDate, weekCount, activities, priorWeeklyDistances, priorLongestRun, blockStarts } = edits;
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const activeTab = tabOf(pathname, plan.id);
+  const isDesktop = useMediaQuery(DESKTOP_QUERY);
+  const today = useToday(null);
+
+  const [generatingWeek, setGeneratingWeek] = useState<string | null>(null);
+  const [editingPriorWeeks, setEditingPriorWeeks] = useState(false);
+  const [editingSettings, setEditingSettings] = useState(false);
+  const [editingBlocks, setEditingBlocks] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const menuButton = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!menuOpen) return;
+    function closeOnOutsideClick(e: PointerEvent) {
+      if (!menuRef.current?.contains(e.target as Node)) setMenuOpen(false);
+    }
+    function closeOnEscape(e: KeyboardEvent) {
+      if (e.key === "Escape") setMenuOpen(false);
+    }
+    document.addEventListener("pointerdown", closeOnOutsideClick);
+    document.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.removeEventListener("pointerdown", closeOnOutsideClick);
+      document.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [menuOpen]);
+  const [deleting, startDeleting] = useTransition();
+
+  // The sticky header's height, for what sticks below it (the weekday row, the side panel)
+  const stickyHeader = useRef<HTMLDivElement>(null);
+  const [headerHeight, setHeaderHeight] = useState(0);
+  useEffect(() => {
+    const header = stickyHeader.current;
+    if (!header) return;
+    const observer = new ResizeObserver(() => setHeaderHeight(header.offsetHeight));
+    observer.observe(header);
+    return () => observer.disconnect();
+  }, []);
+
+  // The week and day in the address. A day names its week, so it wins if both are there
+  const weekParam = Number(searchParams.get("week"));
+  const dayParam = searchParams.get("day");
+  const editingDate =
+    dayParam && /^\d{4}-\d{2}-\d{2}$/.test(dayParam) && dayParam >= startDate && dayParam <= planEndDate(startDate, weekCount)
+      ? dayParam
+      : null;
+  const selectedWeek = editingDate
+    ? Math.floor((Date.parse(editingDate) - Date.parse(startDate)) / (7 * 24 * 3600 * 1000))
+    : Number.isInteger(weekParam) && weekParam >= 1 && weekParam <= weekCount
+      ? weekParam - 1
+      : null;
+  useEffect(() => {
+    if (dayParam && searchParams.has("week")) {
+      setAddress(`${pathname}?day=${dayParam}${window.location.hash}`, "replace");
+    }
+  }, [dayParam, searchParams, pathname]);
+
+  const savePlanEdits = useCallback(
+    (toSave: PlanEdits, version: number) => savePlanAction({ id: plan.id, ...toSave, version }),
+    [plan.id]
+  );
+  const loadNewerEdits = useCallback(
+    async (version: number) => {
+      const newer = await loadNewerPlanAction(plan.id, version);
+      return newer && { value: toEdits(newer), version: newer.version };
+    },
+    [plan.id]
+  );
+  const [reloaded, setReloaded] = useState(false);
+  const { status: saveStatus, saveNow } = useAutosave({
+    value: edits,
+    version: plan.version,
+    save: savePlanEdits,
+    loadNewer: loadNewerEdits,
+    onNewer: (newer) => {
+      resetEdits(newer);
+      setReloaded(true);
+    },
+    // A dialog's changes are based on the plan it opened with, so don't swap the plan under it
+    paused: editingDate !== null || generatingWeek !== null || editingPriorWeeks || editingSettings,
+  });
+  const hasUnsavedEdits = saveStatus === "unsaved" || saveStatus === "saving" || saveStatus === "failed";
+
+  useEffect(() => {
+    if (!hasUnsavedEdits) return;
+    function warnBeforeLeaving(e: BeforeUnloadEvent) {
+      e.preventDefault();
+    }
+    window.addEventListener("beforeunload", warnBeforeLeaving);
+    return () => window.removeEventListener("beforeunload", warnBeforeLeaving);
+  }, [hasUnsavedEdits]);
+
+  // Leaving inside the app saves straight away; only edits whose save failed need asking about
+  function handleLeave(e: React.MouseEvent): Promise<void> | void {
+    if (saveStatus === "failed") {
+      if (!window.confirm("Your latest changes couldn't be saved. Leave without them?")) e.preventDefault();
+      return;
+    }
+    return saveNow();
+  }
+
+  const summaries = useMemo(
+    () => computeWeekSummaries(activities, startDate, weekCount, priorWeeklyDistances, priorLongestRun),
+    [activities, startDate, weekCount, priorWeeklyDistances, priorLongestRun]
+  );
+  const runChecks = useMemo(() => longRunChecks(activities, startDate, priorLongestRun), [activities, startDate, priorLongestRun]);
+  const byWeek = useMemo(() => groupActivitiesByWeek(activities), [activities]);
+  const blocks = useMemo(() => blockInfos(summaries, blockStarts), [summaries, blockStarts]);
+  const steps = useMemo(() => bigSteps(summaries), [summaries]);
+  const effects = useMemo(() => missedRunEffects(summaries, activities), [summaries, activities]);
+  const current = today ? currentWeekStart(today, startDate, weekCount) : null;
+  const currentWeek = current ? summaries.findIndex((s) => s.startDate === current) : null;
+
+  // Whether this tab put the sheet or the day editor in the address, so closing can go Back instead of
+  // adding another entry
+  const pushed = useRef({ week: false, day: false });
+
+  const openWeek = useCallback(
+    (index: number) => {
+      const url = `${pathname}?week=${index + 1}`;
+      // On a laptop the panel just follows; on a phone a sheet opens, and Back should close it
+      if (isDesktop || searchParams.has("week")) {
+        setAddress(url, "replace");
+      } else {
+        pushed.current.week = true;
+        setAddress(url, "push");
+      }
+    },
+    [pathname, isDesktop, searchParams]
+  );
+
+  const closeWeek = useCallback(() => {
+    if (pushed.current.week) {
+      pushed.current.week = false;
+      window.history.back();
+    } else {
+      setAddress(pathname, "replace");
+    }
+  }, [pathname]);
+
+  const editDay = useCallback(
+    (date: string) => {
+      // On a laptop the panel moves to the day's week first, so it's there when the editor closes
+      const index = summaries.findIndex((s) => date >= s.startDate && date <= s.endDate);
+      if (isDesktop && index >= 0 && selectedWeek !== index) setAddress(`${pathname}?week=${index + 1}`, "replace");
+      pushed.current.day = true;
+      setAddress(`${pathname}?day=${date}`, "push");
+    },
+    [pathname, summaries, selectedWeek, isDesktop]
+  );
+
+  function closeDay() {
+    if (pushed.current.day) {
+      pushed.current.day = false;
+      window.history.back();
+    } else {
+      setAddress(selectedWeek === null ? pathname : `${pathname}?week=${selectedWeek + 1}`, "replace");
+    }
+  }
+
+  function handleDayEdit(date: string, updated: Activity[]) {
+    setEdits((prev) => replaceDay(prev, date, updated));
+    closeDay();
+  }
+
+  function handleWeekGenerate(weekStart: string, generated: Activity[]) {
+    setEdits((prev) => replaceWeek(prev, weekStart, generated));
+    setGeneratingWeek(null);
+  }
+
+  function handlePriorWeeksEdit(updated: PriorWeeks) {
+    setEdits((prev) => setPriorWeeks(prev, updated));
+    setEditingPriorWeeks(false);
+  }
+
+  function handleSettingsEdit(updated: PlanSettingsFields & Pick<Plan, "name">) {
+    setEdits((prev) => applySettings(prev, updated));
+    setEditingSettings(false);
+  }
+
+  const setStatus = useCallback(
+    (activityId: string, status: ActivityStatus | undefined) => setEdits((prev) => setActivityStatus(prev, activityId, status)),
+    [setEdits]
+  );
+
+  function handleActivityMove(activityId: string, date: string) {
+    if (!canMoveActivity(edits, activityId, date)) return;
+    setEdits((prev) => moveActivity(prev, activityId, date));
+  }
+
+  const tabHref = (tab: PlanTabName, week?: number | null, hash = "") => {
+    const w = week === undefined ? (isDesktop ? selectedWeek : null) : week;
+    return `${tabPath(plan.id, tab)}${w !== null && w !== undefined ? `?week=${w + 1}` : ""}${hash}`;
+  };
+
+  const value: PlanContextValue = {
+    planId: plan.id,
+    edits,
+    update: setEdits,
+    summaries,
+    runChecks,
+    byWeek,
+    blocks,
+    steps,
+    effects,
+    today,
+    currentWeek: currentWeek !== null && currentWeek >= 0 ? currentWeek : null,
+    missingPriorWeeks: priorWeeklyDistances.length === 0 || priorLongestRun === null,
+    isDesktop,
+    selectedWeek,
+    openWeek,
+    closeWeek,
+    editDay,
+    setStatus,
+    moveActivity: handleActivityMove,
+    generateWeek: setGeneratingWeek,
+    editPriorWeeks: () => setEditingPriorWeeks(true),
+    editingBlocks,
+    setEditingBlocks,
+    tabHref,
+  };
+
+  return (
+    <PlanContext.Provider value={value}>
+      <div
+        className="pb-16 md:pb-0"
+        style={{ "--plan-header": `${headerHeight}px` } as React.CSSProperties}
+      >
+        <div ref={stickyHeader} className="md:sticky top-0 z-30 bg-paper">
+          <SiteHeader user={user} onLeave={handleLeave} />
+          <div
+            data-plan-header
+            className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 md:px-6 pt-3 pb-3 border-b border-line"
+          >
+            <div className="w-full md:w-auto min-w-0">
+              <h1 className="text-xl md:text-lg font-bold tracking-tight leading-tight">{name}</h1>
+              <p className="text-sm text-muted md:hidden">
+                {formatPlanRange(startDate, planEndDate(startDate, weekCount))} · {weekCount}{" "}
+                {weekCount === 1 ? "week" : "weeks"}
+              </p>
+            </div>
+            <nav aria-label="Plan" className="hidden md:inline-flex gap-1 rounded-lg bg-surface p-1">
+              {TABS.map(({ tab, label }) => (
+                <Link
+                  key={tab}
+                  href={tabHref(tab)}
+                  aria-current={activeTab === tab ? "page" : undefined}
+                  className={`rounded-md px-3.5 py-1 text-sm font-semibold ${
+                    activeTab === tab ? "bg-paper text-ink shadow-sm" : "text-ink-soft hover:text-ink"
+                  }`}
+                >
+                  {label}
+                </Link>
+              ))}
+            </nav>
+            <span className="hidden lg:inline text-sm text-muted">
+              {formatPlanRange(startDate, planEndDate(startDate, weekCount))} · {weekCount}{" "}
+              {weekCount === 1 ? "week" : "weeks"}
+            </span>
+            <div className="flex items-center gap-1 md:ml-auto">
+              <button
+                onClick={undo}
+                disabled={!canUndo}
+                aria-label="Undo"
+                title="Undo (Cmd+Z)"
+                className="p-1.5 rounded text-ink-soft hover:bg-surface disabled:opacity-30 disabled:cursor-not-allowed"
+              >
+                <Undo2 size={18} aria-hidden />
+              </button>
+              <button
+                onClick={redo}
+                disabled={!canRedo}
+                aria-label="Redo"
+                title="Redo (Cmd+Shift+Z)"
+                className="p-1.5 rounded text-ink-soft hover:bg-surface disabled:opacity-30 disabled:cursor-not-allowed"
+              >
+                <Redo2 size={18} aria-hidden />
+              </button>
+            </div>
+            {editingBlocks && (
+              <button
+                onClick={() => setEditingBlocks(false)}
+                className="px-2.5 py-1 text-sm rounded-full bg-ink text-paper hover:bg-ink-soft"
+              >
+                Done editing blocks
+              </button>
+            )}
+            <div ref={menuRef} className="relative">
+              <button
+                ref={menuButton}
+                onClick={() => setMenuOpen((prev) => !prev)}
+                aria-label="More actions"
+                title="More actions"
+                aria-expanded={menuOpen}
+                className="p-1.5 rounded text-ink-soft hover:bg-surface"
+              >
+                <Ellipsis size={18} aria-hidden />
+              </button>
+              {menuOpen && (
+                <div className="absolute left-0 md:left-auto md:right-0 top-full mt-1 z-40 w-44 rounded border border-line bg-paper shadow-lg py-1">
+                  {[
+                    { label: "Plan settings", action: () => setEditingSettings(true) },
+                    { label: "Prior weeks", action: () => setEditingPriorWeeks(true) },
+                    {
+                      label: editingBlocks ? "Done editing blocks" : "Edit blocks",
+                      action: () => setEditingBlocks((prev) => !prev),
+                    },
+                  ].map(({ label, action }) => (
+                    <button
+                      key={label}
+                      onClick={() => {
+                        // Focus goes back to the menu button, so a dialog returns it there when it closes
+                        menuButton.current?.focus();
+                        setMenuOpen(false);
+                        action();
+                      }}
+                      className="block w-full text-left px-3 py-2 text-sm hover:bg-surface active:bg-surface"
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+            <span
+              role="status"
+              data-save-status={saveStatus}
+              className={`ml-auto md:ml-0 px-1 py-1 text-sm whitespace-nowrap flex items-center gap-1 ${
+                saveStatus === "failed" || saveStatus === "conflict" ? "text-alert font-medium" : "text-faint"
+              }`}
+            >
+              {saveStatus === "saved" && <Check size={14} aria-hidden />}
+              {(saveStatus === "failed" || saveStatus === "conflict") && <TriangleAlert size={14} aria-hidden />}
+              {saveStatus === "saved" ? "Saved" : saveStatus === "failed" || saveStatus === "conflict" ? "Not saved" : "Saving…"}
+            </span>
+          </div>
+        </div>
+
+        {(saveStatus === "failed" || reloaded || saveStatus === "conflict") && (
+          <div className="px-4 md:px-6 pt-4 flex flex-col gap-3">
+            {saveStatus === "failed" && (
+              <div className="text-sm border border-alert-line bg-alert-soft rounded p-3 flex items-center gap-3">
+                <p className="text-alert">
+                  Your changes couldn&apos;t be saved. They&apos;re still here, so check your connection and try again.
+                </p>
+                <button
+                  onClick={() => void saveNow()}
+                  className="ml-auto px-3 py-1 rounded bg-alert text-paper hover:bg-alert-strong whitespace-nowrap"
+                >
+                  Retry
+                </button>
+              </div>
+            )}
+            {reloaded && (
+              <div role="status" className="text-sm border border-line bg-surface rounded p-3 flex items-center gap-3">
+                <p className="text-ink">
+                  This plan was changed somewhere else, e.g. by Claude, so it&apos;s been updated here. Undo starts again
+                  from now.
+                </p>
+                <button
+                  onClick={() => setReloaded(false)}
+                  className="ml-auto px-3 py-1 rounded border border-line-strong text-ink hover:bg-paper whitespace-nowrap"
+                >
+                  Dismiss
+                </button>
+              </div>
+            )}
+            {saveStatus === "conflict" && (
+              <div className="text-sm border border-alert-line bg-alert-soft rounded p-3 flex items-center gap-3">
+                <p className="text-alert">
+                  This plan was changed somewhere else since you opened it, so your changes weren&apos;t saved. Reload to
+                  get the latest version. Unsaved changes here will be lost.
+                </p>
+                <button
+                  onClick={() => window.location.reload()}
+                  className="ml-auto px-3 py-1 rounded bg-alert text-paper hover:bg-alert-strong whitespace-nowrap"
+                >
+                  Reload
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+
+        {children}
+
+        {/* A phone's tabs sit at the bottom, in reach of a thumb */}
+        <nav
+          aria-label="Plan"
+          className="md:hidden fixed inset-x-0 bottom-0 z-30 flex border-t border-line bg-paper pb-[env(safe-area-inset-bottom)]"
+        >
+          {TABS.map(({ tab, label }) => (
+            <Link
+              key={tab}
+              href={tabHref(tab, null)}
+              aria-current={activeTab === tab ? "page" : undefined}
+              className={`flex-1 flex flex-col items-center gap-1 pt-2 pb-2.5 text-[13px] font-semibold ${
+                activeTab === tab ? "text-ink" : "text-muted"
+              }`}
+            >
+              <span aria-hidden className={`block h-1 w-6 rounded-full ${activeTab === tab ? "bg-volt" : "bg-transparent"}`} />
+              {label}
+            </Link>
+          ))}
+        </nav>
+
+        {isDesktop === false && selectedWeek !== null && (
+          <PhoneWeekSheet index={selectedWeek} onClose={closeWeek} />
+        )}
+
+        {editingDate && (
+          <DayEditorModal
+            key={editingDate}
+            date={editingDate}
+            activities={activities.filter((a) => a.date === editingDate)}
+            onSave={(updated) => handleDayEdit(editingDate, updated)}
+            onClose={closeDay}
+          />
+        )}
+
+        {generatingWeek && (
+          <GenerateWeekModal
+            weekStart={generatingWeek}
+            lastTwoWeeks={[...priorWeeklyDistances, ...summaries.map((s) => s.acuteDistance)]
+              .slice(0, priorWeeklyDistances.length + summaries.findIndex((s) => s.startDate === generatingWeek))
+              .slice(-2)}
+            chronicDistance={summaries.find((s) => s.startDate === generatingWeek)?.chronicDistance ?? null}
+            existingCount={byWeek.get(generatingWeek)?.length ?? 0}
+            doneOrMissedCount={byWeek.get(generatingWeek)?.filter((a) => a.status !== undefined).length ?? 0}
+            onSave={(generated) => handleWeekGenerate(generatingWeek, generated)}
+            onClose={() => setGeneratingWeek(null)}
+          />
+        )}
+
+        {editingSettings && (
+          <PlanSettingsModal
+            current={{ name, startDate, weekCount, activities, blockStarts }}
+            onSave={handleSettingsEdit}
+            onClose={() => setEditingSettings(false)}
+            onDelete={() => startDeleting(() => deletePlanAction(plan.id))}
+            deleting={deleting}
+          />
+        )}
+
+        {editingPriorWeeks && (
+          <PriorWeeksModal
+            planStartDate={startDate}
+            priorWeeklyDistances={priorWeeklyDistances}
+            priorLongestRun={priorLongestRun}
+            onSave={handlePriorWeeksEdit}
+            onClose={() => setEditingPriorWeeks(false)}
+          />
+        )}
+      </div>
+    </PlanContext.Provider>
+  );
+}

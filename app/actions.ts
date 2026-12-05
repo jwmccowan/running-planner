@@ -22,7 +22,7 @@ export async function savePlanAction(plan: Plan): Promise<SavePlanResult> {
     const version = await savePlan(getDb(), plan, user.id);
     // Browser Back reuses a page's last render: without this it would show the plan from before
     // the save, at its old version, and its next save would be a conflict
-    revalidatePath(`/plans/${plan.id}`);
+    revalidatePath(`/plans/${plan.id}`, "layout");
     return { ok: true, version };
   } catch (error) {
     if (error instanceof PlanConflictError) return { ok: false, reason: "conflict" };
