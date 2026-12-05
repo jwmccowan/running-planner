@@ -284,7 +284,7 @@ export function PhoneWeekSheet({ index, onClose }: { index: number; onClose: () 
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
-      className="m-0 mt-auto w-full max-w-none max-h-[88dvh] overflow-y-auto overscroll-contain rounded-t-2xl border-0 bg-paper p-0 shadow-2xl backdrop:bg-ink/30"
+      className="m-0 mt-auto w-full max-w-none max-h-[88dvh] overflow-y-auto overscroll-contain rounded-t-2xl border-0 bg-raised text-ink p-0 shadow-2xl backdrop:bg-scrim/75"
     >
       <div aria-hidden className="mx-auto mt-2 h-1 w-10 rounded-full bg-line-strong" />
       <div className="px-4 pt-3 pb-6">
