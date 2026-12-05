@@ -47,7 +47,7 @@ Colour has one job each. Never reuse a signal colour for decoration or for a cat
 
 ### Day and Night
 
-The app follows the system's light or dark setting: Day by default, Night when the phone or computer is set to dark. There's no toggle: runners check a plan in daylight, where a dark screen washes out, and in the dark, where a white one glares, and their phone already switches for them.
+By default the app follows the system's light or dark setting (Auto): Day when the phone or computer is light, Night when it's dark. Runners check a plan in daylight, where a dark screen washes out, and in the dark, where a white one glares, and most phones already switch for them. **Appearance** in the account menu (Auto, Day, Night) overrides it for anyone who wants one mode all the time. The choice is per device, like the system setting it replaces, and applies before the page paints, so it never flashes the other mode.
 
 Night keeps every role and every job above. The greys flip, keeping Day's steps (a line, a bar still to come and a bar that's been run stand off the page by as much as by day). Volt and the four run-type colours stay as they are, so a long run is the same teal at night; their tints are mixed into the dark page instead of white. Amber and red are lifted to read as text on the page, and stay as far from the run types with protanopia or deuteranopia as the run types are from each other.
 

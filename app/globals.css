@@ -55,51 +55,58 @@
   --color-scrim: rgb(24 24 27 / 0.4);
 }
 
-/* Night (DESIGN.md), following the system's dark setting: the same roles. Greys flip, keeping
+/* Night (DESIGN.md): the same roles. html[data-theme] is set before the first paint by the script in
+   app/layout.tsx (lib/theme.ts): Night under Auto when the system is dark, or when chosen. Greys flip, keeping
    Day's contrast steps (line, future and done stand off the page as much as by day); raised
    surfaces are lighter than the page, since shadows don't show on dark. Volt and the run-type
    hues stay as they are; their tints are mixed into the dark page instead of white. Amber and red
    are lifted to read as text on the page, and stay apart from the run types with colour blindness */
-@media (prefers-color-scheme: dark) {
-  :root {
-    --color-paper: #18181b;
-    --color-raised: #1f1f23;
-    --color-surface: #27272a;
-    --color-surface-soft: #1f1f22;
-    --color-line: #2e2e33;
-    --color-line-strong: #3f3f46;
-    --color-ink: #fafafa;
-    --color-ink-soft: #d4d4d8;
-    --color-muted: #a1a1aa;
-    --color-faint: #71717a;
-    --color-range: #2e2e33;
-    --color-easy-soft: #253342;
-    --color-easy-pale: #304b62;
-    --color-long-soft: #1c3632;
-    --color-long-pale: #1f5045;
-    --color-workout-soft: #312748;
-    --color-workout-pale: #523a86;
-    --color-race-soft: #3c2134;
-    --color-race-pale: #743154;
-    --color-done: #8a8a93;
-    --color-future: #46464c;
-    --color-ghost: #333338;
-    --color-band: #202023;
-    --color-warning: #f59e0b;
-    --color-warning-pale: #5f4316;
-    --color-alert: #fd536a;
-    --color-alert-pale: #78313c;
-    --color-alert-strong: #e8475d;
-    --color-alert-soft: #3b1a20;
-    --color-alert-line: #6e2631;
-    --color-alert-ink: #ffc2cb;
-    --color-scrim: rgb(0 0 0 / 0.6);
-  }
+:root[data-theme="night"] {
+  --color-paper: #18181b;
+  --color-raised: #1f1f23;
+  --color-surface: #27272a;
+  --color-surface-soft: #1f1f22;
+  --color-line: #2e2e33;
+  --color-line-strong: #3f3f46;
+  --color-ink: #fafafa;
+  --color-ink-soft: #d4d4d8;
+  --color-muted: #a1a1aa;
+  --color-faint: #71717a;
+  --color-range: #2e2e33;
+  --color-easy-soft: #253342;
+  --color-easy-pale: #304b62;
+  --color-long-soft: #1c3632;
+  --color-long-pale: #1f5045;
+  --color-workout-soft: #312748;
+  --color-workout-pale: #523a86;
+  --color-race-soft: #3c2134;
+  --color-race-pale: #743154;
+  --color-done: #8a8a93;
+  --color-future: #46464c;
+  --color-ghost: #333338;
+  --color-band: #202023;
+  --color-warning: #f59e0b;
+  --color-warning-pale: #5f4316;
+  --color-alert: #fd536a;
+  --color-alert-pale: #78313c;
+  --color-alert-strong: #e8475d;
+  --color-alert-soft: #3b1a20;
+  --color-alert-line: #6e2631;
+  --color-alert-ink: #ffc2cb;
+  --color-scrim: rgb(0 0 0 / 0.6);
 }
 
 /* Form fields, scrollbars and the first paint follow the mode too */
 html {
   color-scheme: light dark;
+}
+
+html[data-theme="day"] {
+  color-scheme: light;
+}
+
+html[data-theme="night"] {
+  color-scheme: dark;
 }
 
 body {

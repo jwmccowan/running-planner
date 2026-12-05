@@ -117,7 +117,7 @@ The following values should be defined centrally so they're easy to change:
 
 ## Views
 
-Every view follows the system's light or dark setting (Day or Night, see DESIGN.md). There's no setting in the app.
+Every view is Day or Night (see DESIGN.md). **Appearance** in the account menu chooses Auto (the default: follow the system's light or dark setting), Day or Night. The choice is remembered on that device and applied before the page paints.
 
 ### Home
 
