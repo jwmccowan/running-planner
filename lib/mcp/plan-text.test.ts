@@ -55,7 +55,7 @@ describe("formatPlan", () => {
     expect(weeks[0]).toBe(
       [
         "Week 1 (2026-12-07 to 2026-12-13):",
-        "- Distance: 30 km. Chronic 30 km (4 wks), ideal range 24–39 km (+0% on 4-week average): in range.",
+        "- Distance: 30 km. Chronic 30 km (4 wks), ideal range 24–39 km (+0% on 4-week average): inside your range.",
         "- Ran: 8 of 30 km planned.",
         "- Easy: 87% (4 km intense). Longest run: 12 km, +20% on the longest in the previous 6 weeks (10 km): warning.",
         "- Activities:",
@@ -68,7 +68,7 @@ describe("formatPlan", () => {
     expect(weeks[1]).toBe(
       [
         "Week 2 (2026-12-14 to 2026-12-20), a new block starts:",
-        "- Distance: 14 km, -53% on last week. Chronic 30 km (4 wks), ideal range 24–39 km (-53% on 4-week average): below range.",
+        "- Distance: 14 km, -53% on last week. Chronic 30 km (4 wks), ideal range 24–39 km (-53% on 4-week average): below your range.",
         "- Ran: 0 of 20 km planned.",
         "- Easy: 100%. Longest run: 14 km, +17% on the longest in the previous 6 weeks (12 km): warning.",
         "- Activities:",
@@ -79,7 +79,7 @@ describe("formatPlan", () => {
     expect(weeks[2]).toBe(
       [
         "Week 3 (2026-12-21 to 2026-12-27):",
-        "- Distance: 0 km, -100% on last week. Chronic 26 km (4 wks), ideal range 20.8–33.8 km (-100% on 4-week average): below range.",
+        "- Distance: 0 km, -100% on last week. Chronic 26 km (4 wks), ideal range 20.8–33.8 km (-100% on 4-week average): below your range.",
         "- No activities.",
       ].join("\n")
     );

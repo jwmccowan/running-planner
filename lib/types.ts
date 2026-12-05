@@ -41,6 +41,7 @@ export type WeekStats = {
   startDate: string;
   endDate: string;
   acuteDistance: number;
+  distanceByType: Record<RunType, number>; // acute distance by run type
   intenseDistance: number;
   easyDistance: number;
   percentEasy: number;
@@ -62,6 +63,9 @@ export type LongRunCheck = {
 export type WeekSummary = WeekStats & {
   chronicDistance: number | null; // null when there are no earlier weeks (plan or prior) to average
   chronicWeeks: number; // how many earlier weeks the chronic average uses (0 to config.chronicWeeks)
+  // Chronic distance as if every earlier run had gone to plan (planned distances, missed runs included), to show
+  // how missed or shorter runs change later weeks. Equal to chronicDistance when everything went to plan
+  plannedChronicDistance: number | null;
   idealAcuteRange: [low: number, high: number] | null;
   acuteVsChronicChange: number | null; // (acute - chronic) / chronic × 100
   weekOverWeekChange: number | null; // null for first week

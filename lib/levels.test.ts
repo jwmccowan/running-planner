@@ -40,13 +40,13 @@ describe("acuteLevelWords", () => {
     );
 
   it("says how far above the range a week is", () => {
-    expect(words(130.4)).toBe("above the range by 0.4 km");
-    expect(words(150)).toBe("well above the range by 20 km");
+    expect(words(130.4)).toBe("above your range by 0.4 km");
+    expect(words(150)).toBe("well above your range by 20 km");
   });
 
   it("names the other levels, and has nothing to say without history", () => {
-    expect(words(100)).toBe("in range");
-    expect(words(50)).toBe("below range");
+    expect(words(100)).toBe("inside your range");
+    expect(words(50)).toBe("below your range");
     expect(words(30, null)).toBeNull();
   });
 });
