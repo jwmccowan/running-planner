@@ -33,7 +33,8 @@ export default function PlanList({ summaries, serverToday }: { summaries: PlanSu
           return (
             <li key={s.id}>
               <Link
-                href={`/plans/${s.id}`}
+                // A plan under way opens at Today, for logging; others at the plan
+                href={status === "current" ? `/plans/${s.id}/today` : `/plans/${s.id}`}
                 className="block border border-line rounded p-3 hover:bg-surface-soft"
               >
                 <div className="flex items-center gap-2">
