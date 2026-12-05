@@ -69,6 +69,7 @@ All calculations operate on **running activities only** (type: "run"). Done runs
 | Stat                      | Formula                                                        |
 | ------------------------- | -------------------------------------------------------------- |
 | Chronic distance          | Average of acute distance over the previous 4 weeks            |
+| Chronic distance as planned | The same average of planned distance (every run as planned, missed ones included) |
 | Ideal acute range (low)   | Chronic distance × 0.8                                         |
 | Ideal acute range (high)  | Chronic distance × 1.3                                         |
 | Week-over-week change     | (Current acute − Previous acute) / Previous acute × 100        |
@@ -90,8 +91,8 @@ Each run is compared with the longest run in the 6 weeks (42 days) before its da
 | Increase          | (Run distance − Previous longest) / Previous longest × 100             |
 
 - For runs whose 6-week window starts before the plan, `priorLongestRun` counts as one of the earlier runs.
-- Missed runs and runs of 0 km aren't checked and don't count as earlier runs. A run with no earlier runs (and no prior longest run) isn't checked.
-- Over 10% is a **warning** (amber ▲ on the run), over 30% an **alert** (red ▲). Exactly 10% or 30% doesn't count.
+- Missed runs and runs of 0 km aren't checked and don't count as earlier runs. Races aren't checked (a race is the distance it is) but count as earlier runs. A run with no earlier runs (and no prior longest run) isn't checked.
+- Over 10% is a **warning**, "a big step" (amber ▲ on the run), over 30% an **alert**, "a much bigger step" (red ▲). Exactly 10% or 30% doesn't count.
 - An increase of 1 km or less is never flagged, so small steps on short runs (4.5 → 5.5 km is +22%) don't get a ▲.
 - The week summary shows the week's longest run with its increase: uncoloured within 10% or when it isn't checked, amber for a warning, red for an alert.
 
@@ -118,50 +119,82 @@ The following values should be defined centrally so they're easy to change:
 
 ### Home
 
-Lists the user's plans (current and upcoming soonest first, then past ones), each with its dates, length and total distance ("No runs yet" with none). While a plan is under way, a **This week** card above the list shows the week's ran vs planned distance, a sparkline of the plan's weekly load, and today's activities, or else the next run this week (gym only when no run is left this week, then the next activity of any kind). At the plan limit, the header says so in words instead of offering New plan.
+Lists the user's plans (current and upcoming soonest first, then past ones), each with its dates, length and total distance ("No runs yet" with none). While a plan is under way, a **This week** card above the list shows the week's ran vs planned distance, a sparkline of the plan's weekly load, and today's activities, or else the next run this week (gym only when no run is left this week, then the next activity of any kind). A plan under way opens at its Today tab; others at Plan. At the plan limit, the header says so in words instead of offering New plan.
 
-### Plan view (main view)
+### A plan's tabs
 
-A calendar grid, one row per week, columns for Mon–Sun. Each cell shows the day's activities. To the left of each week row, a **week summary panel** shows:
+Each plan has three tabs, sharing one header (name, dates, Undo, Redo, the ⋯ menu, save state) and one plan: switching tabs keeps unsaved edits and the undo history.
 
-- Date range
-- Chronic distance
-- Ideal acute range
-- Acute distance, with its change on last week and on chronic distance, each labelled (e.g. "+3% on last week", "+25% on 4-week average")
-- Percent easy
-- Longest run (with its increase on the previous 6 weeks)
-- Ran vs planned, e.g. "35 km" ran "of 36 planned", once the week has runs marked done or missed. Planned is every run in the week as planned (missed and done ones included); ran is what was run on done runs
+| Tab      | Address              | What's there |
+| -------- | -------------------- | ------------ |
+| Today    | `/plans/:id/today`   | Today's activities with Done and Missed, the oldest activity before today not logged yet, this week (inline on a laptop, a card on a phone) and the next run. Before the plan starts or after it ends, it says when |
+| Plan     | `/plans/:id`         | A line per big step (up to 3, linking to Insights), the load chart, then the calendar |
+| Insights | `/plans/:id/insights`| What you've run, blocks, big steps (a list), against the last four, long run, easy and intense, run types |
 
-While the plan is under way (today is between its first Monday and last Sunday, by the browser's date), today's day has an ink top edge and a volt "Today" label, and the current week is labelled **This week** in volt, in the week list and on the chart. The plan opens with the current week expanded and scrolled into view, just below the sticky header; in the first week it's only expanded, so the load chart stays in view.
+On a laptop the tabs are in the header; on a phone they're a bar at the bottom of the screen.
 
-Colour coding (see DESIGN.md: colour is for risk only, neutral → amber → red):
-- Acute distance: neutral up to 1.3× chronic distance, **amber** above 1.3× up to 1.4× (above the range), **red** above 1.4×. Above the range, the words say by how much, e.g. "above the range by 2.2 km" or "well above the range by 8 km", so a near-miss reads as one. Below the range (under 0.8×) is neutral with the words "below range": it's usually a down week or a taper, not a risk
-- Percent easy: neutral at 70% or more, **amber** below 70%, never red. Below the 80% target it says so in words, e.g. "72% easy · target 80%"
+`?week=9` on any tab opens week 9's **week sheet**; `?day=2027-01-24` opens the day editor (over its week). A day names its week, so only one is set: with both, the day wins and the address drops the week. On a laptop the sheet is a panel beside the calendar (Plan, showing this week or week 1 until one is chosen) or the charts (Insights, "Pick a week" until one is chosen), and choosing another week replaces the address; on a phone it's a sheet over the tab, Back closes it, and so do Close, Escape and tapping outside it. Closing the day editor goes Back when the app opened it, or else to its week.
+
+### The week sheet
+
+- **Ran** (with "of 36 km planned", and "35 km if the rest goes to plan" in the current week) once a week has runs marked done or missed, or in the current week; else **Planned** with its change on last week
+- **Against the last four**: acute distance as a percentage of chronic distance, with chronic distance and the words for the level ("inside your range", "above your range by 2.2 km", "below your range"), and "120% as planned" when the weeks before were lighter than planned by 5 points or more. "Against the last 2 weeks" with less history; "—" with none, and week 1 prompts to add prior weeks
+- **Long run**, with its increase on the last 6 weeks
+- **Easy**: percent easy, with the 80% target
+- The effect of missed runs (see below), the week's big steps with the distance that fits and "Why?" (a link to the chart in Insights), every activity with its status button (tapping one opens its day), a strip to edit any day, and **Generate week…** (turned off, with the reason, once the week has runs marked done or missed)
+
+### Big steps
+
+A week whose acute distance is above 1.3× chronic distance (amber, "a big step") or 1.4× (red, "a much bigger step"), and a week whose longest run is flagged by the longest run check. Each says the distance that fits: the top of the range for a week ("49 km keeps it within your range"), or the longest run's previous longest plus 10% or 1 km, whichever is more, for a long run ("17.5 km keeps it within 10%"), rounded down to 0.5 km. A week that's a bigger step than it would have been as planned also says "Recent weeks were 12 km lighter than planned; as planned it was 120%".
+
+### Missed runs
+
+A week where less was run than planned (runs missed or shorter, by more than 0.5 km) gets one line when it makes any of the next 4 weeks a bigger step than planned (up to the next week that was short itself, which says its own): "Sunday's 12 km missed. Week 5 is now 133% of its 4-week average (120% as planned): a big step. 35 km keeps it within your range." Later affected weeks are listed after it.
+
+### Calendar (Plan tab)
+
+On a laptop, one row per week: a summary column (this week's volt label, the dates, the week's total with a ▲ for a big step, a ▲ for a long run that's one, and for the current week "13 of 35 km" once runs are logged), then Mon–Sun with each day's activities as small chips (type and distance). Clicking a row opens its week in the panel; clicking a day opens its editor; activities can be dragged to another day, and their status button shows on hover. Today's day has an ink top edge, and the weekday row sticks under the header.
+
+On a phone, one card per week with its activities as rows; tapping a card opens the week sheet.
+
+While the plan is under way (today is between its first Monday and last Sunday, by the browser's date), the current week is labelled **This week** in volt, and the Plan tab scrolls to it if it isn't already in view.
+
+Colour coding (see DESIGN.md: neutral, then amber and red for big steps):
+- Acute distance: neutral up to 1.3× chronic distance, **amber** above 1.3× up to 1.4×, **red** above 1.4×. Above the range, the words say by how much, e.g. "above your range by 2.2 km" or "well above your range by 8 km". Below the range (under 0.8×) is neutral with the words "below your range": it's usually a down week or a taper
+- Percent easy: neutral at 70% or more, **amber** below 70%, never red. Below the 80% target it says so in words
 - Longest run: neutral within 10% of the previous 6 weeks, **amber** above 10%, **red** above 30%
 - Runs over 10% or 30% get an amber or red ▲ in the calendar, with the numbers on hover
 
-### Load chart
+Runs are coloured by type (DESIGN.md): planned is an outline with a coloured left edge, done is filled with the type's tint, missed and gym are dashed grey.
 
-Above the calendar, a chart shows the whole plan with one column per week:
+### Load chart (Plan tab)
 
-- **Acute distance** as bars, coloured like the week summary (neutral, amber above 1.3× chronic, red above 1.4×; neutral with no history), with the same words as the summary on hover and in the table. The bar is solid for what was run and light for what's still to run, with an outline at the week's planned distance, so a missed run or a short run shows as a gap. The intense share sits on top of the bar in indigo
-- **This week**, while the plan is under way, as a volt mark under its column and its week number on a volt tag
-- **Ideal acute range** as a shaded band behind the bars
-- **Longest run** as a line, with an amber or red ▲ on weeks whose longest run is a warning or alert. Weeks with no runs break the line
-- **Block bars** as vertical separators
+Above the calendar, one column per week: acute distance as a bar on the ideal acute range (a shaded band). Past weeks are solid grey, weeks to come pale, this week volt with a "This week" tag; a big step is amber or red (pale in the future) with a ▲. Where a past or current week ran less than planned, a light bar behind shows the plan. The peak week and this week are labelled with their distance; hovering a week labels it instead. The line above the chart gives the answer: this week's distance, its level, what's been run so far, the peak and where the big steps are (or the peak week, before the plan starts and after it ends). Clicking a week opens it; on a phone each week is at least 28px wide, longer plans scroll inside the chart, and it opens scrolled to this week. A visually hidden table gives screen readers the same numbers.
 
-Hovering a week (or tapping it on a phone) shows its date range, acute distance with its labelled changes on last week and on chronic distance, ran vs planned (once the week has done or missed runs), ideal range and longest run. Clicking a week (or **Show week** after a tap) scrolls to it and expands it. The chart follows edits, undo and redo like the rest of the stats. On a phone each week is at least 28px wide so it can be tapped, and longer plans scroll inside the chart, never the page; while the plan is under way the chart opens scrolled to this week. A visually hidden table gives screen readers the same numbers.
+### Insights charts
+
+Every chart has one column per week, aligned, so hovering a week marks it in all of them and clicking opens its sheet. Each has a key where colours need one, and the line above gives its answer.
+
+| Chart | Shows | The answer above it |
+| ----- | ----- | ------------------- |
+| What you've run | Ran (solid), still to run (pale), this week volt; a light bar behind where you ran less | Ran so far of planned, and how many later weeks lighter weeks made bigger steps; or the plan's total before anything's logged |
+| Blocks | One bar per block, as wide as its weeks, as high as its average week | First block's average week → last block's, and any block lighter than the one before |
+| Big steps | A list: the week, the step, why, and the distance that fits | How many, in which weeks; "None" when there aren't any |
+| Against the last four | Each week as a percentage of its 4-week average on the 80–130% band; hollow dots show it as planned | This week's percentage while under way; otherwise how many weeks were inside the range |
+| Long run | The longest run each week as a line (grey for what's to come), ▲ on big steps, races as a diamond and a dashed line at the race's distance | This week's long run and where it builds to |
+| Easy and intense | Each week's easy and intense shares, with the 80% target | Percent easy across the plan, weeks under target |
+| Run types | Distance by run type, stacked, in the run-type colours | Long runs' share of all distance |
 
 ### Editing
 
-Clicking a day cell opens an editor for that day's activities. The user can:
+Clicking a day (in the calendar, or a run or day in the week sheet) opens an editor for that day's activities. The user can:
 
 - Change distance, intense distance, name, type
-- Write notes: what the session is (e.g. "6 × 800 m at 5k pace") or how it went. They show under the activity in an expanded week (up to two lines) and on a phone's week card (one line), and in full on hover
+- Write notes: what the session is (e.g. "6 × 800 m at 5k pace") or how it went. They show under the activity in the week sheet and on a phone's week card (one line), and in full on hover
 - For a run marked done, change what was run (distance and intense distance) next to the plan
 - Add or remove activities on that day
 
-The status button on each activity cycles planned → done → missed, and is labelled with what it will do (e.g. "Planned: mark done"). On desktop a planned activity's button shows on hover and focus only; done and missed always show, and on phones every button shows. Done logs the run as planned; a run that went differently is edited in the day editor. A done run whose distance differs from the plan shows what was run, then the plan, e.g. "River loop 7 / 8 km"; screen readers and the hover text get "7 km, 8 km planned". A run that wasn't planned is added and marked done the same way.
+The status button on each activity cycles planned → done → missed, and is labelled with what it will do (e.g. "Planned: mark done"). In the calendar a planned activity's button shows on hover and focus only (done and missed always show); in the week sheet every activity has a round status button. On the Today tab, today's activities and the oldest one not logged have **Done** and **Missed** buttons, and once logged, what they are and **Change**. Done logs the run as planned; a run that went differently is edited in the day editor. A done run whose distance differs from the plan shows what was run, then the plan, e.g. "River loop 7 / 8 km"; screen readers and the hover text get "7 km, 8 km planned". A run that wasn't planned is added and marked done the same way.
 
 All stats update live as edits are made.
 
@@ -174,7 +207,7 @@ Edits save themselves about a second after the last one (undo and redo too), so 
 
 ### Generating a week
 
-An expanded week has **Generate week…**, which fills the week with runs. The user picks the number of runs (1–6, default 4) and a weekly distance, prefilled with the bigger of the last two weeks plus 7.5%, capped at the top of the ideal acute range (chronic distance × 1.3), and blank with no history. Taking the bigger of two weeks means a single down week doesn't pull the next week down; the cap stops a week from growing too far past what the runner is used to. Prior weekly distances count as earlier weeks.
+The week sheet has **Generate week…**, which fills the week with runs. The user picks the number of runs (1–6, default 4) and a weekly distance, prefilled with the bigger of the last two weeks plus 7.5%, capped at the top of the ideal acute range (chronic distance × 1.3), and blank with no history. Taking the bigger of two weeks means a single down week doesn't pull the next week down; the cap stops a week from growing too far past what the runner is used to. Prior weekly distances count as earlier weeks.
 
 The distance is split by each run's share of the week. There's no adjustment for history: the week summary and long-run check already flag a week or run that grows too fast.
 

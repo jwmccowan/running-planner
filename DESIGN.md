@@ -6,11 +6,12 @@ Where the code and this document differ, this document wins: don't copy an exist
 
 ## What the app is
 
-A week-by-week calendar under a load chart. That structure is right and stays. The point of every screen is to show how a change to one run ripples into the week and the weeks around it, so the numbers are the content and everything else gets out of their way.
+Each plan has three tabs. **Today** is for logging: today's runs, the oldest run not logged yet, and this week at a glance. **Plan** is for shaping weeks: a line per big step, the load chart, then a week-by-week calendar. **Insights** holds every other chart. One **week sheet** ties them together: the same figures and runs, opened from any of them. The point of every screen is to show how a change to one run ripples into the week and the weeks around it, so the numbers are the content and everything else gets out of their way.
 
-- **Calm by default, loud only for risk.** A healthy plan should look quiet. When something stands out, it should be because it needs attention.
+- **Calm by default, loud only for big steps.** A healthy plan should look quiet. Run colours are soft tints and edges; when something stands out in amber or red, it should be because it's worth a second look.
 - **The plan is the hero, not the chrome.** Headers, menus and buttons are light. Actions used constantly (Undo, Redo) are easy to reach; actions used once per plan (Prior weeks, Plan settings, Edit blocks) live in a menu.
 - **Numbers are figures, not prose.** Stats are set as a small grid: label small, value large. Don't write them as wrapped "Label: value (range)" lines.
+- **Every chart tells one story.** Its title is a name ("Long run"), not a question; the line above it gives the answer, label small and figure large ("This week **12 km** builds to 19 km by week 13"). The Plan tab has the load chart only; every other chart is on Insights.
 - **Every number says what it compares with.** "+3% on last week", "+25% on 4-week average", never a bare "+25%". The week summary, the chart and MCP output must agree on the same number.
 - **Only show what helps planning.** No counters nobody plans by ("Day #92"), no unlabelled percentages, no repeating the run type as the run's name. Days are headed by their date.
 - **Defaults, not advice.** Thresholds come from `lib/config.ts` and are rules of thumb. Copy never presents them as medical or coaching advice, and never reads them as hard-coded numbers.
@@ -24,24 +25,25 @@ Colour has one job each. Never reuse a signal colour for decoration or for a cat
 
 | Colour          | Job                       | Where                                                     |
 | --------------- | ------------------------- | --------------------------------------------------------- |
-| Ink             | Content, and done         | Text, figures, the filled ✓, the long run's edge, today's top edge |
-| Neutral greys   | Structure, ordinary runs  | Easy and long runs, borders, the ideal range band         |
-| Indigo          | Intensity                 | Workouts, races, the intense share of a week              |
-| Volt            | The brand, and where you are | The logo, the primary button, the "This week" and "Today" labels, this week's mark on the chart, link underlines |
-| Amber, then red | Risk only                 | Long-run jumps, weeks above the range, failed saves, actions that lose data |
+| Ink             | Content, and done         | Text, figures, the filled ✓, today's top edge, the long-run line |
+| Neutral greys   | Structure                 | Borders, the ideal range band, what's been run in charts (solid) and what's to come (pale) |
+| Run types       | Telling runs apart        | Easy sky `#5eaceb`, long teal `#29a987`, workout violet `#7a52cf`, race raspberry `#b8437f`: run chips, the mix and easy charts; the intense share of a week uses workout violet |
+| Volt            | The brand, and where you are | The logo, the primary button, the "This week" and "Today" labels, this week's bar and mark on the charts, link underlines |
+| Amber, then red | Big steps only            | Weeks above the range, long-run jumps, failed saves, actions that lose data |
 
-- Run types are told apart by weight, a type mark and the indigo for intense sessions, not by hue. A parkrun must not look like an alert, nor a long run like approval.
-- Planned runs are open (an outline on paper) and done runs filled, like the chart's light and solid bars, so the plan shows progress. Long runs have an ink left edge; workouts and races an indigo edge when planned and an indigo fill when done.
+- Run types are told apart by hue. The four were searched for, not picked by eye: they stay clear of amber, red and volt, and every pair stays distinguishable with protanopia or deuteranopia (closest pair ΔE 9.3 simulated, 15.8 with full colour vision), so any two can sit side by side in a week. A parkrun must not look like a big step: no run type is orange, red or yellow-green.
+- Each type has three steps: the colour (an edge, a chart bar for what's been run), `-soft` (a done run's fill) and `-pale` (a week still to come in a chart). Easy and long are under 3:1 on white, so a run's name and distance are always ink text beside the colour, and charts have a key and a hidden table.
+- Fill carries status: a planned run is an outline with a 3px left edge in its colour, a done run is filled with its `-soft` tint, and a missed run loses its colour behind a dashed grey outline, like gym.
 - Gym sessions don't count toward load, so they recede (dashed outline).
-- Amber and red are for risk to the runner, failed saves, and actions that lose data (deleting a plan or account, and only on the confirmation and its button). Something reversible is ordinary text, even when it replaces work ("You can undo it.").
+- Amber and red are for big steps, failed saves, and actions that lose data (deleting a plan or account, and only on the confirmation and its button). Something reversible is ordinary text, even when it replaces work ("You can undo it.").
 - Green is not a reward colour. "Inside the range" is the normal state and looks normal.
-- A week below the ideal range is usually a planned down week or a taper, not a risk: quiet outline and the words "below range", not red.
-- Never colour alone: a warning also has a shape (▲) or words, because red and green are the pair many people can't tell apart.
+- A week below the ideal range is usually a planned down week or a taper: plain text and the words "below your range", not red.
+- Never colour alone: a big step also has a shape (▲) or words, because red and green are the pair many people can't tell apart.
 - Volt (#c9ef2c) is always a fill with ink on it, never text or a thin line on white, where it can't be read. Panels stay neutral: no volt-tinted surfaces or columns (tried on this week and dropped), and no outlines around volt. Only this week and today get volt labels; other statuses (e.g. a plan's "Now") are neutral.
 - Links are ink, underlined in a deeper volt (`link` in `globals.css`), since plain volt is too pale to see as a line.
-- In compact places with no room for words (collapsed weeks, phone card headers), an amber or red total gets a ▲ before it, with the level in words for hover and screen readers.
-- To people with red-green colour blindness volt reads pale yellow, close to amber. It stays apart by being much paler, and by words: "This week" and "Today" are always labelled, and risk always has its ▲.
-- Define colours as role tokens in `app/globals.css` (paper, surface, line, ink, muted, volt, intense, warning, alert, …) and use only those: no Tailwind palette classes (`zinc-*`, `blue-*`, `bg-white`) in components, so dark mode is a second set of values.
+- In compact places with no room for words (calendar rows, phone card headers), an amber or red total gets a ▲ before it, with the level in words for hover and screen readers.
+- To people with red-green colour blindness volt reads pale yellow, close to amber. It stays apart by being much paler, and by words: "This week" and "Today" are always labelled, and a big step always has its ▲.
+- Define colours as role tokens in `app/globals.css` (paper, surface, line, ink, muted, volt, easy, long, workout, race, warning, alert, …) and use only those: no Tailwind palette classes (`zinc-*`, `blue-*`, `bg-white`) in components, so dark mode is a second set of values.
 
 ## Voice
 
@@ -60,7 +62,7 @@ Write like a knowledgeable friend talking to a runner: plain, specific and hones
 
 ### Big steps
 
-Amber and red mark risk, but the words describe the change, not the danger. A 12% longer long run is worth a second look, and the copy should say exactly that much.
+Amber and red mark a big step, and the words describe the change, not a danger. A 12% longer long run is worth a second look, and the copy should say exactly that much.
 
 - **Describe the change, not the danger.** Steps, jumps, how fast a plan builds. Not "risk", "danger", "safe", "injury" or "warning" in the app's words; `warning` and `alert` stay as names in the code.
 - **Scale the words to the step, calmly.** Amber is "a big step", red "a much bigger step". The ▲ and the colour carry the weight.
@@ -83,9 +85,12 @@ A missed run is neither good nor bad, but it changes the numbers: it lowers the 
 
 ## Layout and interaction
 
-- **Phones are first-class.** Phone week cards have one row per activity, day on the left, distance on the right and a full-height status button. Nothing scrolls the page sideways: wide content (the chart, long plans) scrolls inside its own container.
-- **Open where the runner is.** While a plan is under way it opens at this week, and today is marked. On desktop the "This week" label sits on its own line above the week's dates, so the dates and distance never wrap in the narrow summary column; widen that column at the days' expense only if runs still fit on one line.
-- **Edits are cheap and reversible.** Everything goes through undo, and autosave means there's no Save button. Save state is quiet ("Saved") and loud only when it fails.
+- **Three tabs per plan.** Today (`/plans/3/today`), Plan (`/plans/3`) and Insights (`/plans/3/insights`). On a laptop they're a segmented control in the plan header; on a phone a tab bar at the bottom, in reach of a thumb, with a volt mark on the current tab. A plan under way opens at Today from home; others open at Plan.
+- **One week sheet everywhere.** Four figures (ran or planned, against the last four, long run, easy), the effect of a missed run, the week's big steps with the distance that fits and "Why?", then every run with its status button and a strip to edit any day. On a laptop it's a panel beside the calendar or the charts, never a modal, so the weeks stay in view; on a phone it slides up over the tab that opened it, and closes back to it; on Today it sits inline. One component, so the figures can't drift apart.
+- **The address says what's open.** `?week=9` opens a week's sheet on any tab, `?day=2027-01-24` the day editor over its week; a day names its week, so the address has one or the other, never both. Closing goes Back when the app opened it, else to the week. A link to a chart adds its id (`#long-run`).
+- **Phones are first-class.** Phone week cards have one row per activity, day on the left and the run in its colour; tapping a card opens the week sheet, where each run has a full-height status button. Nothing scrolls the page sideways: wide content (long plans in a chart) scrolls inside its own container.
+- **Open where the runner is.** While a plan is under way the Plan tab opens at this week, and today is marked. The calendar's summary column holds "This week" on its own line above the week's dates, so the dates and distance never wrap.
+- **Edits are cheap and reversible.** Everything goes through undo, and autosave means there's no Save button. Save state is quiet ("Saved") and loud only when it fails. Undo works across tabs: the plan lives in the tabs' shared layout.
 - **Show quiet controls on hover and focus on desktop**, but always show them on phones, where there's no hover.
 - **Dialogs**: visible labels on every field, the main action last, a clear suggestion with the reason for it (Generate week is the model).
 
@@ -94,7 +99,7 @@ A missed run is neither good nor bad, but it changes the numbers: it lowers the 
 Every screen, new ones included:
 
 - Dialogs are named, and focus returns to what opened them.
-- The chart has a visually hidden table with the same numbers.
+- The load chart has a visually hidden table with the same numbers, and every chart's weeks are buttons named with that week's numbers, one tab stop per chart (arrow keys move between weeks).
 - Struck-through or abbreviated values have a full reading for screen readers and hover ("7 km, 8 km planned").
 - Phone inputs are at least 16px so iOS doesn't zoom.
 - `aria-current="date"` on today; status buttons say what they'll do.
