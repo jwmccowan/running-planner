@@ -262,9 +262,14 @@ export function WeekSheet({
 export function PhoneWeekSheet({ index, onClose }: { index: number; onClose: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   const { summaries } = usePlan();
+  // Focus goes back to whatever opened the sheet (a week card, a chart's week) when it closes
   useEffect(() => {
     const dialog = ref.current;
+    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     if (dialog && !dialog.open) dialog.showModal();
+    return () => {
+      if (opener?.isConnected) opener.focus();
+    };
   }, []);
   const summary = summaries[index];
   return (
