@@ -116,7 +116,8 @@ test("coming back doesn't replace the plan under an open dialog or unsaved edits
   await dialog(page).getByRole("button", { name: "Cancel" }).click();
 
   // Edits that couldn't be saved stay; saving them finds the conflict
-  const planUrl = `**/plans/${plan.id}`;
+  // Saves post to the plan page, with or without an open week or day in its address
+  const planUrl = new RegExp(`/plans/${plan.id}(\\?.*)?$`);
   await page.route(planUrl, (route) => (route.request().method() === "POST" ? route.abort() : route.continue()));
   await planAction(page, "Plan settings");
   await dialog(page).locator("input:not([type])").fill("Mine");
@@ -159,7 +160,8 @@ test("a failed save keeps the edits, and Retry or the next edit saves them", asy
   const me = await signIn();
   const plan = await seedPlan(me, { name: "Original" });
   await page.goto(`/plans/${plan.id}`);
-  const planUrl = `**/plans/${plan.id}`;
+  // Saves post to the plan page, with or without an open week or day in its address
+  const planUrl = new RegExp(`/plans/${plan.id}(\\?.*)?$`);
   await page.route(planUrl, (route) => (route.request().method() === "POST" ? route.abort() : route.continue()));
 
   await planAction(page, "Plan settings");
@@ -223,7 +225,7 @@ test("leaving with edits that couldn't be saved asks first", async ({ page, sign
     dialogs.push(d.type());
     void (dialogs.length === 1 ? d.dismiss() : d.accept());
   });
-  await page.route(`**/plans/${plan.id}`, (route) => (route.request().method() === "POST" ? route.abort() : route.continue()));
+  await page.route(new RegExp(`/plans/${plan.id}(\\?.*)?$`), (route) => (route.request().method() === "POST" ? route.abort() : route.continue()));
 
   await planAction(page, "Plan settings");
   await dialog(page).locator("input:not([type])").fill("Renamed");

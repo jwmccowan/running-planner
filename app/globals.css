@@ -21,11 +21,30 @@
   --color-volt-strong: #a8cc12;
   --color-on-volt: #18181b;
   --color-range: #e4e4e7;
-  --color-intense: #4338ca;
-  --color-intense-soft: #e6e8fb;
-  --color-intense-ink: #1e1b6e;
+  /* Run types (DESIGN.md): a hue each, clear of amber, red and volt, and apart with colour blindness.
+     -soft is a done run's fill, -pale a week still to come in charts. Easy and long are under 3:1 on white,
+     so a run's name and distance are always in ink text beside the colour */
+  --color-easy: #5eaceb;
+  --color-easy-soft: #e5f2fc;
+  --color-easy-pale: #bbdcf7;
+  --color-long: #29a987;
+  --color-long-soft: #ddf1ec;
+  --color-long-pale: #a5dbcd;
+  --color-workout: #7a52cf;
+  --color-workout-soft: #eae3f7;
+  --color-workout-pale: #c7b6eb;
+  --color-race: #b8437f;
+  --color-race-soft: #f4e1eb;
+  --color-race-pale: #e1b0c9;
+  /* Charts: what's been run is solid, what's still to come pale */
+  --color-done: #71717a;
+  --color-future: #d4d4d8;
+  --color-ghost: #ececef;
+  --color-band: #f3f3f5;
   --color-warning: #b45309;
+  --color-warning-pale: #f0c9a2;
   --color-alert: #dc2626;
+  --color-alert-pale: #f7b9b9;
   --color-alert-strong: #b91c1c;
   --color-alert-soft: #fee2e2;
   --color-alert-line: #fecaca;

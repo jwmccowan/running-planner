@@ -25,14 +25,15 @@ export function acuteLevel(summary: WeekSummary): AcuteLevel | null {
 }
 
 // The level in words. Above the range it says by how much, so the runner knows what to trim
-// and a week just over reads as the near-miss it is: "above the range by 0.4 km"
+// and a week just over reads as the near-miss it is: "above your range by 0.4 km". Amber and red are a big step
+// and a much bigger step (DESIGN.md), so the words describe the change, not a danger
 export function acuteLevelWords(summary: WeekSummary): string | null {
   const level = acuteLevel(summary);
   if (level === null) return null;
-  if (level === "below") return "below range";
-  if (level === "ok") return "in range";
+  if (level === "below") return "below your range";
+  if (level === "ok") return "inside your range";
   const over = formatDistance(summary.acuteDistance - (summary.idealAcuteRange?.[1] ?? 0));
-  return level === "warning" ? `above the range by ${over}` : `well above the range by ${over}`;
+  return level === "warning" ? `above your range by ${over}` : `well above your range by ${over}`;
 }
 
 // Weeks with no running have nothing to judge

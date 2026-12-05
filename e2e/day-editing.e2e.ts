@@ -1,4 +1,4 @@
-import { day, dialog, expect, run, stat, waitForSave, test, week } from "./support/fixtures";
+import { day, dialog, expect, openWeek, run, sheet, stat, waitForSave, test } from "./support/fixtures";
 
 test("add an activity in the day editor and save it", async ({ page, signIn, seedPlan, dbPlan }) => {
   const me = await signIn();
@@ -108,11 +108,9 @@ test("a run marked done records what was run, editable in the day editor without
   await expect(chip.locator(".sr-only")).toHaveText("7 km, 8 km planned");
   await expect(chip.getByTitle("Easy run, 7 km, 8 km planned")).toBeVisible();
   // The week counts what was run
-  await week(page, "2026-12-07").locator("> div").first().click();
-  await expect(chip.locator("span[aria-hidden=true]")).toHaveText("7 / 8 km");
-  await expect(chip.locator(".sr-only")).toHaveText("7 km, 8 km planned");
-  await expect(stat(week(page, "2026-12-07"), "acute")).toContainText("7 km");
-  await expect(stat(week(page, "2026-12-07"), "ran")).toHaveText("7 kmran of 8 planned");
+  await openWeek(page, "2026-12-07");
+  await expect(sheet(page).getByRole("button", { name: "Easy, 7 km, 8 km planned, done. Edit day" })).toBeVisible();
+  await expect(stat(sheet(page), "ran")).toHaveText("Ran7 kmof 8 km planned");
   await waitForSave(page);
   expect((await dbPlan(plan.id, me)).activities[0]).toMatchObject({
     distance: 8,
@@ -130,10 +128,10 @@ test("notes written in the day editor show on the activity and are saved", async
   await dialog(page).getByLabel("Notes").fill("  6 × 800 m at 5k pace\n90 s jog  ");
   await dialog(page).getByRole("button", { name: "Save" }).click();
 
-  // On hover in the collapsed week, in full once it's expanded
+  // On hover in the calendar, and under the run in its week
   await expect(day(page, "2026-12-10").getByTitle(/6 × 800 m at 5k pace/)).toBeVisible();
-  await week(page, "2026-12-07").locator("> div").first().click();
-  await expect(day(page, "2026-12-10").locator("[data-activity-notes]")).toHaveText("6 × 800 m at 5k pace 90 s jog");
+  await openWeek(page, "2026-12-07");
+  await expect(sheet(page).locator("[data-activity-notes]")).toHaveText("6 × 800 m at 5k pace 90 s jog");
 
   await waitForSave(page);
   expect((await dbPlan(plan.id, me)).activities[0].notes).toBe("6 × 800 m at 5k pace\n90 s jog");
@@ -143,7 +141,7 @@ test("notes written in the day editor show on the activity and are saved", async
   await expect(dialog(page).getByLabel("Notes")).toHaveValue("6 × 800 m at 5k pace\n90 s jog");
   await dialog(page).getByLabel("Notes").fill(" ");
   await dialog(page).getByRole("button", { name: "Save" }).click();
-  await expect(day(page, "2026-12-10").locator("[data-activity-notes]")).toHaveCount(0);
+  await expect(sheet(page).locator("[data-activity-notes]")).toHaveCount(0);
   await waitForSave(page);
   expect((await dbPlan(plan.id, me)).activities[0]).not.toHaveProperty("notes");
 });

@@ -1,7 +1,7 @@
 import { countedDistances } from "./actuals";
 import { config } from "./config";
 import { addDays, mondayOf } from "./dates";
-import type { Activity, LongRunCheck, LongRunLevel, WeekStats, WeekSummary } from "./types";
+import type { Activity, LongRunCheck, LongRunLevel, RunType, WeekStats, WeekSummary } from "./types";
 
 function runsOnly(activities: Activity[]): Activity[] {
   return activities.filter((a) => a.type === "run");
@@ -25,7 +25,8 @@ function longRunLevel(increasePercent: number, increaseKm: number): LongRunLevel
 
 // Compares each run with the longest run in the lookback window before its date (earlier days only).
 // priorLongestRun stands in for the runs before the plan, for runs whose window starts before it.
-// Runs with nothing to compare against get no check. Keyed by activity id.
+// Runs with nothing to compare against get no check, and nor do races: a race is the distance it is, so it
+// isn't a step to plan around, though it still counts as an earlier run. Keyed by activity id.
 export function longRunChecks(
   activities: Activity[],
   planStartDate: string,
@@ -43,7 +44,7 @@ export function longRunChecks(
     for (let j = i - 1; j >= 0 && runs[j].date >= windowStart; j--) {
       if (runs[j].date < run.date) previousLongest = Math.max(previousLongest, runs[j].distance);
     }
-    if (previousLongest <= 0) return;
+    if (previousLongest <= 0 || (run.type === "run" && run.runType === "race")) return;
     const increasePercent = ((run.distance - previousLongest) / previousLongest) * 100;
     checks.set(run.id, { previousLongest, increasePercent, level: longRunLevel(increasePercent, run.distance - previousLongest) });
   });
@@ -67,10 +68,14 @@ export function computeWeekStats(
   const percentEasy = acuteDistance > 0 ? (easyDistance / acuteDistance) * 100 : 100;
   const longestRun = runs.length > 0 ? Math.max(...runs.map((r) => r.distance)) : 0;
 
+  const distanceByType: Record<RunType, number> = { easy: 0, long: 0, workout: 0, race: 0 };
+  for (const r of runs) if (r.type === "run") distanceByType[r.runType] += r.distance;
+
   return {
     startDate: start,
     endDate: end,
     acuteDistance,
+    distanceByType,
     intenseDistance,
     easyDistance,
     percentEasy,
@@ -108,6 +113,8 @@ export function computeWeekSummaries(
     ...weekStats.map((w) => w.acuteDistance),
   ];
   const priorCount = priorWeeklyDistances.length;
+  // The same history as if every run had gone to plan, so a missed run's effect on later weeks can be shown
+  const allPlannedDistances = [...priorWeeklyDistances, ...weekStats.map((w) => w.plannedDistance)];
 
   return weekStats.map((stats, i) => {
     const adjustedIndex = priorCount + i;
@@ -118,6 +125,10 @@ export function computeWeekSummaries(
       prevDistances.length > 0
         ? prevDistances.reduce((sum, d) => sum + d, 0) / prevDistances.length
         : null;
+
+    const prevPlanned = allPlannedDistances.slice(windowStart, adjustedIndex);
+    const plannedChronicDistance =
+      prevPlanned.length > 0 ? prevPlanned.reduce((sum, d) => sum + d, 0) / prevPlanned.length : null;
 
     const prev = i > 0 ? weekStats[i - 1] : null;
 
@@ -136,6 +147,7 @@ export function computeWeekSummaries(
       ...stats,
       chronicDistance,
       chronicWeeks: prevDistances.length,
+      plannedChronicDistance,
       idealAcuteRange:
         chronicDistance === null
           ? null
