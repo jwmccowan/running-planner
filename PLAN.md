@@ -31,7 +31,7 @@
 | 5m | Autosave (#69)            | done   | PR #82      |
 | 5n | Reload a plan changed elsewhere when you come back to it | in progress | PR #83 |
 | 7  | Design language: bring the app in line with DESIGN.md | done | PR #95 |
-| 7b | Today, Plan and Insights tabs; the week sheet; run-type colours; big steps and missed runs | in progress | this branch |
+| 7b | Today, Plan and Insights tabs; the week sheet; run-type colours; big steps and missed runs | in progress | PR #107 |
 | 7a | Dark mode (#103)          | todo   |             |
 
 ## Decisions
