@@ -217,6 +217,24 @@ test.describe("a plan that's under way", () => {
     expect(find("sun")).not.toHaveProperty("actual");
   });
 
+  test("Next links to its week in the plan", async ({ page, signIn, seedPlan }) => {
+    const me = await signIn();
+    const plan = await seedPlan(me, {
+      weekCount: 20,
+      activities: [run("thu", "2026-12-17", 6, { status: "completed" }), run("tue", "2026-12-22", 8)],
+    });
+    // Visit Plan first, so it's coming back to it that opens at the week
+    await page.goto(`/plans/${plan.id}`);
+    await page.getByRole("navigation", { name: "Plan tabs" }).getByRole("link", { name: "Today" }).click();
+
+    await card(page, "next").getByRole("link", { name: "Easy, 8 km, Tue, Dec 22: week 3 in the plan" }).click();
+    await expect(page).toHaveURL(new RegExp(`/plans/${plan.id}\\?week=3$`));
+    await expect(page.getByRole("navigation", { name: "Plan tabs" }).getByRole("link", { name: "Plan" })).toHaveAttribute("aria-current", "page");
+    await expect(sheet(page)).toHaveAttribute("data-week-sheet", "2026-12-21");
+    await expect(sheet(page)).toContainText("8 km");
+    await expect(week(page, "2026-12-21")).toBeInViewport();
+  });
+
   test("the Plan tab marks today and the current week, and opens at it", async ({ page, signIn, seedPlan }) => {
     const me = await signIn();
     const plan = await seedPlan(me, { weekCount: 20, activities: [run("thu", "2026-12-17", 8)] });
@@ -289,6 +307,18 @@ test.describe("a plan that's under way", () => {
       await waitForSave(page);
       const saved = await dbPlan(plan.id, me);
       expect(saved.activities[0]).toMatchObject({ status: "completed", actual: { distance: 7 }, notes: "Felt easy" });
+    });
+
+    test("Next opens its week's sheet over the plan", async ({ page, signIn, seedPlan }) => {
+      const me = await signIn();
+      const plan = await seedPlan(me, { weekCount: 6, activities: [run("tue", "2026-12-22", 8)] });
+      await page.goto(`/plans/${plan.id}/today`);
+
+      await card(page, "next").getByRole("link", { name: /week 3 in the plan/ }).click();
+      await expect(page).toHaveURL(new RegExp(`/plans/${plan.id}\\?week=3$`));
+      await expect(phoneSheet(page)).toBeVisible();
+      await expect(phoneSheet(page)).toContainText("Dec 21 – Dec 27");
+      await expect(phoneSheet(page)).toContainText("8 km");
     });
 
     test("the Plan tab marks the current week and today's run", async ({ page, signIn, seedPlan }) => {
