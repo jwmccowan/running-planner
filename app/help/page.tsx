@@ -95,8 +95,8 @@ export default async function HelpPage() {
 
           <Section id="tabs" title="Today, Plan and Insights">
             <p>
-              Each plan has three tabs. <strong>Today</strong> is for logging: today&apos;s runs with Done and
-              Missed, the oldest run not logged yet, and this week at a glance. <strong>Plan</strong> is for
+              Each plan has three tabs. <strong>Today</strong> is for logging: today&apos;s runs, the days before
+              today not logged yet, and this week at a glance. <strong>Plan</strong> is for
               shaping weeks: any big steps, the load chart, then the calendar. <strong>Insights</strong> has the
               other charts: what you&apos;ve run, blocks, big steps, how the plan builds, and its mix of runs.
             </p>
@@ -160,12 +160,19 @@ export default async function HelpPage() {
 
           <Section id="status" title="Planned, done and missed">
             <p>
-              On the Today tab, mark today&apos;s run <strong>Done</strong> or <strong>Missed</strong>. Elsewhere, tap an activity&apos;s status to cycle it: ○ planned, ✓ done, – missed. On a computer, a planned activity&apos;s status in the calendar appears when you point at it. A run marked done is
-              recorded as run to plan; if it went differently, tap the day and change what you ran. The plan
+              On the Today tab, tap <strong>Log…</strong> on a run (or the run itself) to log it: done or missed,
+              how far you ran, and notes on how it went. It starts at the plan, so a run that went to plan is Log…,
+              then Log. A logged run has <strong>Adjust</strong> to change it, and Undo log puts it back to
+              planned. Runs you log in Not logged yet stay there until you leave Today.
+            </p>
+            <p>
+              Elsewhere, tap an activity&apos;s status to cycle it: ○ planned, ✓ done, – missed. On a computer, a
+              planned activity&apos;s status in the calendar appears when you point at it. A run marked done there
+              is recorded as run to plan; if it went differently, tap the day and change what you ran. The plan
               stays as it was, and the run shows the plan after what you ran, e.g. 7 / 8 km.
             </p>
             <p>
-              Each activity has notes, in the day editor: what the session is, e.g. “6 × 800 m at 5k pace”, or
+              Each activity has notes, in the day editor and the log dialog: what the session is, e.g. “6 × 800 m at 5k pace”, or
               how it went. They show under the activity in its week, and Claude can read them.
             </p>
             <p>

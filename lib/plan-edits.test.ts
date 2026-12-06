@@ -4,6 +4,7 @@ import {
   applySettings,
   canMoveActivity,
   canPlaceBlock,
+  logActivity,
   moveActivity,
   moveBlock,
   removeBlock,
@@ -74,6 +75,47 @@ describe("setActivityStatus", () => {
     expect(tue.actual).toEqual({ distance: tue.distance, intenseDistance: tue.intenseDistance });
     const missed = setActivityStatus(done, "tue", "missed");
     expect(missed.activities.find((a) => a.id === "tue")).not.toHaveProperty("actual");
+  });
+});
+
+describe("logActivity", () => {
+  const find = (edits: PlanEdits, id: string) => edits.activities.find((a) => a.id === id)!;
+
+  it("logs a run done with what was run and notes, leaving the plan as it was", () => {
+    const logged = logActivity(plan, "tue", {
+      status: "completed",
+      actual: { distance: 4, intenseDistance: 0 },
+      notes: "  Calf tight, cut it short  ",
+    });
+    expect(find(logged, "tue")).toMatchObject({
+      status: "completed",
+      distance: 5,
+      actual: { distance: 4, intenseDistance: 0 },
+      notes: "Calf tight, cut it short",
+    });
+    expect(ids(logged)).toEqual(ids(plan));
+    expect(find(plan, "tue").status).toBeUndefined();
+  });
+
+  it("logs a run done to plan when no distance is given", () => {
+    expect(find(logActivity(plan, "tue", { status: "completed", notes: "" }), "tue").actual).toEqual({
+      distance: 5,
+      intenseDistance: 0,
+    });
+  });
+
+  it("logs a run missed without what was run, and blank notes remove the notes", () => {
+    const done = logActivity(plan, "tue", { status: "completed", actual: { distance: 6, intenseDistance: 0 }, notes: "Plan" });
+    const missed = logActivity(done, "tue", { status: "missed", actual: { distance: 6, intenseDistance: 0 }, notes: "  " });
+    expect(find(missed, "tue").status).toBe("missed");
+    expect(find(missed, "tue")).not.toHaveProperty("actual");
+    expect(find(missed, "tue")).not.toHaveProperty("notes");
+  });
+
+  it("gives gym no distance run", () => {
+    const gym: Activity = { id: "gym", name: "Gym", date: "2026-12-08", distance: 0, intenseDistance: 0, type: "gym" };
+    const logged = logActivity({ ...plan, activities: [gym] }, "gym", { status: "completed", notes: "Legs" });
+    expect(find(logged, "gym")).toEqual({ ...gym, status: "completed", notes: "Legs" });
   });
 });
 

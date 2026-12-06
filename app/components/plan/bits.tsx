@@ -80,11 +80,13 @@ export function runName(activity: Activity): string {
 export function RunChip({
   activity,
   onClick,
+  action = "Edit day",
   showNotes = false,
   className = "",
 }: {
   activity: Activity;
   onClick?: () => void;
+  action?: string; // what clicking it does, for screen readers
   showNotes?: boolean;
   className?: string;
 }) {
@@ -111,7 +113,7 @@ export function RunChip({
   );
   const classes = `block w-full min-w-0 rounded-md px-2.5 py-1.5 text-left text-sm ${chipColor(activity)} ${className}`;
   return onClick ? (
-    <button type="button" onClick={onClick} title={label} aria-label={`${label}. Edit day`} className={`${classes} hover:shadow-sm`}>
+    <button type="button" onClick={onClick} title={label} aria-label={`${label}. ${action}`} className={`${classes} hover:shadow-sm`}>
       {content}
     </button>
   ) : (

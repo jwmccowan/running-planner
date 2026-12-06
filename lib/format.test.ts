@@ -6,6 +6,7 @@ import {
   formatNumber,
   formatTimeAgo,
   formatPlanRange,
+  formatDay,
   formatShortDate,
   formatWeekRange,
 } from "./format";
@@ -33,6 +34,7 @@ describe("dates", () => {
   it("formats a short date, optionally with the weekday", () => {
     expect(formatShortDate("2026-12-08")).toBe("Dec 8, 2026");
     expect(formatShortDate("2026-12-08", { withWeekday: true })).toBe("Tue, Dec 8, 2026");
+    expect(formatDay("2026-12-08")).toBe("Tue, Dec 8");
   });
 
   it("formats a week's range without years", () => {

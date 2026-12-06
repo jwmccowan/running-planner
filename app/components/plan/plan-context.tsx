@@ -33,6 +33,8 @@ export type PlanContextValue = {
   closeWeek: () => void;
   editDay: (date: string) => void;
   setStatus: (activityId: string, status: ActivityStatus | undefined) => void;
+  // Opens the log dialog for one activity: done or missed, what was run, and notes
+  logActivity: (activityId: string) => void;
   moveActivity: (activityId: string, date: string) => void;
   generateWeek: (weekStart: string) => void;
   editPriorWeeks: () => void;

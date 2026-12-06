@@ -47,6 +47,11 @@ export function formatShortDate(iso: string, { withWeekday = false } = {}): stri
   });
 }
 
+// "Tue, Dec 8": a day near today, where the year goes without saying
+export function formatDay(iso: string): string {
+  return formatIso(iso, { weekday: "short", month: "short", day: "numeric" });
+}
+
 // "Dec 7 – Dec 13"
 export function formatWeekRange(start: string, end: string): string {
   const fmt = (iso: string) => formatIso(iso, { month: "short", day: "numeric" });

@@ -8,11 +8,13 @@ import type { Activity, ActivityStatus, Plan } from "@/lib/types";
 import {
   applySettings,
   canMoveActivity,
+  logActivity,
   moveActivity,
   replaceDay,
   replaceWeek,
   setActivityStatus,
   setPriorWeeks,
+  type ActivityLog,
   type PlanEdits,
   type PriorWeeks,
 } from "@/lib/plan-edits";
@@ -26,6 +28,7 @@ import { useUndoHistory } from "@/lib/use-undo-history";
 import { deletePlanAction, loadNewerPlanAction, savePlanAction } from "@/app/actions";
 import DayEditorModal from "../DayEditorModal";
 import GenerateWeekModal from "../GenerateWeekModal";
+import LogActivityDialog from "../LogActivityDialog";
 import PriorWeeksModal from "../PriorWeeksModal";
 import PlanSettingsModal from "../PlanSettingsModal";
 import SiteHeader from "../SiteHeader";
@@ -95,6 +98,7 @@ export default function PlanShell({
   const today = useToday(null);
 
   const [generatingWeek, setGeneratingWeek] = useState<string | null>(null);
+  const [loggingId, setLoggingId] = useState<string | null>(null);
   const [editingPriorWeeks, setEditingPriorWeeks] = useState(false);
   const [editingSettings, setEditingSettings] = useState(false);
   const [editingBlocks, setEditingBlocks] = useState(false);
@@ -169,7 +173,8 @@ export default function PlanShell({
       setReloaded(true);
     },
     // A dialog's changes are based on the plan it opened with, so don't swap the plan under it
-    paused: editingDate !== null || generatingWeek !== null || editingPriorWeeks || editingSettings,
+    paused:
+      editingDate !== null || generatingWeek !== null || loggingId !== null || editingPriorWeeks || editingSettings,
   });
   const hasUnsavedEdits = saveStatus === "unsaved" || saveStatus === "saving" || saveStatus === "failed";
 
@@ -275,6 +280,18 @@ export default function PlanShell({
     [setEdits]
   );
 
+  const logging = loggingId ? activities.find((a) => a.id === loggingId) : undefined;
+
+  function handleLog(activityId: string, log: ActivityLog) {
+    setEdits((prev) => logActivity(prev, activityId, log));
+    setLoggingId(null);
+  }
+
+  function handleUndoLog(activityId: string) {
+    setEdits((prev) => setActivityStatus(prev, activityId, undefined));
+    setLoggingId(null);
+  }
+
   function handleActivityMove(activityId: string, date: string) {
     if (!canMoveActivity(edits, activityId, date)) return;
     setEdits((prev) => moveActivity(prev, activityId, date));
@@ -304,6 +321,7 @@ export default function PlanShell({
     closeWeek,
     editDay,
     setStatus,
+    logActivity: setLoggingId,
     moveActivity: handleActivityMove,
     generateWeek: setGeneratingWeek,
     editPriorWeeks: () => setEditingPriorWeeks(true),
@@ -508,6 +526,16 @@ export default function PlanShell({
             activities={activities.filter((a) => a.date === editingDate)}
             onSave={(updated) => handleDayEdit(editingDate, updated)}
             onClose={closeDay}
+          />
+        )}
+
+        {logging && (
+          <LogActivityDialog
+            key={logging.id}
+            activity={logging}
+            onSave={(log) => handleLog(logging.id, log)}
+            onUndoLog={() => handleUndoLog(logging.id)}
+            onClose={() => setLoggingId(null)}
           />
         )}
 

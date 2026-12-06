@@ -33,6 +33,7 @@
 | 7  | Design language: bring the app in line with DESIGN.md | done | PR #95 |
 | 7b | Today, Plan and Insights tabs; the week sheet; run-type colours; big steps and missed runs | in progress | PR #107 |
 | 7a | Dark mode (#103)          | in progress | PR #108     |
+| 7c | Today: log runs with a Log… dialog, with the km and notes (#109) | in progress | |
 
 ## Decisions
 

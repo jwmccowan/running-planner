@@ -6,7 +6,7 @@ Where the code and this document differ, this document wins: don't copy an exist
 
 ## What the app is
 
-Each plan has three tabs. **Today** is for logging: today's runs, the oldest run not logged yet, and this week at a glance. **Plan** is for shaping weeks: a line per big step, the load chart, then a week-by-week calendar. **Insights** holds every other chart. One **week sheet** ties them together: the same figures and runs, opened from any of them. The point of every screen is to show how a change to one run ripples into the week and the weeks around it, so the numbers are the content and everything else gets out of their way.
+Each plan has three tabs. **Today** is for logging: today's runs, the days not logged yet (each run with Log…), and this week at a glance. **Plan** is for shaping weeks: a line per big step, the load chart, then a week-by-week calendar. **Insights** holds every other chart. One **week sheet** ties them together: the same figures and runs, opened from any of them. The point of every screen is to show how a change to one run ripples into the week and the weeks around it, so the numbers are the content and everything else gets out of their way.
 
 - **Calm by default, loud only for big steps.** A healthy plan should look quiet. Run colours are soft tints and edges; when something stands out in amber or red, it should be because it's worth a second look.
 - **The plan is the hero, not the chrome.** Headers, menus and buttons are light. Actions used constantly (Undo, Redo) are easy to reach; actions used once per plan (Prior weeks, Plan settings, Edit blocks) live in a menu.
