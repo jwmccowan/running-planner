@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
+import AppearanceSwitch from "./AppearanceSwitch";
 
 export function initials(user: { email: string; name: string }): string {
   const words = user.name.trim().split(/\s+/).filter(Boolean);
@@ -78,7 +79,7 @@ export default function AccountMenu({
         </svg>
       </button>
       {open && (
-        <div className="absolute right-0 top-full mt-2 z-40 w-56 rounded border border-line bg-paper text-ink shadow-lg py-1 text-sm">
+        <div className="absolute right-0 top-full mt-2 z-40 w-60 rounded border border-line bg-raised text-ink shadow-lg py-1 text-sm">
           <p className="px-3 py-2 text-muted truncate">{email}</p>
           <Link
             href="/help"
@@ -93,6 +94,9 @@ export default function AccountMenu({
           <button onClick={handleSignOut} className="block w-full text-left px-3 py-2 hover:bg-surface">
             Sign out
           </button>
+          <div className="mt-1 border-t border-line pt-1">
+            <AppearanceSwitch />
+          </div>
         </div>
       )}
     </div>
