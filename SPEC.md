@@ -129,7 +129,7 @@ Each plan has three tabs, sharing one header (name, dates, Undo, Redo, the ⋯ m
 
 | Tab      | Address              | What's there |
 | -------- | -------------------- | ------------ |
-| Today    | `/plans/:id/today`   | Today's activities with Done and Missed, the oldest activity before today not logged yet, this week (inline on a laptop, a card on a phone) and the next run. Before the plan starts or after it ends, it says when |
+| Today    | `/plans/:id/today`   | Today's activities and the days before today not logged yet, each with Log… (see [Logging on Today](#logging-on-today)), this week (inline on a laptop, a card on a phone) and the next run. Before the plan starts or after it ends, it says when |
 | Plan     | `/plans/:id`         | A line per big step (up to 3, linking to Insights), the load chart, then the calendar |
 | Insights | `/plans/:id/insights`| What you've run, blocks, big steps (a list), against the last four, long run, easy and intense, run types |
 
@@ -196,7 +196,17 @@ Clicking a day (in the calendar, or a run or day in the week sheet) opens an edi
 - For a run marked done, change what was run (distance and intense distance) next to the plan
 - Add or remove activities on that day
 
-The status button on each activity cycles planned → done → missed, and is labelled with what it will do (e.g. "Planned: mark done"). In the calendar a planned activity's button shows on hover and focus only (done and missed always show); in the week sheet every activity has a round status button. On the Today tab, today's activities and the oldest one not logged have **Done** and **Missed** buttons, and once logged, what they are and **Change**. Done logs the run as planned; a run that went differently is edited in the day editor. A done run whose distance differs from the plan shows what was run, then the plan, e.g. "River loop 7 / 8 km"; screen readers and the hover text get "7 km, 8 km planned". A run that wasn't planned is added and marked done the same way.
+The status button on each activity cycles planned → done → missed, and is labelled with what it will do (e.g. "Planned: mark done"). In the calendar a planned activity's button shows on hover and focus only (done and missed always show); in the week sheet every activity has a round status button. Done logs the run as planned; a run that went differently is edited in the day editor. On the Today tab, activities are logged with the log dialog instead (see [Logging on Today](#logging-on-today)). A done run whose distance differs from the plan shows what was run, then the plan, e.g. "River loop 7 / 8 km"; screen readers and the hover text get "7 km, 8 km planned". A run that wasn't planned is added in the day editor and logged the same way.
+
+### Logging on Today
+
+The Today tab lists today's activities, then **Not logged yet**: the activities before today that aren't logged, grouped by day, oldest first, up to 3 days ("2 more days not logged" beyond them; "Everything before today is logged." with none). Each activity is a row: the run (as in the week sheet, with its notes underneath), and **Log…**, or once logged a ✓ (done) and **Adjust**. Only the first Log… on the page is volt: today's first activity still to log, or else the oldest before today. Tapping the run opens the same dialog as Log….
+
+- Today's logged activities stay all day. One logged in Not logged yet stays where it is until you leave Today, so nothing moves while you work through the days; the next day not logged appears below.
+- **The log dialog**: titled with the activity's name, e.g. "Long run", and described with its day and plan ("Sun, Nov 29 · planned 18 km", or "· gym"). **Done** or **Missed**, starting at the activity's status, or Done. For a done run, **Ran (km)**, starting at what was run or the plan, with "As planned", "2 km under plan" or "1 km over plan" under it, and **Intense (km)** when the run has intense distance. **Notes**, starting with the activity's notes so you add to them ("How it went, e.g. “felt strong, last km quick”", or "What happened, e.g. “sore calf”" when missed). Then Cancel and **Log**; for an activity already logged, **Undo log** (back to planned), Cancel and **Save**.
+- Same checks as the day editor: distance run 0–300 km, intense distance run no more than distance run. Logging is one undoable edit, and autosaves like any other.
+- On a phone the dialog slides up from the bottom, like the week sheet; on a laptop it's centred, and the week sheet beside the list follows the logging.
+- Log… and Adjust name what they act on ("Easy, Tue, Dec 1: log", "Long run, Sun, Nov 29: adjust"), and focus returns to that button when the dialog closes.
 
 All stats update live as edits are made.
 

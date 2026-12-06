@@ -2,7 +2,7 @@ import { syncActual } from "./actuals";
 import { addDays } from "./dates";
 import { limits } from "./limits";
 import type { PlanSettingsFields } from "./plan-settings";
-import type { Activity, ActivityStatus, Plan, RunType } from "./types";
+import type { Activity, ActivityStatus, ActualDistances, Plan, RunType } from "./types";
 
 // A new activity's name, which follows its type until the user renames it
 export const DEFAULT_NAMES: Record<RunType | "gym", string> = {
@@ -41,6 +41,31 @@ export function setActivityStatus(
   return {
     ...edits,
     activities: edits.activities.map((a) => (a.id === activityId ? syncActual({ ...a, status }) : a)),
+  };
+}
+
+// What the log dialog records for one activity: done or missed, what was run (for a done run) and its notes
+export type ActivityLog = {
+  status: ActivityStatus;
+  actual?: ActualDistances;
+  notes: string;
+};
+
+// Logs one activity in one edit. Only a done run keeps what was run; with none given it's run to plan.
+// Notes replace the activity's notes, and blank notes remove them
+export function logActivity(edits: PlanEdits, activityId: string, log: ActivityLog): PlanEdits {
+  return {
+    ...edits,
+    activities: edits.activities.map((a) => {
+      if (a.id !== activityId) return a;
+      const logged: Activity = { ...a, status: log.status };
+      if (log.actual) logged.actual = log.actual;
+      else delete logged.actual;
+      const notes = log.notes.trim();
+      if (notes) logged.notes = notes;
+      else delete logged.notes;
+      return syncActual(logged);
+    }),
   };
 }
 

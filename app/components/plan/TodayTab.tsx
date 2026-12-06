@@ -2,8 +2,10 @@
 
 import { countedDistances } from "@/lib/actuals";
 import { missedRunEffectText, formatPercentOf } from "@/lib/big-steps";
+import { useLayoutEffect, useState } from "react";
+import { Check } from "lucide-react";
 import { WEEKDAY_LETTERS, WEEKDAYS, weekDates, parseDate } from "@/lib/dates";
-import { formatDistance, formatNumber, formatShortDate, formatWeekRange } from "@/lib/format";
+import { formatDay, formatDistance, formatNumber, formatShortDate, formatWeekRange } from "@/lib/format";
 import { acuteLevelWords } from "@/lib/levels";
 import { planEndDate } from "@/lib/plan-settings";
 import type { Activity } from "@/lib/types";
@@ -14,11 +16,6 @@ import { WeekSheet } from "./WeekSheet";
 // "Friday, Dec 4"
 function dayTitle(date: string): string {
   return parseDate(date).toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric", timeZone: "UTC" });
-}
-
-// "Fri, Dec 4"
-function dayShort(date: string): string {
-  return parseDate(date).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });
 }
 
 function Card({ title, children, name }: { title: string; children: React.ReactNode; name: string }) {
@@ -33,7 +30,7 @@ function Card({ title, children, name }: { title: string; children: React.ReactN
 function ActivityLine({ activity }: { activity: Activity }) {
   return (
     <div className="flex items-center justify-between gap-3 text-sm">
-      <span className="text-ink whitespace-nowrap">{dayShort(activity.date)}</span>
+      <span className="text-ink whitespace-nowrap">{formatDay(activity.date)}</span>
       <RunChip activity={activity} className="max-w-[13rem]" />
     </div>
   );
@@ -41,48 +38,33 @@ function ActivityLine({ activity }: { activity: Activity }) {
 
 const BUTTON = "min-h-10 rounded-lg border px-4 text-sm font-semibold";
 
-// Done and Missed for a run not logged yet; once logged, what it is and a way to change it
-function LogButtons({ activity, hint = false, primary = false }: { activity: Activity; hint?: boolean; primary?: boolean }) {
-  const { setStatus, editDay } = usePlan();
-  const name = runName(activity);
-  if (activity.status !== undefined) {
-    return (
-      <div className="mt-3 flex items-center gap-3 text-sm">
-        <span data-logged={activity.status}>{activity.status === "completed" ? "Done ✓" : "Marked missed"}</span>
-        <button onClick={() => setStatus(activity.id, undefined)} className="link font-semibold">
-          Change
-        </button>
-      </div>
-    );
-  }
+// One activity to log: the run (tapping it opens the log dialog), its notes, and Log…, or once it's logged a ✓
+// and Adjust. Log… and Adjust are the same button, so focus comes back to it when the dialog closes
+function LogRow({ activity, primary }: { activity: Activity; primary: boolean }) {
+  const { logActivity } = usePlan();
+  const logged = activity.status !== undefined;
+  const name = `${runName(activity)}, ${formatDay(activity.date)}`;
   return (
-    <>
-      <div className="mt-3 flex flex-wrap gap-2">
+    <div data-log-row={activity.id} className="flex items-center gap-3">
+      <div className="min-w-0 flex-1">
+        <RunChip activity={activity} onClick={() => logActivity(activity.id)} action={logged ? "Adjust" : "Log"} showNotes />
+      </div>
+      <div className="flex shrink-0 items-center justify-end gap-2 min-w-[4.5rem]">
+        {activity.status === "completed" && <Check size={16} strokeWidth={3} aria-hidden data-logged-tick />}
         <button
-          onClick={() => setStatus(activity.id, "completed")}
-          aria-label={`${name}, ${dayShort(activity.date)}: mark done`}
-          className={`${BUTTON} ${primary ? "border-volt bg-volt text-on-volt hover:bg-volt-strong" : "border-line-strong bg-paper text-ink hover:bg-surface"}`}
+          type="button"
+          onClick={() => logActivity(activity.id)}
+          aria-label={`${name}: ${logged ? "adjust" : "log"}`}
+          className={
+            logged
+              ? "link min-h-10 text-sm font-semibold"
+              : `${BUTTON} ${primary ? "border-volt bg-volt text-on-volt hover:bg-volt-strong" : "border-line-strong bg-paper text-ink hover:bg-surface"}`
+          }
         >
-          Done
-        </button>
-        <button
-          onClick={() => setStatus(activity.id, "missed")}
-          aria-label={`${name}, ${dayShort(activity.date)}: mark missed`}
-          className={`${BUTTON} border-line-strong bg-paper text-ink hover:bg-surface`}
-        >
-          Missed
+          {logged ? "Adjust" : "Log…"}
         </button>
       </div>
-      {hint && activity.type === "run" && (
-        <p className="mt-2 text-xs text-muted">
-          Ran a different distance? Mark it done, then{" "}
-          <button onClick={() => editDay(activity.date)} className="link">
-            change it in the day
-          </button>
-          .
-        </p>
-      )}
-    </>
+    </div>
   );
 }
 
@@ -160,19 +142,42 @@ const EDGE = {
   race: "shadow-[inset_0_-3px_0_var(--color-race)]",
 } as const;
 
-// The Today tab: for logging, then a glance at the week. Today's runs with Done and Missed, the oldest run not
-// logged yet, this week, and what's next. On a laptop this week's sheet sits beside it, so there's no extra tap
+// The Today tab: for logging, then a glance at the week. Today's activities and the days before today not logged
+// yet, each with Log… (one dialog for done or missed, what was run and notes), this week, and what's next. On a laptop this week's sheet sits beside it, so there's no extra tap
+const BACKLOG_DAYS = 3;
+
 export default function TodayTab() {
   const { edits, summaries, today, currentWeek, selectedWeek, editDay } = usePlan();
-  if (!today) return <div className="min-h-[60vh]" />;
   const { startDate, weekCount, activities } = edits;
-  const endDate = planEndDate(startDate, weekCount);
   const sorted = [...activities].sort((a, b) => a.date.localeCompare(b.date));
+  const before = today ? sorted.filter((a) => a.date < today) : [];
+  const unlogged = before.filter((a) => a.status === undefined);
+
+  // Every activity before today seen not logged while on Today, so one logged here stays in the list (with ✓ and
+  // Adjust) until you leave, instead of vanishing. Updated during render, as React suggests for state that
+  // follows props
+  const [seen, setSeen] = useState<ReadonlySet<string>>(() => new Set());
+  const unseen = unlogged.filter((a) => !seen.has(a.id));
+  if (unseen.length > 0) setSeen(new Set([...seen, ...unseen.map((a) => a.id)]));
+  // Leaving Today forgets them. Next.js hides a tab you leave rather than unmounting it, so this runs as it's hidden
+  useLayoutEffect(() => () => setSeen(new Set()), []);
+
+  if (!today) return <div className="min-h-[60vh]" />;
+  const endDate = planEndDate(startDate, weekCount);
   const upcoming = today < startDate;
   const finished = today > endDate;
 
   const todays = sorted.filter((a) => a.date === today);
-  const unlogged = sorted.filter((a) => a.date < today && a.status === undefined);
+  // Not logged yet: up to 3 days with something to log, oldest first, and any day logged since you came to Today
+  const kept = before.filter((a) => a.status === undefined || seen.has(a.id));
+  const unloggedDays = [...new Set(unlogged.map((a) => a.date))];
+  const shownUnloggedDays = new Set(unloggedDays.slice(0, BACKLOG_DAYS));
+  const backlogDays = [...new Set(kept.map((a) => a.date))].filter(
+    (date) => shownUnloggedDays.has(date) || !unloggedDays.includes(date)
+  );
+  const moreDays = unloggedDays.length - shownUnloggedDays.size;
+  // Only the first Log… on the page is volt: today's first activity to log, or else the oldest before today
+  const primaryId = (todays.find((a) => a.status === undefined) ?? (upcoming ? undefined : unlogged[0]))?.id;
   const next = sorted.find((a) => a.date > today && a.status === undefined && a.type === "run");
   const sheetWeek = selectedWeek ?? currentWeek ?? (finished ? summaries.length - 1 : 0);
 
@@ -220,12 +225,9 @@ export default function TodayTab() {
                 </button>
               </div>
             ) : (
-              <div className="flex flex-col gap-4">
+              <div className="flex flex-col gap-2">
                 {todays.map((a) => (
-                  <div key={a.id}>
-                    <ActivityLine activity={a} />
-                    <LogButtons activity={a} hint primary />
-                  </div>
+                  <LogRow key={a.id} activity={a} primary={a.id === primaryId} />
                 ))}
               </div>
             )}
@@ -234,18 +236,27 @@ export default function TodayTab() {
 
         {!upcoming && (
           <Card title="Not logged yet" name="not-logged">
-            {unlogged.length === 0 ? (
-              <p className="text-sm text-muted">Everything before today is logged.</p>
-            ) : (
-              <>
-                <ActivityLine activity={unlogged[0]} />
-                <LogButtons activity={unlogged[0]} />
-                {unlogged.length > 1 && (
-                  <p className="mt-2 text-xs text-muted">
-                    {unlogged.length - 1} more before today
-                  </p>
-                )}
-              </>
+            {backlogDays.length > 0 && (
+              <div className="flex flex-col gap-3">
+                {backlogDays.map((date) => (
+                  <section key={date} data-backlog-day={date} aria-label={formatDay(date)} className="flex flex-col gap-2">
+                    <h3 className="text-sm text-ink">{formatDay(date)}</h3>
+                    {kept
+                      .filter((a) => a.date === date)
+                      .map((a) => (
+                        <LogRow key={a.id} activity={a} primary={a.id === primaryId} />
+                      ))}
+                  </section>
+                ))}
+              </div>
+            )}
+            {moreDays > 0 && (
+              <p className="mt-3 text-xs text-muted">
+                {moreDays} more {moreDays === 1 ? "day" : "days"} not logged
+              </p>
+            )}
+            {unloggedDays.length === 0 && (
+              <p className={`text-sm text-muted ${backlogDays.length > 0 ? "mt-3" : ""}`}>Everything before today is logged.</p>
             )}
           </Card>
         )}
