@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { stepWords } from "@/lib/big-steps";
 import { WEEKDAYS, weekdayIndex } from "@/lib/dates";
@@ -273,8 +273,16 @@ export default function PlanTab() {
   const { summaries, selectedWeek, currentWeek, openWeek, isDesktop, today } = usePlan();
   const shown = selectedWeek ?? currentWeek ?? 0;
 
-  // A plan under way opens at this week, once the browser knows the date
+  // A plan under way opens at this week (or the week in the address, e.g. from Today's Next), once the browser
+  // knows the date
   const opened = useRef(false);
+  // Next.js hides a tab you leave rather than unmounting it, so coming back to Plan opens at the week again
+  useLayoutEffect(
+    () => () => {
+      opened.current = false;
+    },
+    []
+  );
   useEffect(() => {
     if (opened.current || !today || isDesktop === null) return;
     opened.current = true;

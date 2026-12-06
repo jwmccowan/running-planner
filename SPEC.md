@@ -129,7 +129,7 @@ Each plan has three tabs, sharing one header (name, dates, Undo, Redo, the ⋯ m
 
 | Tab      | Address              | What's there |
 | -------- | -------------------- | ------------ |
-| Today    | `/plans/:id/today`   | Today's activities and the days before today not logged yet, each with Log… (see [Logging on Today](#logging-on-today)), this week (inline on a laptop, a card on a phone) and the next run. Before the plan starts or after it ends, it says when |
+| Today    | `/plans/:id/today`   | Today's activities and the days before today not logged yet, each with Log… (see [Logging on Today](#logging-on-today)), this week (inline on a laptop, a card on a phone) and the next run, which links to its week in the Plan tab (`?week=`). Before the plan starts or after it ends, it says when |
 | Plan     | `/plans/:id`         | A line per big step (up to 3, linking to Insights), the load chart, then the calendar |
 | Insights | `/plans/:id/insights`| What you've run, blocks, big steps (a list), against the last four, long run, easy and intense, run types |
 
@@ -159,7 +159,7 @@ On a laptop, one row per week: a summary column (this week's volt label, the dat
 
 On a phone, one card per week with its activities as rows; tapping a card opens the week sheet.
 
-While the plan is under way (today is between its first Monday and last Sunday, by the browser's date), the current week is labelled **This week** in volt, and the Plan tab scrolls to it if it isn't already in view.
+While the plan is under way (today is between its first Monday and last Sunday, by the browser's date), the current week is labelled **This week** in volt, and the Plan tab scrolls to it if it isn't already in view, each time you come to the tab. With a week in the address (e.g. from Today's Next), it scrolls to that week instead.
 
 Colour coding (see DESIGN.md: neutral, then amber and red for big steps):
 - Acute distance: neutral up to 1.3× chronic distance, **amber** above 1.3× up to 1.4×, **red** above 1.4×. Above the range, the words say by how much, e.g. "above your range by 2.2 km" or "well above your range by 8 km". Below the range (under 0.8×) is neutral with the words "below your range": it's usually a down week or a taper

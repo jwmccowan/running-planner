@@ -3,7 +3,8 @@
 import { countedDistances } from "@/lib/actuals";
 import { missedRunEffectText, formatPercentOf } from "@/lib/big-steps";
 import { useLayoutEffect, useState } from "react";
-import { Check } from "lucide-react";
+import Link from "next/link";
+import { Check, ChevronRight } from "lucide-react";
 import { WEEKDAY_LETTERS, WEEKDAYS, weekDates, parseDate } from "@/lib/dates";
 import { formatDay, formatDistance, formatNumber, formatShortDate, formatWeekRange } from "@/lib/format";
 import { acuteLevelWords } from "@/lib/levels";
@@ -11,6 +12,7 @@ import { planEndDate } from "@/lib/plan-settings";
 import type { Activity } from "@/lib/types";
 import { usePlan } from "./plan-context";
 import { RunChip, runName } from "./bits";
+import { distanceLabel } from "../DayCell";
 import { WeekSheet } from "./WeekSheet";
 
 // "Friday, Dec 4"
@@ -33,6 +35,26 @@ function ActivityLine({ activity }: { activity: Activity }) {
       <span className="text-ink whitespace-nowrap">{formatDay(activity.date)}</span>
       <RunChip activity={activity} className="max-w-[13rem]" />
     </div>
+  );
+}
+
+// The next run, linking to its week in the plan, where the calendar (or a phone's week sheet) shows it in context
+function NextRun({ activity }: { activity: Activity }) {
+  const { summaries, tabHref } = usePlan();
+  const week = summaries.findIndex((s) => activity.date >= s.startDate && activity.date <= s.endDate);
+  return (
+    <Link
+      href={tabHref("plan", week)}
+      data-next-run={activity.id}
+      aria-label={`${runName(activity)}, ${distanceLabel(activity)}, ${formatDay(activity.date)}: week ${week + 1} in the plan`}
+      title={`Week ${week + 1} in the plan`}
+      className="group -mx-2 flex items-center gap-1 rounded-lg px-2 py-1 hover:bg-surface"
+    >
+      <div className="min-w-0 flex-1">
+        <ActivityLine activity={activity} />
+      </div>
+      <ChevronRight size={16} aria-hidden className="shrink-0 text-muted group-hover:text-ink" />
+    </Link>
   );
 }
 
@@ -269,7 +291,7 @@ export default function TodayTab() {
 
         {next && !finished && (
           <Card title="Next" name="next">
-            <ActivityLine activity={next} />
+            <NextRun activity={next} />
           </Card>
         )}
 
