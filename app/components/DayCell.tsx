@@ -5,8 +5,8 @@ import { Check, Circle, X } from "lucide-react";
 import { countedDistances, ranDifferently } from "@/lib/actuals";
 import { formatDistance, formatNumber } from "@/lib/format";
 import { limits } from "@/lib/limits";
-import { DEFAULT_NAMES } from "@/lib/plan-edits";
-import type { Activity, ActivityStatus, LongRunCheck, Run } from "@/lib/types";
+import { hasDefaultName } from "@/lib/plan-edits";
+import { activityKind, type Activity, type ActivityKind, type ActivityStatus, type LongRunCheck, type Run } from "@/lib/types";
 import LongRunMarker from "./LongRunMarker";
 
 const ACTIVITY_MIME = "application/x-activity-id";
@@ -37,7 +37,7 @@ export function chipColor(activity: Activity): string {
 // The run type's own colour, for swatches and marks
 export const RUN_TYPE_BG = { easy: "bg-easy", long: "bg-long", workout: "bg-workout", race: "bg-race" } as const;
 
-const SHORT_NAMES: Record<keyof typeof DEFAULT_NAMES, string> = {
+const SHORT_NAMES: Record<ActivityKind, string> = {
   easy: "Easy",
   workout: "Workout",
   long: "Long",
@@ -47,8 +47,7 @@ const SHORT_NAMES: Record<keyof typeof DEFAULT_NAMES, string> = {
 
 // The name to show: a short type word while the name is still the type's default, so chips don't repeat "run"
 export function chipName(activity: Activity): string {
-  const kind = activity.type === "gym" ? "gym" : activity.runType;
-  return activity.name === DEFAULT_NAMES[kind] ? SHORT_NAMES[kind] : activity.name;
+  return hasDefaultName(activity) ? SHORT_NAMES[activityKind(activity)] : activity.name;
 }
 
 // "7 km", or "7 km, 8 km planned" for a done run whose distance differs from the plan

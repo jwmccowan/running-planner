@@ -34,6 +34,13 @@ export function isRun(activity: Activity): activity is Run {
   return activity.type === "run";
 }
 
+// What the app shows as an activity's type: a run's type, or gym
+export type ActivityKind = RunType | "gym";
+
+export function activityKind(activity: Activity): ActivityKind {
+  return activity.type === "gym" ? "gym" : activity.runType;
+}
+
 export type ActivityType = Activity["type"];
 
 export type Plan = {
