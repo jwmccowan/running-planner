@@ -1,11 +1,29 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { addDays, isMonday, mondayOf, nextMonday, todayIso, weekDates, weeksBetween } from "./dates";
+import { addDays, isIsoDate, isMonday, mondayOf, nextMonday, todayIso, weekDates, weeksBetween } from "./dates";
 
 describe("addDays", () => {
   it("adds and subtracts days across months, years and leap days", () => {
     expect(addDays("2026-12-30", 3)).toBe("2027-01-02");
     expect(addDays("2027-01-02", -3)).toBe("2026-12-30");
     expect(addDays("2028-02-28", 1)).toBe("2028-02-29");
+  });
+});
+
+describe("isIsoDate", () => {
+  it("accepts real dates written YYYY-MM-DD, leap days included", () => {
+    expect(isIsoDate("2026-12-07")).toBe(true);
+    expect(isIsoDate("2028-02-29")).toBe(true);
+  });
+
+  it("rejects dates that don't exist, other formats and non-strings", () => {
+    expect(isIsoDate("2026-11-31")).toBe(false);
+    expect(isIsoDate("2026-02-29")).toBe(false);
+    expect(isIsoDate("2026-13-01")).toBe(false);
+    expect(isIsoDate("2026-00-10")).toBe(false);
+    expect(isIsoDate("2026-12-7")).toBe(false);
+    expect(isIsoDate("next week")).toBe(false);
+    expect(isIsoDate(20261207)).toBe(false);
+    expect(isIsoDate(null)).toBe(false);
   });
 });
 

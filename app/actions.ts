@@ -9,13 +9,20 @@ import { DELETE_ACCOUNT_CONFIRMATION } from "@/lib/account";
 import { auth } from "@/lib/auth";
 import { disconnectApp } from "@/lib/connected-apps";
 import { createPlan, deleteAccount, deletePlan, loadPlanIfNewer, PlanConflictError, savePlan } from "@/lib/plan-store";
+import { planSchema, planSettingsSchema } from "@/lib/plan-schema";
 import { planProblems, planSettingsProblems } from "@/lib/plan-validation";
+import { z } from "zod";
 import { requireUser } from "@/lib/session";
 
 export type SavePlanResult = { ok: true; version: number } | { ok: false; reason: "conflict" };
 
-export async function savePlanAction(plan: Plan): Promise<SavePlanResult> {
+// A server action's arguments arrive as the browser sent them, whatever their types say, so each one
+// checks their shape (plan-schema) before the plan's rules (plan-validation)
+export async function savePlanAction(input: Plan): Promise<SavePlanResult> {
   const user = await requireUser();
+  const parsed = planSchema.safeParse(input);
+  if (!parsed.success) throw new Error(`Invalid plan: ${z.prettifyError(parsed.error)}`);
+  const plan = parsed.data;
   const problems = planProblems(plan);
   if (problems.length > 0) throw new Error(`Invalid plan: ${problems.join("; ")}`);
   try {
@@ -37,9 +44,12 @@ export async function loadNewerPlanAction(planId: string, version: number): Prom
 }
 
 export async function createPlanAction(
-  fields: Pick<Plan, "name" | "startDate" | "weekCount">
+  input: Pick<Plan, "name" | "startDate" | "weekCount">
 ): Promise<void> {
   const user = await requireUser();
+  const parsed = planSettingsSchema.safeParse(input);
+  if (!parsed.success) throw new Error(`Invalid plan: ${z.prettifyError(parsed.error)}`);
+  const fields = parsed.data;
   const name = fields.name.trim();
   const problems = planSettingsProblems({ ...fields, name });
   if (problems.length > 0) throw new Error(`Invalid plan: ${problems.join("; ")}`);

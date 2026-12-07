@@ -5,17 +5,18 @@ import type { Db } from "../db";
 import { addDays } from "../dates";
 import { limits } from "../limits";
 import { DEFAULT_NAMES } from "../plan-edits";
+import { isoDate } from "../plan-schema";
 import { planEndDate } from "../plan-settings";
 import { loadPlan, PlanConflictError, PlanNotFoundError, savePlan } from "../plan-store";
 import { planProblems } from "../plan-validation";
-import type { Activity, ActivityStatus, Plan, RunType } from "../types";
+import { RUN_TYPES, type Activity, type ActivityStatus, type Plan, type RunType } from "../types";
 import { formatWeeksContaining } from "./plan-text";
 
 // Tools that change one activity. Each loads the plan, applies the edit, checks it like the app does
 // (planProblems) and saves it with the version check, straight away and outside the browser's undo history.
 
 type Kind = RunType | "gym";
-const KINDS = ["easy", "workout", "long", "race", "gym"] as const satisfies readonly Kind[];
+const KINDS = [...RUN_TYPES, "gym"] as const satisfies readonly Kind[];
 
 type Edit = { plan: Plan; message: string; dates: string[] } | { error: string };
 
@@ -63,6 +64,16 @@ function findActivity(plan: Plan, id: string): Activity | { error: string } {
 }
 
 async function editPlan(db: Db, userId: string, planId: string, edit: (plan: Plan) => Edit): Promise<CallToolResult> {
+  try {
+    return await applyEdit(db, userId, planId, edit);
+  } catch (error) {
+    // Claude only gets a plain message: a database error's message has the query and the whole plan in it
+    console.error("MCP edit failed", error);
+    return text("Not saved: something went wrong in Buildweeks. Try again in a moment.", true);
+  }
+}
+
+async function applyEdit(db: Db, userId: string, planId: string, edit: (plan: Plan) => Edit): Promise<CallToolResult> {
   const plan = await loadPlan(db, planId, userId);
   if (!plan) return text(`No plan with id ${planId}. Use list_plans to see the user's plans.`, true);
 
@@ -89,7 +100,6 @@ async function editPlan(db: Db, userId: string, planId: string, edit: (plan: Pla
 export function registerEditTools(server: McpServer, db: Db, userId: string): void {
   const planId = z.string().describe("The plan's id, from list_plans");
   const activityId = z.string().describe("The activity's id, from get_plan");
-  const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use YYYY-MM-DD");
   const kind = z
     .enum(KINDS)
     .describe("easy, workout (has intense distance), long, race, or gym (no distance; doesn't count toward load)");

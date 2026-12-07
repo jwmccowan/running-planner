@@ -22,6 +22,7 @@ import type { PlanSettingsFields } from "@/lib/plan-settings";
 import { computeWeekSummaries, groupActivitiesByWeek, longRunChecks } from "@/lib/calculations";
 import { bigSteps, missedRunEffects } from "@/lib/big-steps";
 import { blockInfos } from "@/lib/blocks";
+import { isIsoDate } from "@/lib/dates";
 import { formatPlanRange } from "@/lib/format";
 import { currentWeekStart, planEndDate } from "@/lib/plan-settings";
 import { useUndoHistory } from "@/lib/use-undo-history";
@@ -137,7 +138,7 @@ export default function PlanShell({
   const weekParam = Number(searchParams.get("week"));
   const dayParam = searchParams.get("day");
   const editingDate =
-    dayParam && /^\d{4}-\d{2}-\d{2}$/.test(dayParam) && dayParam >= startDate && dayParam <= planEndDate(startDate, weekCount)
+    isIsoDate(dayParam) && dayParam >= startDate && dayParam <= planEndDate(startDate, weekCount)
       ? dayParam
       : null;
   const selectedWeek = editingDate
