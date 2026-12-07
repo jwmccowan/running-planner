@@ -14,9 +14,9 @@ import {
   setPriorWeeks,
   type PlanEdits,
 } from "./plan-edits";
-import type { Activity } from "./types";
+import type { Activity, Run } from "./types";
 
-function run(id: string, date: string, distance = 5): Activity {
+function run(id: string, date: string, distance = 5): Run {
   return { id, name: "Easy run", date, distance, intenseDistance: 0, type: "run", runType: "easy" };
 }
 
@@ -71,8 +71,7 @@ describe("setActivityStatus", () => {
 
   it("records a run marked done as run to plan, and forgets it when it's no longer done", () => {
     const done = setActivityStatus(plan, "tue", "completed");
-    const tue = done.activities.find((a) => a.id === "tue")!;
-    expect(tue.actual).toEqual({ distance: tue.distance, intenseDistance: tue.intenseDistance });
+    expect(done.activities.find((a) => a.id === "tue")).toMatchObject({ actual: { distance: 5, intenseDistance: 0 } });
     const missed = setActivityStatus(done, "tue", "missed");
     expect(missed.activities.find((a) => a.id === "tue")).not.toHaveProperty("actual");
   });
@@ -98,9 +97,8 @@ describe("logActivity", () => {
   });
 
   it("logs a run done to plan when no distance is given", () => {
-    expect(find(logActivity(plan, "tue", { status: "completed", notes: "" }), "tue").actual).toEqual({
-      distance: 5,
-      intenseDistance: 0,
+    expect(find(logActivity(plan, "tue", { status: "completed", notes: "" }), "tue")).toMatchObject({
+      actual: { distance: 5, intenseDistance: 0 },
     });
   });
 
@@ -113,7 +111,7 @@ describe("logActivity", () => {
   });
 
   it("gives gym no distance run", () => {
-    const gym: Activity = { id: "gym", name: "Gym", date: "2026-12-08", distance: 0, intenseDistance: 0, type: "gym" };
+    const gym: Activity = { id: "gym", name: "Gym", date: "2026-12-08", type: "gym" };
     const logged = logActivity({ ...plan, activities: [gym] }, "gym", { status: "completed", notes: "Legs" });
     expect(find(logged, "gym")).toEqual({ ...gym, status: "completed", notes: "Legs" });
   });

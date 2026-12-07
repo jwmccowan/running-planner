@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { planStatus, sortPlanSummaries, summarizePlan, thisWeek } from "./plan-summary";
-import type { Activity, Plan } from "./types";
+import type { Activity, Plan, Run } from "./types";
 
-function run(date: string, distance: number, status?: Activity["status"]): Activity {
+function run(date: string, distance: number, status?: Activity["status"]): Run {
   return { id: `${date}-${distance}`, name: "Run", date, distance, intenseDistance: 0, type: "run", runType: "easy", status };
 }
 
@@ -16,7 +16,7 @@ describe("summarizePlan", () => {
     { ...run("2026-12-15", 12), status: "completed", actual: { distance: 11, intenseDistance: 0 } },
     run("2026-12-16", 5, "missed"),
     run("2026-12-22", 99), // after the plan
-    { id: "g", name: "Gym", date: "2026-12-09", distance: 0, intenseDistance: 0, type: "gym" },
+    { id: "g", name: "Gym", date: "2026-12-09", type: "gym" },
   ]);
 
   it("ends on the Sunday of the last week", () => {
@@ -85,7 +85,7 @@ describe("thisWeek", () => {
   });
 
   it("prefers the next run this week over a gym session, falling back to gym when no run is left", () => {
-    const gym = (date: string): Activity => ({ id: `gym-${date}`, name: "Gym", date, distance: 0, intenseDistance: 0, type: "gym" });
+    const gym = (date: string): Activity => ({ id: `gym-${date}`, name: "Gym", date, type: "gym" });
     const withGym = summarizePlan(
       plan("b", "2026-12-07", 2, [gym("2026-12-10"), run("2026-12-11", 4), gym("2026-12-12"), run("2026-12-15", 8)])
     );

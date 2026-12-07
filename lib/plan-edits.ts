@@ -59,8 +59,10 @@ export function logActivity(edits: PlanEdits, activityId: string, log: ActivityL
     activities: edits.activities.map((a) => {
       if (a.id !== activityId) return a;
       const logged: Activity = { ...a, status: log.status };
-      if (log.actual) logged.actual = log.actual;
-      else delete logged.actual;
+      if (logged.type === "run") {
+        if (log.actual) logged.actual = log.actual;
+        else delete logged.actual;
+      }
       const notes = log.notes.trim();
       if (notes) logged.notes = notes;
       else delete logged.notes;

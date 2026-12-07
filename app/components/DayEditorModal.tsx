@@ -29,16 +29,17 @@ const km = (value: string) => parseFloat(value) || 0;
 
 // A name that's still the type's default is left blank, so it follows the type and shows as the placeholder
 function toDraft(a: Activity): DraftActivity {
+  const run = a.type === "run" ? a : null;
   return {
     id: a.id,
-    name: a.name === DEFAULT_NAMES[a.type === "gym" ? "gym" : a.runType] ? "" : a.name,
+    name: a.name === DEFAULT_NAMES[run ? run.runType : "gym"] ? "" : a.name,
     type: a.type,
-    runType: a.type === "run" ? a.runType : "easy",
-    distance: String(a.distance),
-    intenseDistance: String(a.intenseDistance),
+    runType: run ? run.runType : "easy",
+    distance: String(run?.distance ?? 0),
+    intenseDistance: String(run?.intenseDistance ?? 0),
     status: a.status,
-    actualDistance: String(a.actual?.distance ?? a.distance),
-    actualIntenseDistance: String(a.actual?.intenseDistance ?? a.intenseDistance),
+    actualDistance: String(run?.actual?.distance ?? run?.distance ?? 0),
+    actualIntenseDistance: String(run?.actual?.intenseDistance ?? run?.intenseDistance ?? 0),
     notes: a.notes ?? "",
   };
 }
@@ -48,15 +49,19 @@ function fromDraft(d: DraftActivity, date: string): Activity {
     id: d.id,
     name: d.name.trim() || defaultName(d),
     date,
-    distance: km(d.distance),
-    intenseDistance: km(d.intenseDistance),
     status: d.status,
-    actual: { distance: km(d.actualDistance), intenseDistance: km(d.actualIntenseDistance) },
     ...(d.notes.trim() && { notes: d.notes.trim() }),
   };
-  // Only done runs keep what was run
-  if (d.type === "gym") return syncActual({ ...base, type: "gym" });
-  return syncActual({ ...base, type: "run", runType: d.runType });
+  // Gym sessions have no distance, and only done runs keep what was run
+  if (d.type === "gym") return { ...base, type: "gym" };
+  return syncActual({
+    ...base,
+    type: "run",
+    runType: d.runType,
+    distance: km(d.distance),
+    intenseDistance: km(d.intenseDistance),
+    actual: { distance: km(d.actualDistance), intenseDistance: km(d.actualIntenseDistance) },
+  });
 }
 
 function draftProblem(d: DraftActivity): string | null {

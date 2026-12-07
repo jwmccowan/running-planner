@@ -1,7 +1,7 @@
 import { config } from "./config";
 import { formatDistance } from "./format";
 import { acuteLevel } from "./levels";
-import type { Activity, LongRunCheck, WeekSummary } from "./types";
+import { isRun, type Activity, type LongRunCheck, type Run, type WeekSummary } from "./types";
 import { WEEKDAY_NAMES, weekdayIndex } from "./dates";
 
 // Big steps: weeks that build faster than the rules of thumb, and long runs that jump. DESIGN.md's voice applies:
@@ -140,7 +140,7 @@ export function bigStepText(step: BigStep): { title: string; detail: string; fit
 // bigger step than planned. Only when it changes something
 export type MissedRunEffect = {
   week: number; // the week where runs were missed or shorter (1-based)
-  missed: Activity[]; // the runs marked missed that week
+  missed: Run[]; // the runs marked missed that week
   shortKm: number; // how much less was run than planned that week
   affected: { week: number; summary: WeekSummary }[]; // later weeks that became bigger steps than planned
 };
@@ -159,8 +159,8 @@ export function missedRunEffects(summaries: WeekSummary[], activities: Activity[
     if (affected.length === 0) return;
     effects.push({
       week: i + 1,
-      missed: activities.filter(
-        (a) => a.type === "run" && a.status === "missed" && a.distance > 0 && a.date >= summary.startDate && a.date <= summary.endDate
+      missed: activities.filter(isRun).filter(
+        (a) => a.status === "missed" && a.distance > 0 && a.date >= summary.startDate && a.date <= summary.endDate
       ),
       shortKm: summary.plannedDistance - summary.acuteDistance,
       affected,
@@ -170,7 +170,7 @@ export function missedRunEffects(summaries: WeekSummary[], activities: Activity[
 }
 
 // "Friday's 10 km and Sunday's 12 km"
-function missedRunsWords(missed: Activity[]): string {
+function missedRunsWords(missed: Run[]): string {
   const names = missed
     .sort((a, b) => a.date.localeCompare(b.date))
     .map((a) => `${WEEKDAY_NAMES[weekdayIndex(a.date)]}'s ${formatDistance(a.distance)}`);

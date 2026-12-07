@@ -11,7 +11,7 @@ import { chipName } from "./DayCell";
 
 // "Easy 8 km", or "Gym"
 function activityText(activity: Activity): string {
-  const { distance } = countedDistances(activity);
+  const distance = activity.type === "run" ? countedDistances(activity).distance : 0;
   return distance > 0 ? `${chipName(activity)} ${formatDistance(distance)}` : chipName(activity);
 }
 
