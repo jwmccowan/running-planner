@@ -21,6 +21,7 @@ import {
   verification,
 } from "./db/schema";
 import { assertServerEnv } from "./env";
+import { isAllowedRedirect } from "./oauth-redirects";
 
 assertServerEnv();
 
@@ -81,6 +82,8 @@ export const auth = betterAuth({
       allowDynamicClientRegistration: true,
       allowUnauthenticatedClientRegistration: true,
       clientRegistrationDefaultApplicationType: "infer",
+      // Only to the app's own registered address (defaultResult), and only if that's Claude's
+      validateRedirectUri: (uri, _registeredUris, defaultResult) => defaultResult && isAllowedRedirect(uri),
     }),
     cimd({ fetchClientMetadataResource, metadataProfile: "mcp-2026-07-28" }),
     // Previews sign in through production's Google callback (Google only allows fixed redirect URLs)

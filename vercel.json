@@ -1,5 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "buildCommand": "pnpm db:migrate && pnpm build",
-  "regions": ["syd1"]
+  "regions": ["syd1"],
+  "crons": [{ "path": "/api/cron/remove-unused-apps", "schedule": "0 17 * * *" }]
 }

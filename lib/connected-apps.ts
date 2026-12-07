@@ -1,4 +1,4 @@
-import { and, desc, eq, max } from "drizzle-orm";
+import { and, desc, eq, lt, max, notExists } from "drizzle-orm";
 import type { Db } from "./db";
 import { oauthAccessToken, oauthClient, oauthConsent, oauthRefreshToken } from "./db/schema";
 
@@ -53,4 +53,18 @@ export async function disconnectApp(db: Db, userId: string, clientId: string): P
       .where(and(eq(oauthRefreshToken.userId, userId), eq(oauthRefreshToken.clientId, clientId)));
     await tx.delete(oauthConsent).where(and(eq(oauthConsent.userId, userId), eq(oauthConsent.clientId, clientId)));
   });
+}
+
+// Anyone can register an app, and most never get allowed by anyone, so apps nobody has allowed are removed once
+// they're this old. One that comes back after that has to register again
+export const UNUSED_APP_MAX_AGE_DAYS = 7;
+
+export async function removeUnusedApps(db: Db, now = new Date()): Promise<number> {
+  const cutoff = new Date(now.getTime() - UNUSED_APP_MAX_AGE_DAYS * 24 * 60 * 60 * 1000);
+  const allowed = db.select({ id: oauthConsent.id }).from(oauthConsent).where(eq(oauthConsent.clientId, oauthClient.clientId));
+  const removed = await db
+    .delete(oauthClient)
+    .where(and(lt(oauthClient.createdAt, cutoff), notExists(allowed)))
+    .returning({ clientId: oauthClient.clientId });
+  return removed.length;
 }

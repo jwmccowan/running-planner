@@ -7,6 +7,7 @@ import Link from "next/link";
 import { Check } from "lucide-react";
 import SiteHeader, { LogoMark } from "@/app/components/SiteHeader";
 import { auth } from "@/lib/auth";
+import { clientDomain, redirectPlace } from "@/lib/oauth-redirects";
 import { requireUser } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Allow access · Buildweeks" };
@@ -31,6 +32,8 @@ export default async function ConsentPage({
   const user = await requireUser();
   const query = await verifiedOAuthQuery(await searchParams);
   const clientId = query?.get("client_id");
+  const redirectUri = query?.get("redirect_uri") ?? "";
+  const domain = clientId ? clientDomain(clientId) : null;
   const client = clientId
     ? await auth.api.getOAuthClientPublic({ query: { client_id: clientId }, headers: await headers() })
     : null;
@@ -67,6 +70,10 @@ export default async function ConsentPage({
                 Account
               </Link>
               .
+            </p>
+            <p data-consent-from className="text-sm text-muted leading-relaxed mb-3">
+              {domain ? `Details from ${domain}.` : "The app chose this name itself."} Allowing sends you back to{" "}
+              <strong className="text-ink-soft break-words">{redirectPlace(redirectUri)}</strong>.
             </p>
             <p className="text-sm text-muted leading-relaxed mb-6">
               Signed in as {user.email}. Only allow apps you started connecting yourself.

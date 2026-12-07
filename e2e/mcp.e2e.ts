@@ -20,28 +20,28 @@ test.use({
     provide({ "x-forwarded-for": `10.${randomInt(256)}.${randomInt(256)}.${randomInt(256)}` }),
 });
 
-async function registerClient(request: APIRequestContext): Promise<string> {
+async function registerClient(request: APIRequestContext, callback = CALLBACK): Promise<string> {
   const response = await request.post(`${ISSUER}/oauth2/register`, {
-    data: { client_name: "Test MCP client", redirect_uris: [CALLBACK], token_endpoint_auth_method: "none" },
+    data: { client_name: "Test MCP client", redirect_uris: [callback], token_endpoint_auth_method: "none" },
   });
   expect(response.ok()).toBe(true);
   return (await response.json()).client_id;
 }
 
 // Opens /authorize in the signed-in browser and returns the PKCE verifier for the token request
-async function startAuthorization(page: Page, clientId: string): Promise<string> {
+async function startAuthorization(page: Page, clientId: string, callback = CALLBACK): Promise<string> {
   const verifier = base64url(randomBytes(32));
   const params = new URLSearchParams({
     response_type: "code",
     client_id: clientId,
-    redirect_uri: CALLBACK,
+    redirect_uri: callback,
     scope: "openid offline_access",
     state: "test-state",
     code_challenge: base64url(createHash("sha256").update(verifier).digest()),
     code_challenge_method: "S256",
     resource: MCP_URL,
   });
-  await page.route(`${CALLBACK}**`, (route) => route.fulfill({ body: "back in the client" }));
+  await page.route(`${callback}**`, (route) => route.fulfill({ body: "back in the client" }));
   await page.goto(`${ISSUER}/oauth2/authorize?${params}`);
   return verifier;
 }
@@ -140,6 +140,9 @@ test("after you allow a client on the consent page, its token lists only your pl
   await expect(page.getByRole("heading", { name: "Allow access to your plans?" })).toBeVisible();
   await expect(page.getByText("Test MCP client wants to:")).toBeVisible();
   await expect(page.locator("[data-consent-access]")).toContainText("Add, change, move and delete activities");
+  await expect(page.locator("[data-consent-from]")).toHaveText(
+    "The app chose this name itself. Allowing sends you back to an app on this computer."
+  );
   await expect(page.getByText(`Signed in as ${me.email}`)).toBeVisible();
   await page.getByRole("button", { name: "Allow" }).click();
 
@@ -196,6 +199,33 @@ test("signed-out users are sent to sign in before the consent page", async ({ pa
   await startAuthorization(page, clientId);
   await expect(page).toHaveURL(/\/sign-in\?/);
   await expect(page.getByRole("button", { name: "Sign in with Google" })).toBeVisible();
+});
+
+test("a client that would send you back to a site other than Claude's never reaches the consent page", async ({
+  page,
+  request,
+  signIn,
+}) => {
+  await signIn();
+  const elsewhere = "https://evil.example/callback";
+  const clientId = await registerClient(request, elsewhere);
+  await startAuthorization(page, clientId, elsewhere);
+  await expect(page).toHaveURL(/error=invalid_redirect/);
+  await expect(page.getByRole("button", { name: "Allow" })).toHaveCount(0);
+});
+
+test("no page can be shown inside another site's frame", async ({ request }) => {
+  for (const path of ["/sign-in", "/consent", "/.well-known/oauth-authorization-server/api/auth"]) {
+    const response = await request.get(`${e2e.baseURL}${path}`, { maxRedirects: 0 });
+    expect(response.headers()["content-security-policy"]).toBe("frame-ancestors 'none'");
+    expect(response.headers()["x-frame-options"]).toBe("DENY");
+  }
+});
+
+test("only Vercel Cron can run the cleanup of apps nobody allowed", async ({ request }) => {
+  const url = `${e2e.baseURL}/api/cron/remove-unused-apps`;
+  expect((await request.get(url)).status()).toBe(401);
+  expect((await request.get(url, { headers: { authorization: "Bearer guessed" } })).status()).toBe(401);
 });
 
 test("the consent page without a valid signed request says the link has expired", async ({ page, signIn }) => {
