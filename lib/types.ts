@@ -1,5 +1,7 @@
-export type RunType = "easy" | "workout" | "long" | "race";
-export type ActivityStatus = "completed" | "missed";
+export const RUN_TYPES = ["easy", "workout", "long", "race"] as const;
+export type RunType = (typeof RUN_TYPES)[number];
+export const ACTIVITY_STATUSES = ["completed", "missed"] as const;
+export type ActivityStatus = (typeof ACTIVITY_STATUSES)[number];
 
 // What was actually run, as opposed to planned
 export type ActualDistances = {

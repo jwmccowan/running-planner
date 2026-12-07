@@ -3,7 +3,7 @@ import { createMcpHandler } from "@modelcontextprotocol/server";
 import { sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
 import { migrate } from "drizzle-orm/pglite/migrator";
-import { beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Db } from "../db";
 import * as schema from "../db/schema";
 import { createPlan, loadPlan, savePlan } from "../plan-store";
@@ -31,8 +31,8 @@ beforeEach(async () => {
 });
 
 // A 2025-era JSON-RPC call over HTTP, the way the Inspector sends it
-async function call(userId: string, method: string, params: object = {}) {
-  const response = await createMcpHandler(() => createMcpServer(db, userId)).fetch(
+async function call(userId: string, method: string, params: object = {}, database: Db = db) {
+  const response = await createMcpHandler(() => createMcpServer(database, userId)).fetch(
     new Request("http://localhost/mcp", {
       method: "POST",
       headers: {
@@ -212,6 +212,18 @@ describe("activity edit tools", () => {
       }
       expect((await saved(planId)).version).toBe(2);
     });
+
+    it("refuses a date that doesn't exist", async () => {
+      const planId = await alicesPlan();
+      const result = await edit("add_activity", { planId, date: "2026-12-32", type: "easy", distance: 5 });
+      const rollsOver = await edit("add_activity", { planId, date: "2026-11-31", type: "easy", distance: 5 });
+
+      for (const r of [result, rollsOver]) {
+        expect(r.isError).toBe(true);
+        expect(r.content[0].text).toContain("Use a real date, YYYY-MM-DD");
+      }
+      expect((await saved(planId)).version).toBe(2);
+    });
   });
 
   describe("update_activity", () => {
@@ -312,11 +324,12 @@ describe("activity edit tools", () => {
         ["2026-12-08", "Easy run (id: easy-1) is already on 2026-12-08."],
         ["2026-12-06", "2026-12-06 is outside the plan, which runs from 2026-12-07 to 2027-01-03."],
         ["2026-12-09", "2026-12-09 already has 3 activities, the most a day can have."],
+        ["2026-12-32", "Use a real date, YYYY-MM-DD"],
       ];
       for (const [date, message] of cases) {
         const result = await edit("move_activity", { planId, activityId: "easy-1", date });
         expect(result.isError).toBe(true);
-        expect(result.content[0].text).toBe(message);
+        expect(result.content[0].text).toContain(message);
       }
     });
   });
@@ -337,6 +350,27 @@ describe("activity edit tools", () => {
     expect(result.isError).toBe(true);
     expect(result.content[0].text).toBe(`No plan with id ${planId}. Use list_plans to see the user's plans.`);
     expect((await saved(planId)).activities).toHaveLength(1);
+  });
+
+  it("gives Claude a plain message when saving fails unexpectedly, and logs the real error", async () => {
+    const planId = await alicesPlan();
+    const failure = new Error('Failed query: delete from "activities"\nparams: Easy run, private notes');
+    const failing = new Proxy(db, {
+      get: (target, prop, receiver) =>
+        prop === "transaction"
+          ? () => {
+              throw failure;
+            }
+          : Reflect.get(target, prop, receiver),
+    });
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    const result = await call(ALICE, "tools/call", { name: "delete_activity", arguments: { planId, activityId: "easy-1" } }, failing);
+
+    expect(result.isError).toBe(true);
+    expect(result.content[0].text).toBe("Not saved: something went wrong in Buildweeks. Try again in a moment.");
+    expect(logged).toHaveBeenCalledWith("MCP edit failed", failure);
+    logged.mockRestore();
   });
 
   it("doesn't let a viewer edit", async () => {

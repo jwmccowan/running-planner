@@ -3,7 +3,7 @@
 import { useId, useState } from "react";
 import { limits } from "@/lib/limits";
 import type { Activity, Plan } from "@/lib/types";
-import { isMonday, weeksBetween } from "@/lib/dates";
+import { isIsoDate, isMonday, weeksBetween } from "@/lib/dates";
 import { formatDistance, formatShortDate } from "@/lib/format";
 import { applyPlanSettings, planEndDate, type PlanSettingsFields } from "@/lib/plan-settings";
 import Button from "./Button";
@@ -40,7 +40,7 @@ export default function PlanSettingsModal({
 
   const nameValid = name.trim() !== "" && name.length <= limits.maxNameLength;
   const weekCount = Number(weeks);
-  const startValid = /^\d{4}-\d{2}-\d{2}$/.test(startDate) && isMonday(startDate);
+  const startValid = isIsoDate(startDate) && isMonday(startDate);
   const weeksValid = Number.isInteger(weekCount) && weekCount >= 1 && weekCount <= limits.maxWeeks;
   const preview =
     startValid && weeksValid
@@ -50,7 +50,7 @@ export default function PlanSettingsModal({
   const hasContent = current.activities.length > 0 || current.blockStarts.length > 0;
 
   function handleStartChange(next: string) {
-    const bothValid = startValid && /^\d{4}-\d{2}-\d{2}$/.test(next) && isMonday(next);
+    const bothValid = startValid && isIsoDate(next) && isMonday(next);
     if (!moveActivities && bothValid && weeksValid) {
       setWeeks(String(weekCount - weeksBetween(startDate, next)));
     }

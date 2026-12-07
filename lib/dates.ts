@@ -11,6 +11,13 @@ export function parseDate(iso: string): Date {
   return new Date(iso + "T00:00:00Z");
 }
 
+// A real calendar date written YYYY-MM-DD. "2026-11-31" has the shape, but Date would roll it over to Dec 1
+export function isIsoDate(value: unknown): value is string {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const d = parseDate(value);
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === value;
+}
+
 export function addDays(iso: string, days: number): string {
   const d = parseDate(iso);
   d.setUTCDate(d.getUTCDate() + days);

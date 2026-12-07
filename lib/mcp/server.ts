@@ -3,6 +3,7 @@ import { z } from "zod";
 import type { Db } from "../db";
 import { todayIso } from "../dates";
 import { formatDistance } from "../format";
+import { isoDate } from "../plan-schema";
 import { listPlans, loadPlan } from "../plan-store";
 import { registerEditTools } from "./edit-tools";
 import { formatPlan } from "./plan-text";
@@ -38,7 +39,6 @@ export function createMcpServer(db: Db, userId: string): McpServer {
     }
   );
 
-  const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use YYYY-MM-DD");
   server.registerTool(
     "get_plan",
     {
