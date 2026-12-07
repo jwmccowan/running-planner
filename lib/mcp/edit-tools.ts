@@ -1,30 +1,34 @@
 import type { CallToolResult, McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
-import { syncActual } from "../actuals";
 import type { Db } from "../db";
-import { addDays } from "../dates";
 import { limits } from "../limits";
-import { DEFAULT_NAMES } from "../plan-edits";
+import {
+  addActivity,
+  changeActivity,
+  changeProblem,
+  dayProblem,
+  DEFAULT_NAMES,
+  deleteActivity,
+  distanceProblem,
+  moveActivity,
+  moveProblem,
+  updateActivity,
+  withKind,
+  withNotes,
+  type EditProblem,
+} from "../plan-edits";
 import { isoDate } from "../plan-schema";
 import { planEndDate } from "../plan-settings";
 import { loadPlan, PlanConflictError, PlanNotFoundError, savePlan } from "../plan-store";
 import { planProblems } from "../plan-validation";
-import {
-  RUN_TYPES,
-  type Activity,
-  type ActivityStatus,
-  type ActualDistances,
-  type GymSession,
-  type Plan,
-  type RunType,
-} from "../types";
+import { RUN_TYPES, type Activity, type ActivityKind, type Plan } from "../types";
 import { formatWeeksContaining } from "./plan-text";
 
-// Tools that change one activity. Each loads the plan, applies the edit, checks it like the app does
-// (planProblems) and saves it with the version check, straight away and outside the browser's undo history.
+// Tools that change one activity. Each loads the plan, applies the same edit as the app (plan-edits), checks it
+// like the app does (planProblems) and saves it with the version check, straight away and outside the browser's
+// undo history. What's here is turning Claude's input into an edit, and the edit's result into text for Claude.
 
-type Kind = RunType | "gym";
-const KINDS = [...RUN_TYPES, "gym"] as const satisfies readonly Kind[];
+const KINDS = [...RUN_TYPES, "gym"] as const satisfies readonly ActivityKind[];
 
 type Edit = { plan: Plan; message: string; dates: string[] } | { error: string };
 
@@ -33,37 +37,24 @@ const text = (t: string, isError = false): CallToolResult => ({
   content: [{ type: "text", text: t }],
 });
 
-const kindOf = (a: Activity): Kind => (a.type === "run" ? a.runType : "gym");
 const label = (a: Activity) => `${a.name} (id: ${a.id})`;
 
-type Distances = { distance: number; intenseDistance: number; actual?: ActualDistances };
-
-// Gym sessions have no distance, and only done runs keep a distance run (see syncActual)
-function withKind(base: Omit<GymSession, "type">, distances: Distances, kind: Kind): Activity {
-  if (kind === "gym") return { ...base, type: "gym" };
-  return syncActual({ ...base, ...distances, type: "run", runType: kind });
-}
-
-const GYM_HAS_NO_DISTANCE = "Gym sessions have no distance.";
-
-function statusFrom(status: "planned" | ActivityStatus | undefined): { status?: ActivityStatus } {
-  return status === undefined || status === "planned" ? {} : { status };
-}
-
-// Given notes replace the old ones, and an empty string clears them
-function notesFrom(given: string | undefined, old: string | undefined): { notes?: string } {
-  const notes = given ?? old;
-  return notes ? { notes } : {};
-}
-
-function outsidePlan(plan: Plan, date: string): string | null {
-  if (date >= plan.startDate && date < addDays(plan.startDate, plan.weekCount * 7)) return null;
-  return `${date} is outside the plan, which runs from ${plan.startDate} to ${planEndDate(plan.startDate, plan.weekCount)}.`;
-}
-
-function dayFull(plan: Plan, date: string): string | null {
-  if (plan.activities.filter((a) => a.date === date).length < limits.maxActivitiesPerDay) return null;
-  return `${date} already has ${limits.maxActivitiesPerDay} activities, the most a day can have.`;
+// Why an edit was refused, for Claude. date is the day the edit was for, and activity the one it changed
+function problemText(problem: EditProblem, plan: Plan, date: string, activity?: Activity): string {
+  switch (problem) {
+    case "outside-plan":
+      return `${date} is outside the plan, which runs from ${plan.startDate} to ${planEndDate(plan.startDate, plan.weekCount)}.`;
+    case "day-full":
+      return `${date} already has ${limits.maxActivitiesPerDay} activities, the most a day can have.`;
+    case "same-day":
+      return `${activity ? label(activity) : "The activity"} is already on ${date}.`;
+    case "gym-has-no-distance":
+      return "Gym sessions have no distance.";
+    case "run-needs-distance":
+      return "A run needs a distance.";
+    case "distance-run-needs-done":
+      return "Only runs marked completed have a distance run. Give status completed as well.";
+  }
 }
 
 function findActivity(plan: Plan, id: string): Activity | { error: string } {
@@ -147,24 +138,23 @@ export function registerEditTools(server: McpServer, db: Db, userId: string): vo
     },
     (args) =>
       editPlan(db, userId, args.planId, (plan) => {
-        const problem = outsidePlan(plan, args.date) ?? dayFull(plan, args.date);
-        if (problem) return { error: problem };
-        const givesDistance = args.distance !== undefined || args.intenseDistance !== undefined;
-        if (args.type === "gym" && givesDistance) return { error: GYM_HAS_NO_DISTANCE };
-        if (args.type !== "gym" && args.distance === undefined) return { error: "A run needs a distance." };
-        const activity = withKind(
-          {
-            id: crypto.randomUUID(),
-            name: args.name ?? DEFAULT_NAMES[args.type],
-            date: args.date,
-            ...statusFrom(args.status),
-            ...(args.notes && { notes: args.notes }),
-          },
-          { distance: args.distance ?? 0, intenseDistance: args.intenseDistance ?? 0 },
-          args.type
+        const problem = dayProblem(plan, args.date) ?? distanceProblem(args.type, args);
+        if (problem) return { error: problemText(problem, plan, args.date) };
+        const activity = withNotes(
+          withKind(
+            {
+              id: crypto.randomUUID(),
+              name: args.name ?? DEFAULT_NAMES[args.type],
+              date: args.date,
+              ...(args.status && args.status !== "planned" && { status: args.status }),
+            },
+            args.type,
+            { distance: args.distance ?? 0, intenseDistance: args.intenseDistance ?? 0 }
+          ),
+          args.notes ?? ""
         );
         return {
-          plan: { ...plan, activities: [...plan.activities, activity] },
+          plan: { ...plan, ...addActivity(plan, activity) },
           message: `Added ${label(activity)} on ${activity.date}.`,
           dates: [activity.date],
         };
@@ -210,41 +200,17 @@ export function registerEditTools(server: McpServer, db: Db, userId: string): vo
         const givesActual = actualDistance !== undefined || actualIntenseDistance !== undefined;
         if (!givesActual && Object.values(changes).every((v) => v === undefined)) return { error: "Nothing to change." };
 
-        const newKind = changes.type ?? kindOf(found);
-        const givesDistance = changes.distance !== undefined || changes.intenseDistance !== undefined || givesActual;
-        if (newKind === "gym" && givesDistance) return { error: GYM_HAS_NO_DISTANCE };
-        // A gym session that becomes a run has no plan to keep
-        const oldRun = found.type === "run" ? found : null;
-        const plannedDistance = changes.distance ?? oldRun?.distance;
-        if (newKind !== "gym" && plannedDistance === undefined) return { error: "A run needs a distance." };
-        const plannedIntense = changes.intenseDistance ?? oldRun?.intenseDistance ?? 0;
-        // What was run so far: the earlier record, or the plan for a run that's only now done
-        const ran = oldRun?.actual ?? { distance: plannedDistance ?? 0, intenseDistance: plannedIntense };
-        // Like the app's day editor: a name that's still the default follows the type
-        const keepsDefaultName = changes.name === undefined && found.name === DEFAULT_NAMES[kindOf(found)];
-        const updated = withKind(
-          {
-            id: found.id,
-            date: found.date,
-            name: changes.name ?? (keepsDefaultName ? DEFAULT_NAMES[newKind] : found.name),
-            ...statusFrom(changes.status ?? found.status),
-            ...notesFrom(changes.notes, found.notes),
-          },
-          {
-            distance: plannedDistance ?? 0,
-            intenseDistance: plannedIntense,
-            actual: {
-              distance: actualDistance ?? ran.distance,
-              intenseDistance: actualIntenseDistance ?? ran.intenseDistance,
-            },
-          },
-          newKind
-        );
-        if (givesActual && updated.type === "run" && !updated.actual) {
-          return { error: "Only runs marked completed have a distance run. Give status completed as well." };
-        }
+        const { type, ...rest } = changes;
+        const activityChanges = {
+          ...rest,
+          kind: type,
+          ...(givesActual && { actual: { distance: actualDistance, intenseDistance: actualIntenseDistance } }),
+        };
+        const problem = changeProblem(found, activityChanges);
+        if (problem) return { error: problemText(problem, plan, found.date, found) };
+        const updated = changeActivity(found, activityChanges);
         return {
-          plan: { ...plan, activities: plan.activities.map((a) => (a.id === activityId ? updated : a)) },
+          plan: { ...plan, ...updateActivity(plan, activityId, activityChanges) },
           message: `Updated ${label(updated)} on ${updated.date}.`,
           dates: [updated.date],
         };
@@ -269,11 +235,10 @@ export function registerEditTools(server: McpServer, db: Db, userId: string): vo
       editPlan(db, userId, planId, (plan) => {
         const found = findActivity(plan, activityId);
         if ("error" in found) return found;
-        if (found.date === date) return { error: `${label(found)} is already on ${date}.` };
-        const problem = outsidePlan(plan, date) ?? dayFull(plan, date);
-        if (problem) return { error: problem };
+        const problem = moveProblem(plan, found, date);
+        if (problem) return { error: problemText(problem, plan, date, found) };
         return {
-          plan: { ...plan, activities: plan.activities.map((a) => (a.id === activityId ? { ...a, date } : a)) },
+          plan: { ...plan, ...moveActivity(plan, activityId, date) },
           message: `Moved ${label(found)} from ${found.date} to ${date}.`,
           dates: [found.date, date],
         };
@@ -295,7 +260,7 @@ export function registerEditTools(server: McpServer, db: Db, userId: string): vo
         const found = findActivity(plan, activityId);
         if ("error" in found) return found;
         return {
-          plan: { ...plan, activities: plan.activities.filter((a) => a.id !== activityId) },
+          plan: { ...plan, ...deleteActivity(plan, activityId) },
           message: `Deleted ${label(found)} from ${found.date}.`,
           dates: [found.date],
         };
