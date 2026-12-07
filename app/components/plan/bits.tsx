@@ -3,8 +3,8 @@
 import { Check, Minus } from "lucide-react";
 import { acuteLevel, acuteLevelWords } from "@/lib/levels";
 import { formatDistance } from "@/lib/format";
-import { DEFAULT_NAMES } from "@/lib/plan-edits";
-import type { Activity, ActivityStatus, WeekSummary } from "@/lib/types";
+import { hasDefaultName } from "@/lib/plan-edits";
+import { activityKind, type Activity, type ActivityStatus, type WeekSummary } from "@/lib/types";
 import { ChipDistance, chipColor, distanceLabel, nextStatus, showsDistance, statusLabel } from "../DayCell";
 
 // Where you are, in volt with ink on it (DESIGN.md)
@@ -70,8 +70,7 @@ const TYPE_NAMES = { easy: "Easy", long: "Long run", workout: "Workout", race: "
 
 // The name for a row with room: the type, or the runner's own name for it
 export function runName(activity: Activity): string {
-  const kind = activity.type === "gym" ? "gym" : activity.runType;
-  return activity.name === DEFAULT_NAMES[kind] ? TYPE_NAMES[kind] : activity.name;
+  return hasDefaultName(activity) ? TYPE_NAMES[activityKind(activity)] : activity.name;
 }
 
 // A run as a row in the week sheet or on Today: coloured by type, name on the left and distance on the right.

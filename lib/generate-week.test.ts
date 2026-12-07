@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { generateWeek, RUN_COUNTS, suggestedWeekTarget } from "./generate-week";
+import { generateWeek, RUN_COUNTS, suggestedTargetForWeek, suggestedWeekTarget } from "./generate-week";
+import { computeWeekSummaries } from "./calculations";
 import type { Run } from "./types";
 
 const monday = "2026-12-07";
@@ -30,6 +31,16 @@ describe("suggestedWeekTarget", () => {
 
   it("is null with no history", () => {
     expect(suggestedWeekTarget([], null)).toBeNull();
+  });
+});
+
+describe("suggestedTargetForWeek", () => {
+  it("takes the two weeks before it, prior weeks included", () => {
+    const summaries = computeWeekSummaries([], "2026-12-07", 4, [30, 40, 44, 36]);
+    // Week 1's last two weeks are the prior 44 and 36: 44 + 7.5% is 47.3, under the cap of 1.3 × 37.5
+    expect(suggestedTargetForWeek([30, 40, 44, 36], summaries, "2026-12-07")).toBe(47.5);
+    expect(suggestedTargetForWeek([30, 40, 44, 36], summaries, "2026-12-14")).toBe(suggestedWeekTarget([36, 0], summaries[1].chronicDistance));
+    expect(suggestedTargetForWeek([30, 40, 44, 36], summaries, "2027-01-04")).toBeNull();
   });
 });
 
