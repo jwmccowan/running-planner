@@ -1,3 +1,4 @@
+import { isRun } from "../lib/types";
 import { day, dialog, expect, header, openWeek, run, sheet, stat, waitForSave, test, week, planAction } from "./support/fixtures";
 
 test("prior weeks feed the first week's 4-week average", async ({ page, signIn, seedPlan, dbPlan }) => {
@@ -176,7 +177,7 @@ test("generating a week replaces its activities with runs that add up to the tar
   await header(page).getByRole("button", { name: "Redo" }).click();
   await waitForSave(page);
   const saved = await dbPlan(plan.id, me);
-  expect(saved.activities.map((a) => [a.date, a.distance, a.intenseDistance]).sort()).toEqual([
+  expect(saved.activities.filter(isRun).map((a) => [a.date, a.distance, a.intenseDistance]).sort()).toEqual([
     ["2026-12-09", 3, 1],
     ["2026-12-11", 4, 0],
     ["2026-12-13", 5, 0],

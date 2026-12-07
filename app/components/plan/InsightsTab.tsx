@@ -5,7 +5,7 @@ import { config } from "@/lib/config";
 import { bigStepText, biggerThanPlanned, formatPercentOf, type BigStep } from "@/lib/big-steps";
 import { formatDistance, formatNumber, formatWeekRange } from "@/lib/format";
 import { acuteLevel, acuteLevelWords, easyLevel } from "@/lib/levels";
-import type { RunType, WeekSummary } from "@/lib/types";
+import { isRun, type RunType, type WeekSummary } from "@/lib/types";
 import { Headline, isBigStep, weekState, type WeekState } from "./LoadChart";
 import { usePlan, type PlanContextValue } from "./plan-context";
 import { StepMark } from "./bits";
@@ -435,7 +435,7 @@ function LongRunChart({ focus, onHover }: ChartProps) {
   const plan = usePlan();
   const { summaries, currentWeek, openWeek, edits } = plan;
   const states = useStates(plan);
-  const races = edits.activities.filter((a) => a.type === "run" && a.runType === "race" && a.status !== "missed");
+  const races = edits.activities.filter(isRun).filter((a) => a.runType === "race" && a.status !== "missed");
   const race = races.length > 0 ? races.reduce((a, b) => (b.distance > a.distance ? b : a)) : null;
   const training = summaries.map((s, i) => ({ s, i })).filter(({ s }) => !isRaceWeek(plan, s) && s.longestRun > 0);
   const peak = training.reduce((best, w) => (w.s.longestRun > best.s.longestRun ? w : best), training[0] ?? { s: summaries[0], i: 0 });

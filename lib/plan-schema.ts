@@ -11,15 +11,21 @@ const activityFields = {
   id: z.string(),
   name: z.string(),
   date: isoDate,
-  distance: z.number(),
-  intenseDistance: z.number(),
   status: z.enum(ACTIVITY_STATUSES).optional(),
-  actual: z.object({ distance: z.number(), intenseDistance: z.number() }).optional(),
   notes: z.string().optional(),
 };
 
+// A gym session has no distance fields, so a distance sent with one (e.g. by a tab opened before gym sessions
+// lost theirs) is dropped rather than refused
 const activitySchema = z.discriminatedUnion("type", [
-  z.object({ ...activityFields, type: z.literal("run"), runType: z.enum(RUN_TYPES) }),
+  z.object({
+    ...activityFields,
+    type: z.literal("run"),
+    runType: z.enum(RUN_TYPES),
+    distance: z.number(),
+    intenseDistance: z.number(),
+    actual: z.object({ distance: z.number(), intenseDistance: z.number() }).optional(),
+  }),
   z.object({ ...activityFields, type: z.literal("gym") }),
 ]);
 

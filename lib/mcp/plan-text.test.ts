@@ -1,9 +1,17 @@
 import { describe, expect, it } from "vitest";
-import type { Activity, Plan } from "../types";
+import type { Plan, Run } from "../types";
 import { formatPlan, formatWeeksContaining } from "./plan-text";
 
-const run = (id: string, date: string, distance: number, extra: Partial<Activity> = {}): Activity =>
-  ({ id, name: "Easy run", date, distance, intenseDistance: 0, type: "run", runType: "easy", ...extra }) as Activity;
+const run = (id: string, date: string, distance: number, extra: Partial<Run> = {}): Run => ({
+  id,
+  name: "Easy run",
+  date,
+  distance,
+  intenseDistance: 0,
+  type: "run",
+  runType: "easy",
+  ...extra,
+});
 
 const plan = (extra: Partial<Plan> = {}): Plan => ({
   id: "p1",
@@ -25,7 +33,7 @@ describe("formatPlan", () => {
     blockStarts: ["2026-12-14"],
     activities: [
       run("a", "2026-12-08", 8, { status: "completed", actual: { distance: 8, intenseDistance: 0 } }),
-      { id: "g", name: "Gym", date: "2026-12-09", distance: 0, intenseDistance: 0, type: "gym" },
+      { id: "g", name: "Gym", date: "2026-12-09", type: "gym" },
       run("b", "2026-12-11", 10, { name: "Intervals", runType: "workout", intenseDistance: 4 }),
       run("c", "2026-12-13", 12, { name: "Long run", runType: "long" }),
       run("d", "2026-12-16", 6, { status: "missed" }),

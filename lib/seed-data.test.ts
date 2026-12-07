@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { seedPlan } from "./seed-data";
+import { isRun } from "./types";
 import { computeWeekSummaries } from "./calculations";
 
 describe("seed data", () => {
@@ -51,7 +52,7 @@ describe("seed data", () => {
   }
 
   it("parkruns have intenseDistance 5", () => {
-    const parkruns = seedPlan.activities.filter((a) =>
+    const parkruns = seedPlan.activities.filter(isRun).filter((a) =>
       a.name.toLowerCase().includes("parkrun")
     );
     expect(parkruns.length).toBeGreaterThan(0);

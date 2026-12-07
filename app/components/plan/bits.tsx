@@ -1,12 +1,11 @@
 "use client";
 
 import { Check, Minus } from "lucide-react";
-import { countedDistances, ranDifferently } from "@/lib/actuals";
 import { acuteLevel, acuteLevelWords } from "@/lib/levels";
 import { formatDistance } from "@/lib/format";
 import { DEFAULT_NAMES } from "@/lib/plan-edits";
 import type { Activity, ActivityStatus, WeekSummary } from "@/lib/types";
-import { ChipDistance, chipColor, distanceLabel, nextStatus, statusLabel } from "../DayCell";
+import { ChipDistance, chipColor, distanceLabel, nextStatus, showsDistance, statusLabel } from "../DayCell";
 
 // Where you are, in volt with ink on it (DESIGN.md)
 export function HereTag({ children, className = "" }: { children: React.ReactNode; className?: string }) {
@@ -91,16 +90,16 @@ export function RunChip({
   className?: string;
 }) {
   const missed = activity.status === "missed";
-  const showDistance = countedDistances(activity).distance > 0 || ranDifferently(activity);
-  const label = `${runName(activity)}${showDistance ? `, ${distanceLabel(activity)}` : ""}${missed ? ", missed" : activity.status === "completed" ? ", done" : ""}`;
+  const run = activity.type === "run" && showsDistance(activity) ? activity : null;
+  const label = `${runName(activity)}${run ? `, ${distanceLabel(run)}` : ""}${missed ? ", missed" : activity.status === "completed" ? ", done" : ""}`;
   const content = (
     <>
       <span className="flex items-baseline gap-2 min-w-0">
         <span className={`truncate ${missed ? "line-through" : ""}`}>{runName(activity)}</span>
         {missed && <span className="text-xs text-muted shrink-0">missed</span>}
-        {showDistance && (
+        {run && (
           <span className={`ml-auto shrink-0 font-semibold tabular-nums ${missed ? "line-through font-normal" : ""}`}>
-            <ChipDistance activity={activity} />
+            <ChipDistance activity={run} />
           </span>
         )}
       </span>

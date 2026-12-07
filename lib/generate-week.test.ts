@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { generateWeek, RUN_COUNTS, suggestedWeekTarget } from "./generate-week";
-import type { Activity } from "./types";
+import type { Run } from "./types";
 
 const monday = "2026-12-07";
 
@@ -9,10 +9,10 @@ function counter() {
   return () => `g${++n}`;
 }
 
-const summary = (activities: Activity[]) =>
+const summary = (activities: Run[]) =>
   activities.map((a) => [a.date, a.type === "run" ? a.runType : a.type, a.distance, a.intenseDistance]);
 
-const total = (activities: Activity[]) => activities.reduce((sum, a) => sum + a.distance, 0);
+const total = (activities: Run[]) => activities.reduce((sum, a) => sum + a.distance, 0);
 
 describe("suggestedWeekTarget", () => {
   it("is the bigger of the last two weeks plus 7.5%, rounded to 0.5 km", () => {
