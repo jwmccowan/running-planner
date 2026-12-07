@@ -129,7 +129,7 @@ test("week cards list activities; the week sheet edits them and goes back to the
   await expect(stat(phoneSheet(page), "ran")).toContainText("22 km");
 
   await waitForSave(page);
-  expect((await dbPlan(plan.id, me)).activities.find((a) => a.id === "long")?.distance).toBe(16);
+  expect((await dbPlan(plan.id, me)).activities.find((a) => a.id === "long")).toMatchObject({ distance: 16 });
 });
 
 test("week cards show what was run, then the plan, for a run that went differently", async ({ page, signIn, seedPlan }) => {

@@ -9,7 +9,15 @@ import { isoDate } from "../plan-schema";
 import { planEndDate } from "../plan-settings";
 import { loadPlan, PlanConflictError, PlanNotFoundError, savePlan } from "../plan-store";
 import { planProblems } from "../plan-validation";
-import { RUN_TYPES, type Activity, type ActivityStatus, type Plan, type RunType } from "../types";
+import {
+  RUN_TYPES,
+  type Activity,
+  type ActivityStatus,
+  type ActualDistances,
+  type GymSession,
+  type Plan,
+  type RunType,
+} from "../types";
 import { formatWeeksContaining } from "./plan-text";
 
 // Tools that change one activity. Each loads the plan, applies the edit, checks it like the app does
@@ -28,12 +36,15 @@ const text = (t: string, isError = false): CallToolResult => ({
 const kindOf = (a: Activity): Kind => (a.type === "run" ? a.runType : "gym");
 const label = (a: Activity) => `${a.name} (id: ${a.id})`;
 
-// Only done runs keep a distance run (see syncActual)
-function withKind(base: Omit<Activity, "type" | "runType">, kind: Kind): Activity {
-  // Gym sessions have no distance in the app
-  if (kind === "gym") return syncActual({ ...base, type: "gym", distance: 0, intenseDistance: 0 });
-  return syncActual({ ...base, type: "run", runType: kind });
+type Distances = { distance: number; intenseDistance: number; actual?: ActualDistances };
+
+// Gym sessions have no distance, and only done runs keep a distance run (see syncActual)
+function withKind(base: Omit<GymSession, "type">, distances: Distances, kind: Kind): Activity {
+  if (kind === "gym") return { ...base, type: "gym" };
+  return syncActual({ ...base, ...distances, type: "run", runType: kind });
 }
+
+const GYM_HAS_NO_DISTANCE = "Gym sessions have no distance.";
 
 function statusFrom(status: "planned" | ActivityStatus | undefined): { status?: ActivityStatus } {
   return status === undefined || status === "planned" ? {} : { status };
@@ -120,7 +131,7 @@ export function registerEditTools(server: McpServer, db: Db, userId: string): vo
         planId,
         date: isoDate.describe("The day (YYYY-MM-DD), inside the plan"),
         type: kind,
-        distance: distance.optional().describe("Total distance in km. Required for runs"),
+        distance: distance.optional().describe("Total distance in km. Required for runs; leave out for gym"),
         intenseDistance: distance
           .optional()
           .describe("How much of the distance is intense (e.g. the reps of a workout or a race), in km. Default 0"),
@@ -138,17 +149,18 @@ export function registerEditTools(server: McpServer, db: Db, userId: string): vo
       editPlan(db, userId, args.planId, (plan) => {
         const problem = outsidePlan(plan, args.date) ?? dayFull(plan, args.date);
         if (problem) return { error: problem };
+        const givesDistance = args.distance !== undefined || args.intenseDistance !== undefined;
+        if (args.type === "gym" && givesDistance) return { error: GYM_HAS_NO_DISTANCE };
         if (args.type !== "gym" && args.distance === undefined) return { error: "A run needs a distance." };
         const activity = withKind(
           {
             id: crypto.randomUUID(),
             name: args.name ?? DEFAULT_NAMES[args.type],
             date: args.date,
-            distance: args.distance ?? 0,
-            intenseDistance: args.intenseDistance ?? 0,
             ...statusFrom(args.status),
             ...(args.notes && { notes: args.notes }),
           },
+          { distance: args.distance ?? 0, intenseDistance: args.intenseDistance ?? 0 },
           args.type
         );
         return {
@@ -174,8 +186,8 @@ export function registerEditTools(server: McpServer, db: Db, userId: string): vo
         planId,
         activityId,
         type: kind.optional(),
-        distance: distance.optional().describe("Planned total distance in km"),
-        intenseDistance: distance.optional().describe("How much of the planned distance is intense, in km"),
+        distance: distance.optional().describe("Planned total distance in km, for runs. Required to turn gym into a run"),
+        intenseDistance: distance.optional().describe("How much of the planned distance is intense, in km, for runs"),
         name: name.optional().describe("Display name. If it's still the default for its type, it follows a type change"),
         status: status.optional(),
         actualDistance: distance.optional().describe("Distance actually run in km, for a completed run"),
@@ -199,21 +211,28 @@ export function registerEditTools(server: McpServer, db: Db, userId: string): vo
         if (!givesActual && Object.values(changes).every((v) => v === undefined)) return { error: "Nothing to change." };
 
         const newKind = changes.type ?? kindOf(found);
+        const givesDistance = changes.distance !== undefined || changes.intenseDistance !== undefined || givesActual;
+        if (newKind === "gym" && givesDistance) return { error: GYM_HAS_NO_DISTANCE };
+        // A gym session that becomes a run has no plan to keep
+        const oldRun = found.type === "run" ? found : null;
+        const plannedDistance = changes.distance ?? oldRun?.distance;
+        if (newKind !== "gym" && plannedDistance === undefined) return { error: "A run needs a distance." };
+        const plannedIntense = changes.intenseDistance ?? oldRun?.intenseDistance ?? 0;
+        // What was run so far: the earlier record, or the plan for a run that's only now done
+        const ran = oldRun?.actual ?? { distance: plannedDistance ?? 0, intenseDistance: plannedIntense };
         // Like the app's day editor: a name that's still the default follows the type
         const keepsDefaultName = changes.name === undefined && found.name === DEFAULT_NAMES[kindOf(found)];
-        const plannedDistance = changes.distance ?? found.distance;
-        const plannedIntense = changes.intenseDistance ?? found.intenseDistance;
-        // What was run so far: the earlier record, or the plan for a run that's only now done
-        const ran = found.actual ?? { distance: plannedDistance, intenseDistance: plannedIntense };
         const updated = withKind(
           {
             id: found.id,
             date: found.date,
             name: changes.name ?? (keepsDefaultName ? DEFAULT_NAMES[newKind] : found.name),
-            distance: plannedDistance,
-            intenseDistance: plannedIntense,
             ...statusFrom(changes.status ?? found.status),
             ...notesFrom(changes.notes, found.notes),
+          },
+          {
+            distance: plannedDistance ?? 0,
+            intenseDistance: plannedIntense,
             actual: {
               distance: actualDistance ?? ran.distance,
               intenseDistance: actualIntenseDistance ?? ran.intenseDistance,
@@ -221,7 +240,7 @@ export function registerEditTools(server: McpServer, db: Db, userId: string): vo
           },
           newKind
         );
-        if (givesActual && !updated.actual) {
+        if (givesActual && updated.type === "run" && !updated.actual) {
           return { error: "Only runs marked completed have a distance run. Give status completed as well." };
         }
         return {

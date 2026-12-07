@@ -46,7 +46,7 @@ test.describe("a plan that's under way", () => {
         run("mon", "2026-12-14", 5),
         run("tue", "2026-12-15", 8),
         run("tue-pm", "2026-12-15", 4, { name: "Easy, evening" }),
-        { id: "gym", name: "Gym", date: "2026-12-16", distance: 0, intenseDistance: 0, type: "gym" },
+        { id: "gym", name: "Gym", date: "2026-12-16", type: "gym" },
         run("old", "2026-12-08", 6, { status: "completed" }),
         run("thu", "2026-12-17", 6),
         run("sun", "2026-12-20", 14, { runType: "long", name: "Long run" }),

@@ -1,6 +1,6 @@
 import { config } from "./config";
 import { addDays } from "./dates";
-import type { Activity } from "./types";
+import type { Run } from "./types";
 
 type Slot = { day: number; kind: "long" | "workout" | "easy"; share: number }; // day: 0 = Monday
 
@@ -108,7 +108,7 @@ export function generateWeek(
   targetKm: number,
   runCount: RunCount,
   newId: () => string = () => crypto.randomUUID()
-): Activity[] {
+): Run[] {
   const slots: Slot[] = SHAPES[runCount];
   const distances = wholeLongRuns(splitByShares(targetKm, slots.map((s) => s.share)));
   return slots.map((slot, i) => ({

@@ -297,8 +297,9 @@ export const activities = pgTable(
     type: text("type", { enum: ["run", "gym"] }).notNull(),
     runType: text("run_type", { enum: ["easy", "workout", "long", "race"] }),
     name: text("name").notNull(),
-    distance: doublePrecision("distance").notNull(),
-    intenseDistance: doublePrecision("intense_distance").notNull(),
+    // Runs only: gym sessions have no distance
+    distance: doublePrecision("distance"),
+    intenseDistance: doublePrecision("intense_distance"),
     status: text("status", { enum: ["completed", "missed"] }),
     // What was run, on runs marked completed (and only those)
     actualDistance: doublePrecision("actual_distance"),

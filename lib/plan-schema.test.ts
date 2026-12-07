@@ -12,6 +12,13 @@ describe("planSchema", () => {
     expect(parsed).not.toHaveProperty("owner");
   });
 
+  it("drops a distance sent with a gym session, as a tab opened before they lost theirs would", () => {
+    const gym = { id: "g", name: "Gym", date: "2026-12-08", type: "gym", distance: 0, intenseDistance: 0 };
+    expect(planSchema.parse({ ...seedPlan, activities: [gym] }).activities).toEqual([
+      { id: "g", name: "Gym", date: "2026-12-08", type: "gym" },
+    ]);
+  });
+
   it("rejects a plan of the wrong shape", () => {
     const [first] = seedPlan.activities;
     const wrong = [

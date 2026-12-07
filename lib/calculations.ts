@@ -1,14 +1,14 @@
 import { countedDistances } from "./actuals";
 import { config } from "./config";
 import { addDays, mondayOf } from "./dates";
-import type { Activity, LongRunCheck, LongRunLevel, RunType, WeekStats, WeekSummary } from "./types";
+import { isRun, type Activity, type LongRunCheck, type LongRunLevel, type Run, type RunType, type WeekStats, type WeekSummary } from "./types";
 
-function runsOnly(activities: Activity[]): Activity[] {
-  return activities.filter((a) => a.type === "run");
+function runsOnly(activities: Activity[]): Run[] {
+  return activities.filter(isRun);
 }
 
 // Runs that count toward load, with what was run for done runs. Missed runs don't count
-function countedRuns(activities: Activity[]): Activity[] {
+function countedRuns(activities: Activity[]): Run[] {
   return runsOnly(activities)
     .filter((a) => a.status !== "missed")
     .map((a) => ({ ...a, ...countedDistances(a) }));
@@ -58,7 +58,7 @@ export function computeWeekStats(
   const start = weekStart;
   const end = addDays(weekStart, 6);
 
-  const inWeek = (a: Activity) => a.date >= start && a.date <= end;
+  const inWeek = (a: Run) => a.date >= start && a.date <= end;
   const runs = countedRuns(activities).filter(inWeek);
   const allRuns = runsOnly(activities).filter(inWeek);
 
