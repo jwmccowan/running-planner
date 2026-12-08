@@ -229,6 +229,14 @@ export default async function HelpPage() {
                 </li>
               </ol>
             </Disclosure>
+            <Disclosure title="Connect from another app">
+              <p>
+                Buildweeks also works with ChatGPT, VS Code and Cursor, and with other apps that run on your computer.
+                Add <code className="break-all">{mcpResource}</code> as an MCP server or connector in the app, then
+                sign in to Buildweeks and select <strong>Allow</strong>. Other sites can&apos;t ask for access: an app
+                that would send you anywhere else is stopped before the Allow page.
+              </p>
+            </Disclosure>
             <Disclosure title="Disconnecting">
               <p>
                 Go to{" "}
