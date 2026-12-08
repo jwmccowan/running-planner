@@ -15,14 +15,15 @@ A single workout on a single day.
 | `id`             | string   | Unique identifier                                        |
 | `name`           | string   | Display name, e.g. "6km easy run", "5km parkrun"         |
 | `date`           | string   | ISO date (YYYY-MM-DD)                                    |
-| `distance`       | number   | Total distance in km                                     |
-| `intenseDistance` | number   | Portion of distance that is intense (km). 0 for easy runs |
-| `type`           | enum     | `"run"` \| `"gym"` \| `"rest"`                           |
+| `type`           | enum     | `"run"` \| `"gym"`                                       |
+| `runType`        | enum     | `"easy"` \| `"workout"` \| `"long"` \| `"race"`, on runs only |
+| `distance`       | number   | Total distance in km, on runs only                       |
+| `intenseDistance` | number   | Portion of distance that is intense (km), on runs only. 0 for easy runs |
 | `status`         | enum     | `"completed"` \| `"missed"`, or unset while planned      |
 | `actual`         | object   | `{ distance, intenseDistance }` actually run (km), on done runs only |
 | `notes`          | string   | Free text, up to 1000 characters: the session's details or how it went. Unset when empty |
 
-- Only activities with `type: "run"` count toward running volume.
+- Only activities with `type: "run"` count toward running volume. Gym sessions have no distance at all.
 - `intenseDistance` is always <= `distance`.
 - `distance` and `intenseDistance` are the plan. Marking a run done records `actual` as the plan; changing it afterwards (e.g. 7 km instead of 8) leaves the plan as it was, and so does changing the plan. A run that's no longer done loses its `actual`.
 - Easy distance is derived: `distance - intenseDistance`.

@@ -9,7 +9,7 @@ import { WEEKDAY_LETTERS, WEEKDAYS, weekDates, parseDate } from "@/lib/dates";
 import { formatDay, formatDistance, formatNumber, formatShortDate, formatWeekRange } from "@/lib/format";
 import { acuteLevelWords } from "@/lib/levels";
 import { planEndDate } from "@/lib/plan-settings";
-import type { Activity } from "@/lib/types";
+import { isRun, type Activity, type Run } from "@/lib/types";
 import { usePlan } from "./plan-context";
 import { RunChip, runName } from "./bits";
 import { distanceLabel } from "../DayCell";
@@ -39,7 +39,7 @@ function ActivityLine({ activity }: { activity: Activity }) {
 }
 
 // The next run, linking to its week in the plan, where the calendar (or a phone's week sheet) shows it in context
-function NextRun({ activity }: { activity: Activity }) {
+function NextRun({ activity }: { activity: Run }) {
   const { summaries, tabHref } = usePlan();
   const week = summaries.findIndex((s) => activity.date >= s.startDate && activity.date <= s.endDate);
   return (
@@ -116,7 +116,7 @@ function ThisWeekCard({ index }: { index: number }) {
       ) : null}
       <ol className="mt-3 grid grid-cols-7 gap-1">
         {weekDates(s.startDate).map((date, i) => {
-          const runs = activities.filter((a) => a.date === date && a.type === "run");
+          const runs = activities.filter(isRun).filter((a) => a.date === date);
           const gym = activities.some((a) => a.date === date && a.type === "gym");
           const run = runs[0];
           const type = run && run.type === "run" ? run.runType : null;
@@ -200,7 +200,7 @@ export default function TodayTab() {
   const moreDays = unloggedDays.length - shownUnloggedDays.size;
   // Only the first Log… on the page is volt: today's first activity to log, or else the oldest before today
   const primaryId = (todays.find((a) => a.status === undefined) ?? (upcoming ? undefined : unlogged[0]))?.id;
-  const next = sorted.find((a) => a.date > today && a.status === undefined && a.type === "run");
+  const next = sorted.filter(isRun).find((a) => a.date > today && a.status === undefined);
   const sheetWeek = selectedWeek ?? currentWeek ?? (finished ? summaries.length - 1 : 0);
 
   let heading: React.ReactNode;

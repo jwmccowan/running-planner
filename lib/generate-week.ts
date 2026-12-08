@@ -1,6 +1,6 @@
 import { config } from "./config";
 import { addDays } from "./dates";
-import type { Activity } from "./types";
+import type { Run, WeekSummary } from "./types";
 
 type Slot = { day: number; kind: "long" | "workout" | "easy"; share: number }; // day: 0 = Monday
 
@@ -102,13 +102,25 @@ export function suggestedWeekTarget(lastTwoWeeks: number[], chronicDistance: num
   return roundHalf(Math.min(step, chronicDistance * config.acuteRangeHigh));
 }
 
+// The suggested target for one of the plan's weeks, from the two weeks before it (prior weeks included)
+export function suggestedTargetForWeek(
+  priorWeeklyDistances: number[],
+  summaries: WeekSummary[],
+  weekStart: string
+): number | null {
+  const index = summaries.findIndex((s) => s.startDate === weekStart);
+  if (index === -1) return null;
+  const earlier = [...priorWeeklyDistances, ...summaries.slice(0, index).map((s) => s.acuteDistance)];
+  return suggestedWeekTarget(earlier.slice(-2), summaries[index].chronicDistance);
+}
+
 // One week of runs adding up to targetKm (rounded to 0.5 km), split by each run's share
 export function generateWeek(
   weekStart: string,
   targetKm: number,
   runCount: RunCount,
   newId: () => string = () => crypto.randomUUID()
-): Activity[] {
+): Run[] {
   const slots: Slot[] = SHAPES[runCount];
   const distances = wholeLongRuns(splitByShares(targetKm, slots.map((s) => s.share)));
   return slots.map((slot, i) => ({

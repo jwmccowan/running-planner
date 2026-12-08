@@ -1,12 +1,11 @@
 "use client";
 
 import { Check, Minus } from "lucide-react";
-import { countedDistances, ranDifferently } from "@/lib/actuals";
 import { acuteLevel, acuteLevelWords } from "@/lib/levels";
 import { formatDistance } from "@/lib/format";
-import { DEFAULT_NAMES } from "@/lib/plan-edits";
-import type { Activity, ActivityStatus, WeekSummary } from "@/lib/types";
-import { ChipDistance, chipColor, distanceLabel, nextStatus, statusLabel } from "../DayCell";
+import { hasDefaultName } from "@/lib/plan-edits";
+import { activityKind, type Activity, type ActivityStatus, type WeekSummary } from "@/lib/types";
+import { ChipDistance, chipColor, distanceLabel, nextStatus, showsDistance, statusLabel } from "../DayCell";
 
 // Where you are, in volt with ink on it (DESIGN.md)
 export function HereTag({ children, className = "" }: { children: React.ReactNode; className?: string }) {
@@ -71,8 +70,7 @@ const TYPE_NAMES = { easy: "Easy", long: "Long run", workout: "Workout", race: "
 
 // The name for a row with room: the type, or the runner's own name for it
 export function runName(activity: Activity): string {
-  const kind = activity.type === "gym" ? "gym" : activity.runType;
-  return activity.name === DEFAULT_NAMES[kind] ? TYPE_NAMES[kind] : activity.name;
+  return hasDefaultName(activity) ? TYPE_NAMES[activityKind(activity)] : activity.name;
 }
 
 // A run as a row in the week sheet or on Today: coloured by type, name on the left and distance on the right.
@@ -91,16 +89,16 @@ export function RunChip({
   className?: string;
 }) {
   const missed = activity.status === "missed";
-  const showDistance = countedDistances(activity).distance > 0 || ranDifferently(activity);
-  const label = `${runName(activity)}${showDistance ? `, ${distanceLabel(activity)}` : ""}${missed ? ", missed" : activity.status === "completed" ? ", done" : ""}`;
+  const run = activity.type === "run" && showsDistance(activity) ? activity : null;
+  const label = `${runName(activity)}${run ? `, ${distanceLabel(run)}` : ""}${missed ? ", missed" : activity.status === "completed" ? ", done" : ""}`;
   const content = (
     <>
       <span className="flex items-baseline gap-2 min-w-0">
         <span className={`truncate ${missed ? "line-through" : ""}`}>{runName(activity)}</span>
         {missed && <span className="text-xs text-muted shrink-0">missed</span>}
-        {showDistance && (
+        {run && (
           <span className={`ml-auto shrink-0 font-semibold tabular-nums ${missed ? "line-through font-normal" : ""}`}>
-            <ChipDistance activity={activity} />
+            <ChipDistance activity={run} />
           </span>
         )}
       </span>

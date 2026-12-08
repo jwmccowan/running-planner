@@ -1,22 +1,32 @@
 import { describe, expect, it } from "vitest";
 import {
+  addActivity,
   addBlock,
+  applyGeneratedWeek,
   applySettings,
   canMoveActivity,
   canPlaceBlock,
+  changeActivity,
+  changeProblem,
+  dayProblem,
+  deleteActivity,
+  loggedInWeek,
   logActivity,
   moveActivity,
+  moveProblem,
   moveBlock,
   removeBlock,
   replaceDay,
   replaceWeek,
   setActivityStatus,
   setPriorWeeks,
+  updateActivity,
+  withNotes,
   type PlanEdits,
 } from "./plan-edits";
-import type { Activity } from "./types";
+import type { Activity, Run } from "./types";
 
-function run(id: string, date: string, distance = 5): Activity {
+function run(id: string, date: string, distance = 5): Run {
   return { id, name: "Easy run", date, distance, intenseDistance: 0, type: "run", runType: "easy" };
 }
 
@@ -71,8 +81,7 @@ describe("setActivityStatus", () => {
 
   it("records a run marked done as run to plan, and forgets it when it's no longer done", () => {
     const done = setActivityStatus(plan, "tue", "completed");
-    const tue = done.activities.find((a) => a.id === "tue")!;
-    expect(tue.actual).toEqual({ distance: tue.distance, intenseDistance: tue.intenseDistance });
+    expect(done.activities.find((a) => a.id === "tue")).toMatchObject({ actual: { distance: 5, intenseDistance: 0 } });
     const missed = setActivityStatus(done, "tue", "missed");
     expect(missed.activities.find((a) => a.id === "tue")).not.toHaveProperty("actual");
   });
@@ -98,9 +107,8 @@ describe("logActivity", () => {
   });
 
   it("logs a run done to plan when no distance is given", () => {
-    expect(find(logActivity(plan, "tue", { status: "completed", notes: "" }), "tue").actual).toEqual({
-      distance: 5,
-      intenseDistance: 0,
+    expect(find(logActivity(plan, "tue", { status: "completed", notes: "" }), "tue")).toMatchObject({
+      actual: { distance: 5, intenseDistance: 0 },
     });
   });
 
@@ -113,7 +121,7 @@ describe("logActivity", () => {
   });
 
   it("gives gym no distance run", () => {
-    const gym: Activity = { id: "gym", name: "Gym", date: "2026-12-08", distance: 0, intenseDistance: 0, type: "gym" };
+    const gym: Activity = { id: "gym", name: "Gym", date: "2026-12-08", type: "gym" };
     const logged = logActivity({ ...plan, activities: [gym] }, "gym", { status: "completed", notes: "Legs" });
     expect(find(logged, "gym")).toEqual({ ...gym, status: "completed", notes: "Legs" });
   });
@@ -132,15 +140,119 @@ describe("moveActivity", () => {
     expect(dateOf(twoOnWed, "tue")).toBe("2026-12-09");
   });
 
-  it("won't move onto a full day, onto its own day, or move an unknown activity", () => {
+  it("puts a moved activity last on its new day", () => {
+    expect(ids(moveActivity(plan, "tue", "2026-12-09"))).toEqual(["wed", "fri-1", "fri-2", "fri-3", "tue"]);
+  });
+
+  it("won't move onto a full day, onto its own day, outside the plan, or move an unknown activity", () => {
     for (const [id, date] of [
       ["tue", "2026-12-11"],
       ["tue", "2026-12-08"],
+      ["tue", "2027-01-04"],
       ["missing", "2026-12-10"],
     ]) {
       expect(canMoveActivity(plan, id, date)).toBe(false);
       expect(moveActivity(plan, id, date)).toBe(plan);
     }
+  });
+
+  it("says why a move can't be made", () => {
+    const tue = plan.activities[0];
+    expect(moveProblem(plan, tue, "2026-12-08")).toBe("same-day");
+    expect(moveProblem(plan, tue, "2026-12-11")).toBe("day-full");
+    expect(moveProblem(plan, tue, "2026-12-06")).toBe("outside-plan");
+    expect(moveProblem(plan, tue, "2026-12-10")).toBeNull();
+  });
+});
+
+describe("addActivity and deleteActivity", () => {
+  it("adds an activity last, on a day inside the plan with room for it", () => {
+    expect(dayProblem(plan, "2026-12-10")).toBeNull();
+    expect(ids(addActivity(plan, run("thu", "2026-12-10")))).toEqual(["tue", "wed", "fri-1", "fri-2", "fri-3", "thu"]);
+  });
+
+  it("won't add to a full day or outside the plan", () => {
+    expect(dayProblem(plan, "2026-12-11")).toBe("day-full");
+    expect(dayProblem(plan, "2027-01-04")).toBe("outside-plan");
+    expect(addActivity(plan, run("x", "2026-12-11"))).toBe(plan);
+    expect(addActivity(plan, run("x", "2027-01-04"))).toBe(plan);
+  });
+
+  it("deletes one activity", () => {
+    expect(ids(deleteActivity(plan, "wed"))).toEqual(["tue", "fri-1", "fri-2", "fri-3"]);
+  });
+});
+
+describe("changeActivity", () => {
+  const easy = run("tue", "2026-12-08", 6);
+  const gym: Activity = { id: "gym", name: "Gym", date: "2026-12-08", type: "gym" };
+
+  it("changes only what's given, and a default name follows the type", () => {
+    expect(changeActivity(easy, { distance: 8 })).toEqual({ ...easy, distance: 8 });
+    expect(changeActivity(easy, { kind: "long" })).toEqual({ ...easy, name: "Long run", runType: "long" });
+    const renamed = { ...easy, name: "River loop" };
+    expect(changeActivity(renamed, { kind: "long" })).toEqual({ ...renamed, runType: "long" });
+  });
+
+  it("keeps what was run when the plan changes, and records a run only now done as run to plan", () => {
+    const done = { ...easy, status: "completed" as const, actual: { distance: 5, intenseDistance: 0 } };
+    expect(changeActivity(done, { distance: 10 })).toEqual({ ...done, distance: 10 });
+    expect(changeActivity(easy, { status: "completed" })).toEqual({
+      ...easy,
+      status: "completed",
+      actual: { distance: 6, intenseDistance: 0 },
+    });
+    expect(changeActivity(done, { status: "planned" })).toEqual(easy);
+  });
+
+  it("turns a run into gym with no distance, and gym into a run only with one", () => {
+    expect(changeActivity(easy, { kind: "gym" })).toEqual({ id: "tue", name: "Gym", date: "2026-12-08", type: "gym" });
+    expect(changeProblem(gym, { kind: "easy" })).toBe("run-needs-distance");
+    expect(changeActivity(gym, { kind: "easy" })).toBe(gym);
+    expect(changeActivity(gym, { kind: "easy", distance: 5 })).toEqual({ ...easy, id: "gym", distance: 5 });
+  });
+
+  it("refuses a distance for gym, and a distance run for a run that isn't done", () => {
+    expect(changeProblem(gym, { distance: 5 })).toBe("gym-has-no-distance");
+    expect(changeProblem(easy, { kind: "gym", intenseDistance: 1 })).toBe("gym-has-no-distance");
+    expect(changeProblem(easy, { actual: { distance: 5 } })).toBe("distance-run-needs-done");
+    expect(changeProblem(easy, { status: "completed", actual: { distance: 5 } })).toBeNull();
+  });
+
+  it("replaces trimmed notes, keeps them when not given, and clears them when blank", () => {
+    const noted = { ...easy, notes: "Hilly" };
+    expect(changeActivity(noted, { notes: "  Flat route  " })).toEqual({ ...easy, notes: "Flat route" });
+    expect(changeActivity(noted, { distance: 7 })).toEqual({ ...noted, distance: 7 });
+    expect(changeActivity(noted, { notes: " " })).toEqual(easy);
+  });
+
+  it("updates one activity in the plan", () => {
+    const updated = updateActivity(plan, "wed", { kind: "long", distance: 14 });
+    expect(updated.activities[1]).toEqual({ ...run("wed", "2026-12-09", 14), name: "Long run", runType: "long" });
+    expect(updated.activities[0]).toBe(plan.activities[0]);
+  });
+});
+
+describe("withNotes", () => {
+  it("trims notes, and blank notes are no notes", () => {
+    const easy = run("tue", "2026-12-08");
+    expect(withNotes(easy, "  Felt strong \n")).toEqual({ ...easy, notes: "Felt strong" });
+    expect(withNotes({ ...easy, notes: "Old" }, "   ")).toEqual(easy);
+  });
+});
+
+describe("generating a week", () => {
+  const generated = [run("g1", "2026-12-08", 10), run("g2", "2026-12-10", 12)];
+
+  it("replaces the week while nothing in it is logged", () => {
+    expect(loggedInWeek(plan, "2026-12-07")).toEqual([]);
+    expect(ids(applyGeneratedWeek(plan, "2026-12-07", generated))).toEqual(["g1", "g2"]);
+  });
+
+  it("won't replace a week with activities marked done or missed", () => {
+    const logged = setActivityStatus(plan, "wed", "missed");
+    expect(loggedInWeek(logged, "2026-12-07").map((a) => a.id)).toEqual(["wed"]);
+    expect(applyGeneratedWeek(logged, "2026-12-07", generated)).toBe(logged);
   });
 });
 

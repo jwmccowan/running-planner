@@ -107,6 +107,11 @@ describe("planProblems", () => {
     expect(planProblems(plan({ activities: [run("a", "2027-01-04")] }))).toHaveLength(1);
   });
 
+  it("rejects a gym session with a distance", () => {
+    const gym = { id: "g", name: "Gym", date: "2026-12-08", type: "gym", distance: 0, intenseDistance: 0 } as Activity;
+    expect(planProblems(plan({ activities: [gym] }))).toEqual(["Activity on 2026-12-08: gym sessions have no distance"]);
+  });
+
   it("rejects activity dates that don't exist", () => {
     expect(planProblems(plan({ startDate: "2026-11-30", activities: [run("a", "2026-11-31")] }))).toEqual([
       "Activity on 2026-11-31 is outside the plan",

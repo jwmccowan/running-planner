@@ -18,7 +18,7 @@ function parkrun(date: string): Activity {
 }
 
 function gym(date: string): Activity {
-  return { id: id(), name: "Gym", date, distance: 0, intenseDistance: 0, type: "gym" };
+  return { id: id(), name: "Gym", date, type: "gym" };
 }
 
 const activities: Activity[] = [

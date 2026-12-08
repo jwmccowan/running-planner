@@ -5,8 +5,8 @@ import { Check, Circle, X } from "lucide-react";
 import { countedDistances, ranDifferently } from "@/lib/actuals";
 import { formatDistance, formatNumber } from "@/lib/format";
 import { limits } from "@/lib/limits";
-import { DEFAULT_NAMES } from "@/lib/plan-edits";
-import type { Activity, ActivityStatus, LongRunCheck } from "@/lib/types";
+import { hasDefaultName } from "@/lib/plan-edits";
+import { activityKind, type Activity, type ActivityKind, type ActivityStatus, type LongRunCheck, type Run } from "@/lib/types";
 import LongRunMarker from "./LongRunMarker";
 
 const ACTIVITY_MIME = "application/x-activity-id";
@@ -37,7 +37,7 @@ export function chipColor(activity: Activity): string {
 // The run type's own colour, for swatches and marks
 export const RUN_TYPE_BG = { easy: "bg-easy", long: "bg-long", workout: "bg-workout", race: "bg-race" } as const;
 
-const SHORT_NAMES: Record<keyof typeof DEFAULT_NAMES, string> = {
+const SHORT_NAMES: Record<ActivityKind, string> = {
   easy: "Easy",
   workout: "Workout",
   long: "Long",
@@ -47,12 +47,11 @@ const SHORT_NAMES: Record<keyof typeof DEFAULT_NAMES, string> = {
 
 // The name to show: a short type word while the name is still the type's default, so chips don't repeat "run"
 export function chipName(activity: Activity): string {
-  const kind = activity.type === "gym" ? "gym" : activity.runType;
-  return activity.name === DEFAULT_NAMES[kind] ? SHORT_NAMES[kind] : activity.name;
+  return hasDefaultName(activity) ? SHORT_NAMES[activityKind(activity)] : activity.name;
 }
 
 // "7 km", or "7 km, 8 km planned" for a done run whose distance differs from the plan
-export function distanceLabel(activity: Activity): string {
+export function distanceLabel(activity: Run): string {
   const { distance } = countedDistances(activity);
   return ranDifferently(activity)
     ? `${formatDistance(distance)}, ${formatDistance(activity.distance)} planned`
@@ -60,13 +59,13 @@ export function distanceLabel(activity: Activity): string {
 }
 
 // Whether a chip shows a distance: runs with one, and done runs whose plan differs (e.g. none run)
-export function showsDistance(activity: Activity): boolean {
-  return countedDistances(activity).distance > 0 || ranDifferently(activity);
+export function showsDistance(run: Run): boolean {
+  return countedDistances(run).distance > 0 || ranDifferently(run);
 }
 
 // The distance counted, then the plan when a done run differs from it: "7 / 8 km".
 // Screen readers hear "7 km, 8 km planned" instead
-export function ChipDistance({ activity }: { activity: Activity }) {
+export function ChipDistance({ activity }: { activity: Run }) {
   if (!ranDifferently(activity)) return formatDistance(countedDistances(activity).distance);
   return (
     <>
@@ -120,8 +119,9 @@ function ActivityChip({
     e.dataTransfer.effectAllowed = "move";
   }
 
-  const { distance } = countedDistances(activity);
-  const label = showsDistance(activity) ? `${activity.name}, ${distanceLabel(activity)}` : activity.name;
+  const distance = activity.type === "run" ? countedDistances(activity).distance : 0;
+  const run = activity.type === "run" && showsDistance(activity) ? activity : null;
+  const label = run ? `${activity.name}, ${distanceLabel(run)}` : activity.name;
   const missed = activity.status === "missed";
   return (
     <div
@@ -135,9 +135,9 @@ function ActivityChip({
           <LongRunMarker distance={distance} check={check} />
           {missed ? "Missed" : chipName(activity)}
         </span>{" "}
-        {showsDistance(activity) && (
+        {run && (
           <span className={`block font-semibold ${missed ? "line-through font-normal" : ""}`}>
-            <ChipDistance activity={activity} />
+            <ChipDistance activity={run} />
           </span>
         )}
       </div>

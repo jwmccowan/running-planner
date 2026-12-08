@@ -6,9 +6,9 @@ import {
   groupActivitiesByDate,
   longRunChecks,
 } from "./calculations";
-import type { Activity } from "./types";
+import type { Activity, Run } from "./types";
 
-function run(date: string, distance: number, intenseDistance = 0): Activity {
+function run(date: string, distance: number, intenseDistance = 0): Run {
   return {
     id: `${date}-${distance}`,
     name: `${distance}km run`,
@@ -25,8 +25,6 @@ function gym(date: string): Activity {
     id: `${date}-gym`,
     name: "Gym",
     date,
-    distance: 0,
-    intenseDistance: 0,
     type: "gym",
   };
 }

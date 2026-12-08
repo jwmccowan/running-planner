@@ -56,9 +56,13 @@ function activityText(activity: Activity, check: LongRunCheck | undefined): stri
   } else {
     parts.push("gym");
   }
-  const { actual } = activity;
-  const asPlanned = actual && actual.distance === activity.distance && actual.intenseDistance === activity.intenseDistance;
-  if (activity.status === "completed") parts.push(actual && !asPlanned ? `done, ran ${distanceText(actual)}` : "done");
+  const ranDifferently =
+    activity.type === "run" &&
+    activity.actual &&
+    (activity.actual.distance !== activity.distance || activity.actual.intenseDistance !== activity.intenseDistance)
+      ? activity.actual
+      : null;
+  if (activity.status === "completed") parts.push(ranDifferently ? `done, ran ${distanceText(ranDifferently)}` : "done");
   if (activity.status === "missed") parts.push("missed");
   if (check && check.level !== "ok") parts.push(`▲ ${longRunText(check)}`);
   // Quoted, so line breaks and commas in the user's text can't run into the next field

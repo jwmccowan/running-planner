@@ -2,7 +2,7 @@
 
 import { useId, useState } from "react";
 import { DISTANCE_UNIT, formatWeekRange } from "@/lib/format";
-import { generateWeek, RUN_COUNTS, suggestedWeekTarget, type RunCount } from "@/lib/generate-week";
+import { generateWeek, RUN_COUNTS, type RunCount } from "@/lib/generate-week";
 import { addDays } from "@/lib/dates";
 import { limits } from "@/lib/limits";
 import type { Activity } from "@/lib/types";
@@ -13,7 +13,7 @@ const DEFAULT_RUN_COUNT: RunCount = 4;
 
 export default function GenerateWeekModal({
   weekStart,
-  lastTwoWeeks,
+  suggestedTarget,
   chronicDistance,
   existingCount,
   doneOrMissedCount,
@@ -21,7 +21,7 @@ export default function GenerateWeekModal({
   onClose,
 }: {
   weekStart: string;
-  lastTwoWeeks: number[];
+  suggestedTarget: number | null;
   chronicDistance: number | null;
   existingCount: number;
   doneOrMissedCount: number; // generating would replace them, and lose what was run
@@ -29,7 +29,7 @@ export default function GenerateWeekModal({
   onClose: () => void;
 }) {
   const [runCount, setRunCount] = useState<RunCount>(DEFAULT_RUN_COUNT);
-  const [targetDraft, setTargetDraft] = useState(() => String(suggestedWeekTarget(lastTwoWeeks, chronicDistance) ?? ""));
+  const [targetDraft, setTargetDraft] = useState(() => String(suggestedTarget ?? ""));
   const idPrefix = useId();
 
   const target = parseFloat(targetDraft) || 0;
