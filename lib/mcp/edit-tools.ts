@@ -19,7 +19,7 @@ import {
 } from "../plan-edits";
 import { isoDate } from "../plan-schema";
 import { planEndDate } from "../plan-settings";
-import { loadPlanWithRole, PlanConflictError, PlanForbiddenError, PlanNotFoundError, savePlan } from "../plan-store";
+import { loadPlan, PlanConflictError, PlanForbiddenError, PlanNotFoundError, savePlan } from "../plan-store";
 import { planProblems } from "../plan-validation";
 import { can } from "../roles";
 import { RUN_TYPES, type Activity, type ActivityKind, type Plan } from "../types";
@@ -79,7 +79,7 @@ async function editPlan(db: Db, userId: string, planId: string, edit: (plan: Pla
 }
 
 async function applyEdit(db: Db, userId: string, planId: string, edit: (plan: Plan) => Edit): Promise<CallToolResult> {
-  const loaded = await loadPlanWithRole(db, planId, userId);
+  const loaded = await loadPlan(db, planId, userId);
   if (!loaded) return text(`No plan with id ${planId}. Use list_plans to see the user's plans.`, true);
   const { plan, role } = loaded;
   if (!can(role, "edit")) return text(VIEW_ONLY, true);

@@ -57,14 +57,14 @@ export function createMcpServer(db: Db, userId: string): McpServer {
       annotations: { readOnlyHint: true },
     },
     async ({ planId, from, to }) => {
-      const plan = await loadPlan(db, planId, userId);
-      if (!plan) {
+      const loaded = await loadPlan(db, planId, userId);
+      if (!loaded) {
         return {
           isError: true,
           content: [{ type: "text", text: `No plan with id ${planId}. Use list_plans to see the user's plans.` }],
         };
       }
-      return { content: [{ type: "text", text: formatPlan(plan, { from, to }) }] };
+      return { content: [{ type: "text", text: formatPlan(loaded.plan, { from, to }) }] };
     }
   );
 

@@ -16,7 +16,6 @@ import {
   listPlans,
   loadPlan,
   loadPlanIfNewer,
-  loadPlanWithRole,
   PlanConflictError,
   PlanForbiddenError,
   PlanLimitError,
@@ -60,12 +59,15 @@ const gym = (id: string, date: string): Activity => ({ id, name: "Gym", date, ty
 
 const fields = { name: "Spring build", startDate: "2026-12-07", weekCount: 8 };
 
+// The plan without your role, for tests about what was saved
+const planOf = async (id: string, userId: string) => (await loadPlan(db, id, userId))?.plan ?? null;
+
 describe("createPlan / loadPlan", () => {
   it("creates an empty plan with a UUID at version 1", async () => {
     const created = await createPlan(db, fields, ALICE);
     expect(created.id).toMatch(/^[0-9a-f-]{36}$/);
     expect(created).toMatchObject({ ...fields, version: 1, activities: [], priorWeeklyDistances: [], priorLongestRun: null, blockStarts: [] });
-    expect(await loadPlan(db, created.id, ALICE)).toEqual(created);
+    expect(await planOf(created.id, ALICE)).toEqual(created);
   });
 
   it("loads a plan only if it's been saved since a version, and only for its members", async () => {
@@ -78,7 +80,7 @@ describe("createPlan / loadPlan", () => {
   });
 
   it("returns null for a missing plan", async () => {
-    expect(await loadPlan(db, "nope", ALICE)).toBeNull();
+    expect(await planOf("nope", ALICE)).toBeNull();
   });
 
   it("rejects a start date that isn't a Monday", async () => {
@@ -115,7 +117,7 @@ describe("savePlan", () => {
     };
     const version = await savePlan(db, edited, ALICE);
     expect(version).toBe(2);
-    const loaded = await loadPlan(db, created.id, ALICE);
+    const loaded = await planOf(created.id, ALICE);
     expect(loaded).toEqual({
       ...edited,
       version: 2,
@@ -136,7 +138,7 @@ describe("savePlan", () => {
       },
       ALICE
     );
-    expect((await loadPlan(db, created.id, ALICE))?.activities).toEqual([
+    expect((await planOf(created.id, ALICE))?.activities).toEqual([
       run("a", "2026-12-08", 6, { intenseDistance: 1, status: "completed", actual: { distance: 6, intenseDistance: 1 } }),
       run("b", "2026-12-09", 8, { status: "missed" }),
     ]);
@@ -148,7 +150,7 @@ describe("savePlan", () => {
 
     const rows = await db.select().from(schema.activities).where(eq(schema.activities.id, "new"));
     expect(rows[0]).toMatchObject({ distance: null, intenseDistance: null });
-    expect((await loadPlan(db, created.id, ALICE))?.activities).toEqual([gym("new", "2026-12-08")]);
+    expect((await planOf(created.id, ALICE))?.activities).toEqual([gym("new", "2026-12-08")]);
   });
 
   it("refuses a gym session with a distance, and a run without one, in the database", async () => {
@@ -167,25 +169,25 @@ describe("savePlan", () => {
     const created = await createPlan(db, fields, ALICE);
     const sameDay = [run("z", "2026-12-08", 6), gym("m", "2026-12-08"), run("a", "2026-12-08", 3)];
     const v2 = await savePlan(db, { ...created, activities: [run("later", "2026-12-09", 5), ...sameDay] }, ALICE);
-    expect((await loadPlan(db, created.id, ALICE))?.activities.map((a) => a.id)).toEqual(["z", "m", "a", "later"]);
+    expect((await planOf(created.id, ALICE))?.activities.map((a) => a.id)).toEqual(["z", "m", "a", "later"]);
 
     const reordered = [sameDay[2], sameDay[0], sameDay[1]];
     await savePlan(db, { ...created, version: v2, activities: reordered }, ALICE);
-    expect((await loadPlan(db, created.id, ALICE))?.activities.map((a) => a.id)).toEqual(["a", "z", "m"]);
+    expect((await planOf(created.id, ALICE))?.activities.map((a) => a.id)).toEqual(["a", "z", "m"]);
   });
 
   it("replaces activities on each save", async () => {
     const created = await createPlan(db, fields, ALICE);
     const v2 = await savePlan(db, { ...created, activities: [run("a", "2026-12-08", 6), run("b", "2026-12-09", 8)] }, ALICE);
     await savePlan(db, { ...created, version: v2, activities: [run("b", "2026-12-09", 9)] }, ALICE);
-    expect((await loadPlan(db, created.id, ALICE))?.activities).toEqual([run("b", "2026-12-09", 9)]);
+    expect((await planOf(created.id, ALICE))?.activities).toEqual([run("b", "2026-12-09", 9)]);
   });
 
   it("rejects a save from a stale version and keeps the newer data", async () => {
     const created = await createPlan(db, fields, ALICE);
     await savePlan(db, { ...created, name: "From tab A" }, ALICE);
     await expect(savePlan(db, { ...created, name: "From stale tab B" }, ALICE)).rejects.toThrow(PlanConflictError);
-    expect((await loadPlan(db, created.id, ALICE))?.name).toBe("From tab A");
+    expect((await planOf(created.id, ALICE))?.name).toBe("From tab A");
   });
 
   it("rejects saving a plan that doesn't exist", async () => {
@@ -198,7 +200,7 @@ describe("savePlan", () => {
     const v2 = await savePlan(db, { ...created, activities: [run("a", "2026-12-08", 6)] }, ALICE);
     const invalid = run("x", "2026-12-08", 5, { intenseDistance: 9 });
     await expect(savePlan(db, { ...created, version: v2, name: "Bad", activities: [invalid] }, ALICE)).rejects.toThrow();
-    const loaded = await loadPlan(db, created.id, ALICE);
+    const loaded = await planOf(created.id, ALICE);
     expect(loaded).toMatchObject({ name: "Spring build", version: 2, activities: [run("a", "2026-12-08", 6)] });
   });
 });
@@ -228,16 +230,16 @@ describe("importPlan", () => {
 
   it("keeps the plan's existing ID, unowned until claimed", async () => {
     expect(await importPlan(db, file)).toBe(true);
-    expect(await loadPlan(db, "3", ALICE)).toBeNull();
+    expect(await planOf("3", ALICE)).toBeNull();
     expect(await claimUnownedPlans(db, ALICE)).toEqual(["3"]);
-    expect(await loadPlan(db, "3", ALICE)).toMatchObject({ id: "3", version: 1, name: "2027 Summer build" });
+    expect(await planOf("3", ALICE)).toMatchObject({ id: "3", version: 1, name: "2027 Summer build" });
   });
 
   it("skips a plan that's already imported", async () => {
     await importPlan(db, file);
     expect(await importPlan(db, { ...file, name: "Changed" })).toBe(false);
     await claimUnownedPlans(db, ALICE);
-    expect((await loadPlan(db, "3", ALICE))?.name).toBe("2027 Summer build");
+    expect((await planOf("3", ALICE))?.name).toBe("2027 Summer build");
   });
 });
 
@@ -247,13 +249,13 @@ describe("membership", () => {
     const theirs = await createPlan(db, { ...fields, name: "Bob's" }, BOB);
     expect((await listPlans(db, ALICE)).map((p) => p.id)).toEqual([mine.id]);
     expect((await listPlans(db, BOB)).map((p) => p.id)).toEqual([theirs.id]);
-    expect(await loadPlan(db, theirs.id, ALICE)).toBeNull();
+    expect(await planOf(theirs.id, ALICE)).toBeNull();
   });
 
   it("refuses to save someone else's plan and leaves it unchanged", async () => {
     const theirs = await createPlan(db, fields, BOB);
     await expect(savePlan(db, { ...theirs, name: "Hijacked" }, ALICE)).rejects.toThrow(PlanNotFoundError);
-    expect((await loadPlan(db, theirs.id, BOB))?.name).toBe("Spring build");
+    expect((await planOf(theirs.id, BOB))?.name).toBe("Spring build");
   });
 
   it("refuses to save an unowned plan, so saving can't claim it", async () => {
@@ -267,7 +269,7 @@ describe("membership", () => {
     const plan = await createPlan(db, fields, ALICE);
     await db.insert(schema.planMembers).values({ planId: plan.id, userId: BOB, role: "viewer" });
     await expect(savePlan(db, { ...plan, name: "By viewer" }, BOB)).rejects.toThrow(PlanForbiddenError);
-    expect((await loadPlan(db, plan.id, ALICE))?.name).toBe("Spring build");
+    expect((await planOf(plan.id, ALICE))?.name).toBe("Spring build");
     await db.update(schema.planMembers).set({ role: "editor" }).where(sql`user_id = ${BOB}`);
     await expect(savePlan(db, { ...plan, name: "By editor" }, BOB)).resolves.toBe(2);
   });
@@ -275,15 +277,15 @@ describe("membership", () => {
   it("loads a plan with your role in it", async () => {
     const plan = await createPlan(db, fields, ALICE);
     await db.insert(schema.planMembers).values({ planId: plan.id, userId: BOB, role: "viewer" });
-    expect(await loadPlanWithRole(db, plan.id, ALICE)).toEqual({ plan, role: "owner" });
-    expect(await loadPlanWithRole(db, plan.id, BOB)).toEqual({ plan, role: "viewer" });
-    expect(await loadPlanWithRole(db, plan.id, "stranger")).toBeNull();
+    expect(await loadPlan(db, plan.id, ALICE)).toEqual({ plan, role: "owner" });
+    expect(await loadPlan(db, plan.id, BOB)).toEqual({ plan, role: "viewer" });
+    expect(await loadPlan(db, plan.id, "stranger")).toBeNull();
   });
 
   it("deleting a user removes their memberships", async () => {
     const plan = await createPlan(db, fields, BOB);
     await db.delete(schema.user).where(sql`id = ${BOB}`);
-    expect(await loadPlan(db, plan.id, BOB)).toBeNull();
+    expect(await planOf(plan.id, BOB)).toBeNull();
   });
 });
 
@@ -334,7 +336,7 @@ describe("claimUnownedPlans", () => {
   it("never takes a plan that already has an owner", async () => {
     const plan = await createPlan(db, fields, BOB);
     expect(await claimUnownedPlans(db, ALICE, [plan.id])).toEqual([]);
-    expect(await loadPlan(db, plan.id, ALICE)).toBeNull();
+    expect(await planOf(plan.id, ALICE)).toBeNull();
   });
 });
 
@@ -353,8 +355,8 @@ describe("deletePlan", () => {
 
     await deletePlan(db, plan.id, ALICE);
 
-    expect(await loadPlan(db, plan.id, ALICE)).toBeNull();
-    expect(await loadPlan(db, plan.id, BOB)).toBeNull();
+    expect(await planOf(plan.id, ALICE)).toBeNull();
+    expect(await planOf(plan.id, BOB)).toBeNull();
     expect((await db.select().from(schema.activities)).length).toBe(0);
     expect((await db.select().from(schema.planMembers)).length).toBe(0);
   });
@@ -366,7 +368,7 @@ describe("deletePlan", () => {
     await db.update(schema.planMembers).set({ role: "viewer" }).where(sql`user_id = ${BOB}`);
     await expect(deletePlan(db, plan.id, BOB)).rejects.toThrow(PlanForbiddenError);
     await expect(deletePlan(db, plan.id, "stranger")).rejects.toThrow(PlanNotFoundError);
-    expect(await loadPlan(db, plan.id, ALICE)).not.toBeNull();
+    expect(await planOf(plan.id, ALICE)).not.toBeNull();
   });
 
   it("frees a slot under the plan limit", async () => {
@@ -405,7 +407,7 @@ describe("deleteAccount", () => {
 
     expect(await deleteAccount(db, ALICE)).toBe(0);
 
-    expect(await loadPlan(db, bobs.id, BOB)).not.toBeNull();
+    expect(await planOf(bobs.id, BOB)).not.toBeNull();
     expect(await db.select().from(schema.planMembers)).toEqual([
       expect.objectContaining({ planId: bobs.id, userId: BOB, role: "owner" }),
     ]);

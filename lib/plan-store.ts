@@ -111,12 +111,12 @@ async function activitiesByPlan(db: Db, planIds: string[]): Promise<Map<string, 
 const isMember = (planId: string | typeof plans.id, userId: string) =>
   and(eq(planMembers.planId, planId), eq(planMembers.userId, userId));
 
-// A plan with your role in it. Plans you're not a member of are reported as not found.
-export async function loadPlanWithRole(
-  db: Db,
-  id: string,
-  userId: string
-): Promise<{ plan: Plan; role: PlanRole } | null> {
+// A plan and your role in it. The role isn't part of the plan: it's yours, not the plan's, and the plan is what
+// gets saved back, so it never carries a role for the server to have to distrust.
+export type LoadedPlan = { plan: Plan; role: PlanRole };
+
+// Plans you're not a member of are reported as not found.
+export async function loadPlan(db: Db, id: string, userId: string): Promise<LoadedPlan | null> {
   const [row] = await db
     .select({ plan: plans, role: planMembers.role })
     .from(plans)
@@ -125,10 +125,6 @@ export async function loadPlanWithRole(
   if (!row) return null;
   const byPlan = await activitiesByPlan(db, [id]);
   return { plan: toPlan(row.plan, byPlan.get(id) ?? []), role: row.role };
-}
-
-export async function loadPlan(db: Db, id: string, userId: string): Promise<Plan | null> {
-  return (await loadPlanWithRole(db, id, userId))?.plan ?? null;
 }
 
 // Your role in a plan, or null if you're not a member
@@ -146,7 +142,7 @@ export async function loadPlanIfNewer(db: Db, id: string, userId: string, versio
     .innerJoin(planMembers, isMember(plans.id, userId))
     .where(eq(plans.id, id));
   if (!row || row.version <= version) return null;
-  return loadPlan(db, id, userId);
+  return (await loadPlan(db, id, userId))?.plan ?? null;
 }
 
 export async function listPlans(db: Db, userId: string): Promise<Plan[]> {

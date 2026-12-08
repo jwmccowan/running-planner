@@ -81,7 +81,7 @@ export const test = base.extend<Fixtures & Options>({
 
   dbPlan: async ({}, provide) => {
     await provide(async (planId, owner) => {
-      const plan = await loadPlan(testDb, planId, owner.id);
+      const plan = (await loadPlan(testDb, planId, owner.id))?.plan;
       if (!plan) throw new Error(`Plan ${planId} not found for ${owner.email}`);
       return plan;
     });
@@ -98,7 +98,7 @@ export const test = base.extend<Fixtures & Options>({
 
   saveFromElsewhere: async ({}, provide) => {
     await provide(async (planId, owner, change) => {
-      const plan = await loadPlan(testDb, planId, owner.id);
+      const plan = (await loadPlan(testDb, planId, owner.id))?.plan;
       if (!plan) throw new Error(`Plan ${planId} not found`);
       await savePlan(testDb, { ...plan, ...change }, owner.id);
     });
