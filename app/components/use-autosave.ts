@@ -5,13 +5,14 @@ import { useCallback, useEffect, useRef, useState } from "react";
 // How long after the last edit a plan saves, so a run of quick edits is one save
 export const AUTOSAVE_DELAY_MS = 1000;
 
-export type SaveResult = { ok: true; version: number } | { ok: false };
+// Not ok: the plan changed elsewhere (a conflict), or you can no longer edit it (forbidden, e.g. made a viewer)
+export type SaveResult = { ok: true; version: number } | { ok: false; reason?: "conflict" | "forbidden" };
 
-export type AutosaveStatus = "saved" | "unsaved" | "saving" | "failed" | "conflict";
+export type AutosaveStatus = "saved" | "unsaved" | "saving" | "failed" | "conflict" | "forbidden";
 
 // Saves `value` a moment after it stops changing, one save at a time, with the version check.
 // Edits made during a save are saved after it. A failed save waits for the next edit or saveNow();
-// a conflict stops saving (the page has to be reloaded). Hiding the page or leaving it saves straight away.
+// a conflict, or being refused (forbidden), stops saving (the page has to be reloaded). Hiding the page or leaving it saves straight away.
 //
 // Coming back to the page (it's shown or focused again) checks for a newer version saved elsewhere, e.g.
 // by Claude, when there's nothing unsaved and checking isn't paused (e.g. while a dialog is open). A newer
@@ -36,7 +37,7 @@ export function useAutosave<T>({
 }): { status: AutosaveStatus; saveNow: () => Promise<void> } {
   const [saving, setSaving] = useState(false);
   const [failedValue, setFailedValue] = useState<T | null>(null);
-  const [conflict, setConflict] = useState(false);
+  const [stoppedBy, setStoppedBy] = useState<"conflict" | "forbidden" | null>(null);
   const [savedValue, setSavedValue] = useState(value);
 
   // Saves read these, so a save started from a timer or on leaving sees the latest edits
@@ -65,7 +66,7 @@ export function useAutosave<T>({
         setFailedValue(null);
       } else {
         stopped.current = true;
-        setConflict(true);
+        setStoppedBy(result.reason ?? "conflict");
       }
     } catch {
       setFailedValue(toSave);
@@ -100,10 +101,10 @@ export function useAutosave<T>({
 
   // Save a moment after the last edit. After a failure, only a new edit (or retry) tries again
   useEffect(() => {
-    if (value === savedValue || saving || conflict || value === failedValue) return;
+    if (value === savedValue || saving || stoppedBy || value === failedValue) return;
     const timer = setTimeout(() => void flush(), delay);
     return () => clearTimeout(timer);
-  }, [value, savedValue, saving, conflict, failedValue, delay, flush]);
+  }, [value, savedValue, saving, stoppedBy, failedValue, delay, flush]);
 
   // Don't wait for the timer when the page is hidden (e.g. switching apps on a phone) or left
   useEffect(() => {
@@ -130,8 +131,8 @@ export function useAutosave<T>({
     };
   }, [flush, loadLatest]);
 
-  const status: AutosaveStatus = conflict
-    ? "conflict"
+  const status: AutosaveStatus = stoppedBy
+    ? stoppedBy
     : saving
       ? "saving"
       : value === savedValue

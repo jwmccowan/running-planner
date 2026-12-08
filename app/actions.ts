@@ -8,13 +8,22 @@ import { headers } from "next/headers";
 import { DELETE_ACCOUNT_CONFIRMATION } from "@/lib/account";
 import { auth } from "@/lib/auth";
 import { disconnectApp } from "@/lib/connected-apps";
-import { createPlan, deleteAccount, deletePlan, loadPlanIfNewer, PlanConflictError, savePlan } from "@/lib/plan-store";
+import {
+  createPlan,
+  deleteAccount,
+  deletePlan,
+  loadPlanIfNewer,
+  PlanConflictError,
+  PlanForbiddenError,
+  savePlan,
+} from "@/lib/plan-store";
 import { planSchema, planSettingsSchema } from "@/lib/plan-schema";
 import { planProblems, planSettingsProblems } from "@/lib/plan-validation";
 import { z } from "zod";
 import { requireUser } from "@/lib/session";
 
-export type SavePlanResult = { ok: true; version: number } | { ok: false; reason: "conflict" };
+// forbidden: you're a member who can't edit the plan (a viewer), e.g. because your role changed while it was open
+export type SavePlanResult = { ok: true; version: number } | { ok: false; reason: "conflict" | "forbidden" };
 
 // A server action's arguments arrive as the browser sent them, whatever their types say, so each one
 // checks their shape (plan-schema) before the plan's rules (plan-validation)
@@ -33,6 +42,7 @@ export async function savePlanAction(input: Plan): Promise<SavePlanResult> {
     return { ok: true, version };
   } catch (error) {
     if (error instanceof PlanConflictError) return { ok: false, reason: "conflict" };
+    if (error instanceof PlanForbiddenError) return { ok: false, reason: "forbidden" };
     throw error;
   }
 }
@@ -68,9 +78,10 @@ export async function deleteAccountAction(confirmation: string): Promise<void> {
   if (confirmation.trim().toLowerCase() !== DELETE_ACCOUNT_CONFIRMATION) {
     throw new Error(`Type "${DELETE_ACCOUNT_CONFIRMATION}" to confirm`);
   }
-  // Sign out first so Better Auth clears the session cookie, then delete everything
-  await auth.api.signOut({ headers: await headers() });
+  // Delete first, so a failed delete leaves you signed in with your account as it was. Deleting the user
+  // deletes its sessions too; signing out then clears the session cookie
   await deleteAccount(getDb(), user.id);
+  await auth.api.signOut({ headers: await headers() });
   redirect("/sign-in?deleted=1");
 }
 

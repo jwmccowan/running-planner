@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import PlanShell from "@/app/components/plan/PlanShell";
 import { getDb } from "@/lib/db";
-import { loadPlan } from "@/lib/plan-store";
+import { loadPlanWithRole } from "@/lib/plan-store";
 import { requireUser } from "@/lib/session";
 
 // The plan's three tabs (Today, Plan, Insights) share one shell, so switching tabs keeps the plan's edits and undo
@@ -14,10 +14,10 @@ export default async function PlanLayout({
 }) {
   const { id } = await params;
   const user = await requireUser();
-  const plan = await loadPlan(getDb(), id, user.id);
-  if (!plan) notFound();
+  const loaded = await loadPlanWithRole(getDb(), id, user.id);
+  if (!loaded) notFound();
   return (
-    <PlanShell plan={plan} user={user}>
+    <PlanShell plan={loaded.plan} role={loaded.role} user={user}>
       {children}
     </PlanShell>
   );

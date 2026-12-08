@@ -4,6 +4,7 @@ import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { testUtils } from "better-auth/plugins";
 import { account, planMembers, session, user, verification } from "../../lib/db/schema";
 import { importPlan, loadPlan, savePlan } from "../../lib/plan-store";
+import type { PlanRole } from "../../lib/roles";
 import type { Activity, Plan } from "../../lib/types";
 import { testDb } from "./db";
 import { e2e } from "./env";
@@ -25,6 +26,8 @@ type Fixtures = {
   seedPlan: (owner: TestUser, plan?: SeedPlan) => Promise<Plan>;
   dbPlan: (planId: string, owner: TestUser) => Promise<Plan>;
   saveFromElsewhere: (planId: string, owner: TestUser, change: Partial<Plan>) => Promise<void>;
+  // Gives someone a role in a plan, or changes the one they have
+  setMember: (planId: string, member: TestUser, role: PlanRole) => Promise<void>;
 };
 
 type Options = {
@@ -81,6 +84,15 @@ export const test = base.extend<Fixtures & Options>({
       const plan = await loadPlan(testDb, planId, owner.id);
       if (!plan) throw new Error(`Plan ${planId} not found for ${owner.email}`);
       return plan;
+    });
+  },
+
+  setMember: async ({}, provide) => {
+    await provide(async (planId, member, role) => {
+      await testDb
+        .insert(planMembers)
+        .values({ planId, userId: member.id, role })
+        .onConflictDoUpdate({ target: [planMembers.planId, planMembers.userId], set: { role } });
     });
   },
 

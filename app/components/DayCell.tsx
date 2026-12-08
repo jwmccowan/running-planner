@@ -78,7 +78,7 @@ export function ChipDistance({ activity }: { activity: Run }) {
   );
 }
 
-const STATUS_NAMES = { planned: "Planned", completed: "Done", missed: "Missed" } as const;
+export const STATUS_NAMES = { planned: "Planned", completed: "Done", missed: "Missed" } as const;
 const NEXT_ACTIONS = { planned: "mark done", completed: "mark missed", missed: "mark planned" } as const;
 
 // What the status button says it will do, e.g. "Planned: mark done"
@@ -100,6 +100,8 @@ export function StatusIcon({ status }: { status: ActivityStatus | undefined }) {
   return <Circle size={13} aria-hidden className="text-faint" />;
 }
 
+// Without onStatusChange the chip is read-only (a viewer's plan): it can't be dragged, and its status is
+// shown, not a button
 function ActivityChip({
   activity,
   check,
@@ -107,11 +109,11 @@ function ActivityChip({
 }: {
   activity: Activity;
   check: LongRunCheck | undefined;
-  onStatusChange: (id: string, status: ActivityStatus | undefined) => void;
+  onStatusChange?: (id: string, status: ActivityStatus | undefined) => void;
 }) {
   function handleStatusClick(e: React.MouseEvent) {
     e.stopPropagation();
-    onStatusChange(activity.id, nextStatus(activity.status));
+    onStatusChange?.(activity.id, nextStatus(activity.status));
   }
 
   function handleDragStart(e: React.DragEvent) {
@@ -125,10 +127,10 @@ function ActivityChip({
   const missed = activity.status === "missed";
   return (
     <div
-      draggable
-      onDragStart={handleDragStart}
+      draggable={onStatusChange !== undefined}
+      onDragStart={onStatusChange && handleDragStart}
       data-activity={activity.id}
-      className={`group relative rounded-md text-xs leading-tight cursor-grab ${chipColor(activity)}`}
+      className={`group relative rounded-md text-xs leading-tight ${onStatusChange ? "cursor-grab" : ""} ${chipColor(activity)}`}
     >
       <div className="px-1.5 py-1 pr-5 min-w-0" title={activity.notes ? `${label}\n${activity.notes}` : label}>
         <span className={`block truncate text-[11px] ${missed ? "" : "text-ink-soft"}`}>
@@ -142,25 +144,34 @@ function ActivityChip({
         )}
       </div>
       {/* Planned runs are the norm, so their status shows on hover and focus where there's a mouse */}
-      <button
-        onClick={handleStatusClick}
-        data-status={activity.status ?? "planned"}
-        aria-label={statusLabel(activity.status)}
-        title={statusLabel(activity.status)}
-        className={`absolute top-0.5 right-0.5 p-0.5 rounded hover:bg-ink/10 ${
-          activity.status === undefined
-            ? "[@media(hover:hover)]:opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
-            : ""
-        }`}
-      >
-        <StatusIcon status={activity.status} />
-      </button>
+      {!onStatusChange ? (
+        activity.status && (
+          <span data-status={activity.status} className="absolute top-0.5 right-0.5 p-0.5">
+            <StatusIcon status={activity.status} />
+            <span className="sr-only">{STATUS_NAMES[activity.status]}</span>
+          </span>
+        )
+      ) : (
+        <button
+          onClick={handleStatusClick}
+          data-status={activity.status ?? "planned"}
+          aria-label={statusLabel(activity.status)}
+          title={statusLabel(activity.status)}
+          className={`absolute top-0.5 right-0.5 p-0.5 rounded hover:bg-ink/10 ${
+            activity.status === undefined
+              ? "[@media(hover:hover)]:opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
+              : ""
+          }`}
+        >
+          <StatusIcon status={activity.status} />
+        </button>
+      )}
     </div>
   );
 }
 
 // A day in the plan's calendar: its runs as small chips, coloured by type. Clicking the day opens its editor;
-// runs can be dragged to another day
+// runs can be dragged to another day. Without onStatusChange and onActivityMove (a viewer's plan) it's read-only
 export default function DayCell({
   date,
   isToday,
@@ -175,13 +186,13 @@ export default function DayCell({
   activities: Activity[];
   runChecks: Map<string, LongRunCheck>;
   onEdit: (date: string) => void;
-  onStatusChange: (activityId: string, status: ActivityStatus | undefined) => void;
-  onActivityMove: (activityId: string, date: string) => void;
+  onStatusChange?: (activityId: string, status: ActivityStatus | undefined) => void;
+  onActivityMove?: (activityId: string, date: string) => void;
 }) {
   const [dragOver, setDragOver] = useState(false);
 
   function handleDragOver(e: React.DragEvent) {
-    if (!e.dataTransfer.types.includes(ACTIVITY_MIME)) return;
+    if (!onActivityMove || !e.dataTransfer.types.includes(ACTIVITY_MIME)) return;
     if (activities.length >= limits.maxActivitiesPerDay) return;
     e.preventDefault();
     e.dataTransfer.dropEffect = "move";
@@ -192,7 +203,7 @@ export default function DayCell({
     e.preventDefault();
     setDragOver(false);
     const activityId = e.dataTransfer.getData(ACTIVITY_MIME);
-    if (activityId) onActivityMove(activityId, date);
+    if (activityId) onActivityMove?.(activityId, date);
   }
 
   return (

@@ -16,7 +16,9 @@ import {
   listPlans,
   loadPlan,
   loadPlanIfNewer,
+  loadPlanWithRole,
   PlanConflictError,
+  PlanForbiddenError,
   PlanLimitError,
   PlanNotFoundError,
   savePlan,
@@ -161,6 +163,17 @@ describe("savePlan", () => {
     await expect(insert({ id: "d", type: "run", runType: "easy", distance: 6, intenseDistance: 0 })).resolves.not.toThrow();
   });
 
+  it("keeps the order of activities on the same day", async () => {
+    const created = await createPlan(db, fields, ALICE);
+    const sameDay = [run("z", "2026-12-08", 6), gym("m", "2026-12-08"), run("a", "2026-12-08", 3)];
+    const v2 = await savePlan(db, { ...created, activities: [run("later", "2026-12-09", 5), ...sameDay] }, ALICE);
+    expect((await loadPlan(db, created.id, ALICE))?.activities.map((a) => a.id)).toEqual(["z", "m", "a", "later"]);
+
+    const reordered = [sameDay[2], sameDay[0], sameDay[1]];
+    await savePlan(db, { ...created, version: v2, activities: reordered }, ALICE);
+    expect((await loadPlan(db, created.id, ALICE))?.activities.map((a) => a.id)).toEqual(["a", "z", "m"]);
+  });
+
   it("replaces activities on each save", async () => {
     const created = await createPlan(db, fields, ALICE);
     const v2 = await savePlan(db, { ...created, activities: [run("a", "2026-12-08", 6), run("b", "2026-12-09", 8)] }, ALICE);
@@ -250,12 +263,21 @@ describe("membership", () => {
     ).rejects.toThrow(PlanNotFoundError);
   });
 
-  it("lets an editor save but not a viewer", async () => {
+  it("lets an editor save but not a viewer, who is forbidden rather than not found", async () => {
     const plan = await createPlan(db, fields, ALICE);
     await db.insert(schema.planMembers).values({ planId: plan.id, userId: BOB, role: "viewer" });
-    await expect(savePlan(db, { ...plan, name: "By viewer" }, BOB)).rejects.toThrow(PlanNotFoundError);
+    await expect(savePlan(db, { ...plan, name: "By viewer" }, BOB)).rejects.toThrow(PlanForbiddenError);
+    expect((await loadPlan(db, plan.id, ALICE))?.name).toBe("Spring build");
     await db.update(schema.planMembers).set({ role: "editor" }).where(sql`user_id = ${BOB}`);
     await expect(savePlan(db, { ...plan, name: "By editor" }, BOB)).resolves.toBe(2);
+  });
+
+  it("loads a plan with your role in it", async () => {
+    const plan = await createPlan(db, fields, ALICE);
+    await db.insert(schema.planMembers).values({ planId: plan.id, userId: BOB, role: "viewer" });
+    expect(await loadPlanWithRole(db, plan.id, ALICE)).toEqual({ plan, role: "owner" });
+    expect(await loadPlanWithRole(db, plan.id, BOB)).toEqual({ plan, role: "viewer" });
+    expect(await loadPlanWithRole(db, plan.id, "stranger")).toBeNull();
   });
 
   it("deleting a user removes their memberships", async () => {
@@ -271,6 +293,16 @@ describe("plan limit", () => {
     await db.insert(schema.planMembers).values({ planId: plan.id, userId: ALICE, role: "editor" });
     expect(await countOwnedPlans(db, ALICE)).toBe(0);
     expect(await countOwnedPlans(db, BOB)).toBe(1);
+  });
+
+  it("doesn't let creates at the same moment get past the limit together", async () => {
+    await createPlan(db, fields, ALICE);
+    const results = await Promise.allSettled([createPlan(db, fields, ALICE), createPlan(db, fields, ALICE)]);
+    expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(1);
+    expect(results.filter((r) => r.status === "rejected").map((r) => (r as PromiseRejectedResult).reason)).toEqual([
+      expect.any(PlanLimitError),
+    ]);
+    expect(await countOwnedPlans(db, ALICE)).toBe(2);
   });
 
   it("stops you creating more than MAX_PLANS_PER_USER plans", async () => {
@@ -330,9 +362,9 @@ describe("deletePlan", () => {
   it("refuses editors, viewers and strangers, and leaves the plan alone", async () => {
     const plan = await createPlan(db, fields, ALICE);
     await db.insert(schema.planMembers).values({ planId: plan.id, userId: BOB, role: "editor" });
-    await expect(deletePlan(db, plan.id, BOB)).rejects.toThrow(PlanNotFoundError);
+    await expect(deletePlan(db, plan.id, BOB)).rejects.toThrow(PlanForbiddenError);
     await db.update(schema.planMembers).set({ role: "viewer" }).where(sql`user_id = ${BOB}`);
-    await expect(deletePlan(db, plan.id, BOB)).rejects.toThrow(PlanNotFoundError);
+    await expect(deletePlan(db, plan.id, BOB)).rejects.toThrow(PlanForbiddenError);
     await expect(deletePlan(db, plan.id, "stranger")).rejects.toThrow(PlanNotFoundError);
     expect(await loadPlan(db, plan.id, ALICE)).not.toBeNull();
   });

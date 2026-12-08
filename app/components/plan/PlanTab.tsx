@@ -130,8 +130,20 @@ function BlockAbove({ index, summary, drag }: { index: number; summary: WeekSumm
 
 // On a laptop: one row per week, its summary then its days. Clicking a row opens the week in the panel beside it
 function Calendar({ shown }: { shown: number }) {
-  const { summaries, byWeek, runChecks, today, currentWeek, openWeek, editDay, setStatus, moveActivity, missingPriorWeeks, editPriorWeeks } =
-    usePlan();
+  const {
+    summaries,
+    byWeek,
+    runChecks,
+    today,
+    currentWeek,
+    openWeek,
+    editDay,
+    setStatus,
+    moveActivity,
+    missingPriorWeeks,
+    editPriorWeeks,
+    canEdit,
+  } = usePlan();
   const drag = useBlockDragging();
   return (
     <div data-calendar>
@@ -181,7 +193,7 @@ function Calendar({ shown }: { shown: number }) {
                 >
                   <RowSummary summary={summary} current={current} />
                 </button>
-                {i === 0 && missingPriorWeeks && (
+                {i === 0 && missingPriorWeeks && canEdit && (
                   <div className="px-3 pb-2 -mt-1">
                     <AddPriorWeeksPrompt onClick={editPriorWeeks} />
                   </div>
@@ -197,8 +209,8 @@ function Calendar({ shown }: { shown: number }) {
                     activities={activities.filter((a) => a.date === date)}
                     runChecks={runChecks}
                     onEdit={editDay}
-                    onStatusChange={setStatus}
-                    onActivityMove={moveActivity}
+                    onStatusChange={canEdit ? setStatus : undefined}
+                    onActivityMove={canEdit ? moveActivity : undefined}
                   />
                 );
               })}

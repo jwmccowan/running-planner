@@ -12,6 +12,7 @@ import {
   text,
   timestamp,
 } from "drizzle-orm/pg-core";
+import { PLAN_ROLES } from "../roles";
 
 // Better Auth tables (field names must match Better Auth's core schema)
 
@@ -305,6 +306,8 @@ export const activities = pgTable(
     actualDistance: doublePrecision("actual_distance"),
     actualIntenseDistance: doublePrecision("actual_intense_distance"),
     notes: text("notes"),
+    // Order in the plan, so activities on the same day keep their order between saves
+    position: integer("position").notNull().default(0),
   },
   (t) => [
     primaryKey({ columns: [t.planId, t.id] }),
@@ -338,7 +341,7 @@ export const planMembers = pgTable(
     userId: text("user_id")
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
-    role: text("role", { enum: ["owner", "editor", "viewer"] }).notNull(),
+    role: text("role", { enum: PLAN_ROLES }).notNull(),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [

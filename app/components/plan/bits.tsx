@@ -5,7 +5,7 @@ import { acuteLevel, acuteLevelWords } from "@/lib/levels";
 import { formatDistance } from "@/lib/format";
 import { hasDefaultName } from "@/lib/plan-edits";
 import { activityKind, type Activity, type ActivityStatus, type WeekSummary } from "@/lib/types";
-import { ChipDistance, chipColor, distanceLabel, nextStatus, showsDistance, statusLabel } from "../DayCell";
+import { ChipDistance, chipColor, distanceLabel, nextStatus, showsDistance, STATUS_NAMES, statusLabel } from "../DayCell";
 
 // Where you are, in volt with ink on it (DESIGN.md)
 export function HereTag({ children, className = "" }: { children: React.ReactNode; className?: string }) {
@@ -121,17 +121,41 @@ export function RunChip({
   );
 }
 
-// The round button that cycles planned → done → missed, saying what it will do
+const statusClasses = (status: ActivityStatus | undefined) =>
+  `shrink-0 inline-grid place-items-center size-8 rounded-full border-[1.5px] ${
+    status === "completed"
+      ? "bg-ink border-ink text-paper"
+      : status === "missed"
+        ? "border-dashed border-faint text-muted bg-paper"
+        : "border-faint bg-paper"
+  }`;
+
+function StatusGlyph({ status }: { status: ActivityStatus | undefined }) {
+  if (status === "completed") return <Check size={15} strokeWidth={3} aria-hidden />;
+  if (status === "missed") return <Minus size={15} strokeWidth={2.5} aria-hidden />;
+  return null;
+}
+
+// The round button that cycles planned → done → missed, saying what it will do. Without onChange (a viewer's
+// plan) it's the same circle, saying only what the status is
 export function StatusButton({
   activity,
   onChange,
   className = "",
 }: {
   activity: Activity;
-  onChange: (id: string, status: ActivityStatus | undefined) => void;
+  onChange?: (id: string, status: ActivityStatus | undefined) => void;
   className?: string;
 }) {
   const status = activity.status;
+  if (!onChange) {
+    const name = STATUS_NAMES[status ?? "planned"];
+    return (
+      <span role="img" data-status={status ?? "planned"} aria-label={name} title={name} className={`${statusClasses(status)} ${className}`}>
+        <StatusGlyph status={status} />
+      </span>
+    );
+  }
   return (
     <button
       type="button"
@@ -139,16 +163,9 @@ export function StatusButton({
       data-status={status ?? "planned"}
       aria-label={statusLabel(status)}
       title={statusLabel(status)}
-      className={`shrink-0 inline-grid place-items-center size-8 rounded-full border-[1.5px] ${
-        status === "completed"
-          ? "bg-ink border-ink text-paper"
-          : status === "missed"
-            ? "border-dashed border-faint text-muted bg-paper"
-            : "border-faint bg-paper hover:border-ink-soft"
-      } ${className}`}
+      className={`${statusClasses(status)} ${status === undefined ? "hover:border-ink-soft" : ""} ${className}`}
     >
-      {status === "completed" && <Check size={15} strokeWidth={3} aria-hidden />}
-      {status === "missed" && <Minus size={15} strokeWidth={2.5} aria-hidden />}
+      <StatusGlyph status={status} />
     </button>
   );
 }

@@ -250,9 +250,25 @@ Users can connect Buildweeks to their own Claude (claude.ai, Claude Desktop, Cla
 - **Disconnecting**: the account page lists connected apps (the name each app gave itself, and when it was connected), each with Disconnect. Disconnecting takes effect immediately: the app's next call is refused and it has to ask for access again.
 - Out of scope for now: creating or deleting plans and changing plan settings from Claude.
 
+## Members and roles
+
+Each plan has members, each with a role. The runner owns the plan; sharing it with a coach (an editor) or a friend (a viewer) is planned (PLAN.md, steps 9d–9e), so for now members other than the owner are added in the database.
+
+| Role   | Can |
+| ------ | --- |
+| Owner  | Everything: edit, change plan settings, share, delete the plan |
+| Editor | Edit activities, log, blocks, prior weeks, generate weeks, and change plan settings; not share or delete |
+| Viewer | See the plan, its stats and notes; nothing else |
+
+- The rules are in `lib/roles.ts`, and the server checks them on every save, delete and Claude edit.
+- A viewer's plan says **View only** in place of the save state, and has no Undo, Redo, ⋯ menu, status buttons, dragging, day editor, Log…, Edit a day or Generate week…. Choosing a day opens its week instead, and so does `?day=` in the address. Done and missed still show.
+- Someone whose role changes to viewer while the plan is open gets "You can no longer change this plan, so your latest changes weren't saved." with Reload, not Retry.
+- Plan settings has Delete plan only for the owner.
+- Claude refuses a viewer's edits: "Not saved: the user can view this plan but not edit it."
+
 ## Data persistence
 
-Postgres (Neon in production) via Drizzle. The data model above (a plan containing a flat list of activities) is the logical model; the tables are in `lib/db/schema.ts`.
+Postgres (Neon in production) via Drizzle. The data model above (a plan containing a flat list of activities) is the logical model; the tables are in `lib/db/schema.ts`. Activities keep their order in the plan (`position`), so runs on the same day load in the order they were saved.
 
 ## Future features (out of scope, but inform design)
 

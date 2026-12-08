@@ -24,6 +24,9 @@ export type PlanContextValue = {
   currentWeek: number | null; // index of the week today is in, while the plan is under way
   missingPriorWeeks: boolean;
   isDesktop: boolean | null; // null until the browser knows its width
+  // Whether you can change the plan (lib/roles.ts). A viewer's plan has no edit controls: no status buttons,
+  // dragging, day editor, logging or menu, and choosing a day opens its week
+  canEdit: boolean;
 
   // The week in the address (?week=, or the week of ?day=), as an index
   selectedWeek: number | null;

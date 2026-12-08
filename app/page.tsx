@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { connection } from "next/server";
 import { getDb } from "@/lib/db";
-import { countOwnedPlans, listPlans, maxPlansPerUser } from "@/lib/plan-store";
+import { maxPlansPerUser } from "@/lib/env";
+import { countOwnedPlans, listPlans } from "@/lib/plan-store";
 import { requireUser } from "@/lib/session";
 import NewPlanButton from "@/app/components/NewPlanButton";
 import SiteHeader from "@/app/components/SiteHeader";
