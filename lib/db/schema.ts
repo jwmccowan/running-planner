@@ -297,8 +297,9 @@ export const activities = pgTable(
     type: text("type", { enum: ["run", "gym"] }).notNull(),
     runType: text("run_type", { enum: ["easy", "workout", "long", "race"] }),
     name: text("name").notNull(),
-    distance: doublePrecision("distance").notNull(),
-    intenseDistance: doublePrecision("intense_distance").notNull(),
+    // Runs only: gym sessions have no distance
+    distance: doublePrecision("distance"),
+    intenseDistance: doublePrecision("intense_distance"),
     status: text("status", { enum: ["completed", "missed"] }),
     // What was run, on runs marked completed (and only those)
     actualDistance: doublePrecision("actual_distance"),
@@ -311,6 +312,10 @@ export const activities = pgTable(
     check("activities_type", sql`${t.type} in ('run', 'gym')`),
     check("activities_run_type", sql`(${t.type} = 'run') = (${t.runType} is not null)`),
     check("activities_status", sql`${t.status} is null or ${t.status} in ('completed', 'missed')`),
+    check(
+      "activities_distance_on_runs",
+      sql`(${t.distance} is not null) = (${t.type} = 'run') and (${t.distance} is null) = (${t.intenseDistance} is null)`
+    ),
     check("activities_intense_within_distance", sql`${t.intenseDistance} <= ${t.distance}`),
     check("activities_intense_non_negative", sql`${t.intenseDistance} >= 0`),
     check(

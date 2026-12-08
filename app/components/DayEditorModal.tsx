@@ -3,9 +3,8 @@
 import { useId, useState } from "react";
 import { DISTANCE_UNIT, formatLongDate } from "@/lib/format";
 import { limits } from "@/lib/limits";
-import { syncActual } from "@/lib/actuals";
-import { DEFAULT_NAMES } from "@/lib/plan-edits";
-import type { Activity, ActivityStatus, RunType } from "@/lib/types";
+import { DEFAULT_NAMES, hasDefaultName, withKind, withNotes } from "@/lib/plan-edits";
+import type { Activity, ActivityKind, ActivityStatus, RunType } from "@/lib/types";
 import Button from "./Button";
 import Dialog from "./Dialog";
 
@@ -24,39 +23,37 @@ type DraftActivity = {
 };
 
 const isDone = (d: DraftActivity) => d.type === "run" && d.status === "completed";
-const defaultName = (d: DraftActivity) => DEFAULT_NAMES[d.type === "gym" ? "gym" : d.runType];
+const draftKind = (d: DraftActivity): ActivityKind => (d.type === "gym" ? "gym" : d.runType);
 const km = (value: string) => parseFloat(value) || 0;
 
 // A name that's still the type's default is left blank, so it follows the type and shows as the placeholder
 function toDraft(a: Activity): DraftActivity {
+  const run = a.type === "run" ? a : null;
   return {
     id: a.id,
-    name: a.name === DEFAULT_NAMES[a.type === "gym" ? "gym" : a.runType] ? "" : a.name,
+    name: hasDefaultName(a) ? "" : a.name,
     type: a.type,
-    runType: a.type === "run" ? a.runType : "easy",
-    distance: String(a.distance),
-    intenseDistance: String(a.intenseDistance),
+    runType: run ? run.runType : "easy",
+    distance: String(run?.distance ?? 0),
+    intenseDistance: String(run?.intenseDistance ?? 0),
     status: a.status,
-    actualDistance: String(a.actual?.distance ?? a.distance),
-    actualIntenseDistance: String(a.actual?.intenseDistance ?? a.intenseDistance),
+    actualDistance: String(run?.actual?.distance ?? run?.distance ?? 0),
+    actualIntenseDistance: String(run?.actual?.intenseDistance ?? run?.intenseDistance ?? 0),
     notes: a.notes ?? "",
   };
 }
 
 function fromDraft(d: DraftActivity, date: string): Activity {
-  const base = {
-    id: d.id,
-    name: d.name.trim() || defaultName(d),
-    date,
-    distance: km(d.distance),
-    intenseDistance: km(d.intenseDistance),
-    status: d.status,
-    actual: { distance: km(d.actualDistance), intenseDistance: km(d.actualIntenseDistance) },
-    ...(d.notes.trim() && { notes: d.notes.trim() }),
-  };
-  // Only done runs keep what was run
-  if (d.type === "gym") return syncActual({ ...base, type: "gym" });
-  return syncActual({ ...base, type: "run", runType: d.runType });
+  const activity = withKind(
+    { id: d.id, name: d.name.trim() || DEFAULT_NAMES[draftKind(d)], date, ...(d.status && { status: d.status }) },
+    draftKind(d),
+    {
+      distance: km(d.distance),
+      intenseDistance: km(d.intenseDistance),
+      actual: { distance: km(d.actualDistance), intenseDistance: km(d.actualIntenseDistance) },
+    }
+  );
+  return withNotes(activity, d.notes);
 }
 
 function draftProblem(d: DraftActivity): string | null {
@@ -162,7 +159,7 @@ export default function DayEditorModal({
               <label className="flex flex-col gap-0.5 text-xs text-muted">
                 Type
                 <select
-                  value={draft.type === "gym" ? "gym" : draft.runType}
+                  value={draftKind(draft)}
                   onChange={(e) => {
                     const val = e.target.value;
                     if (val === "gym") updateDraft(draft.id, { type: "gym" });
@@ -183,7 +180,7 @@ export default function DayEditorModal({
                   value={draft.name}
                   maxLength={limits.maxNameLength}
                   onChange={(e) => updateDraft(draft.id, { name: e.target.value })}
-                  placeholder={defaultName(draft)}
+                  placeholder={DEFAULT_NAMES[draftKind(draft)]}
                   className="w-full text-sm text-ink border border-line-strong rounded px-2 py-0.5"
                 />
               </label>

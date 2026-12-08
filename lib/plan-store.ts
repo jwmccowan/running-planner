@@ -39,18 +39,22 @@ function toActivity(row: ActivityRow): Activity {
     id: row.id,
     name: row.name,
     date: row.date,
-    distance: row.distance,
-    intenseDistance: row.intenseDistance,
     ...(row.status ? { status: row.status } : {}),
+    ...(row.notes && { notes: row.notes }),
+  };
+  if (row.type === "gym") return { ...base, type: "gym" };
+  // activities_distance_on_runs keeps the distance columns set on runs
+  return {
+    ...base,
+    type: "run",
+    runType: row.runType ?? "easy",
+    distance: row.distance ?? 0,
+    intenseDistance: row.intenseDistance ?? 0,
     ...(row.actualDistance !== null &&
       row.actualIntenseDistance !== null && {
         actual: { distance: row.actualDistance, intenseDistance: row.actualIntenseDistance },
       }),
-    ...(row.notes && { notes: row.notes }),
   };
-  return row.type === "run"
-    ? { ...base, type: "run", runType: row.runType ?? "easy" }
-    : { ...base, type: "gym" };
 }
 
 // Done runs without actual distances (e.g. from a plan file or an older tab) were run as planned
@@ -63,11 +67,11 @@ function toActivityRow(planId: string, activity: Activity): typeof activities.$i
     type: a.type,
     runType: a.type === "run" ? a.runType : null,
     name: a.name,
-    distance: a.distance,
-    intenseDistance: a.intenseDistance,
+    distance: a.type === "run" ? a.distance : null,
+    intenseDistance: a.type === "run" ? a.intenseDistance : null,
     status: a.status ?? null,
-    actualDistance: a.actual?.distance ?? null,
-    actualIntenseDistance: a.actual?.intenseDistance ?? null,
+    actualDistance: a.type === "run" ? (a.actual?.distance ?? null) : null,
+    actualIntenseDistance: a.type === "run" ? (a.actual?.intenseDistance ?? null) : null,
     notes: a.notes?.trim() ? a.notes : null,
   };
 }

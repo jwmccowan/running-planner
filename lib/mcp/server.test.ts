@@ -3,7 +3,7 @@ import { createMcpHandler } from "@modelcontextprotocol/server";
 import { sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
 import { migrate } from "drizzle-orm/pglite/migrator";
-import { beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Db } from "../db";
 import * as schema from "../db/schema";
 import { createPlan, loadPlan, savePlan } from "../plan-store";
@@ -31,8 +31,8 @@ beforeEach(async () => {
 });
 
 // A 2025-era JSON-RPC call over HTTP, the way the Inspector sends it
-async function call(userId: string, method: string, params: object = {}) {
-  const response = await createMcpHandler(() => createMcpServer(db, userId)).fetch(
+async function call(userId: string, method: string, params: object = {}, database: Db = db) {
+  const response = await createMcpHandler(() => createMcpServer(database, userId)).fetch(
     new Request("http://localhost/mcp", {
       method: "POST",
       headers: {
@@ -172,12 +172,14 @@ describe("activity edit tools", () => {
       expect((await saved(planId)).activities[0].notes).toBe("6 × 1 km at 10k pace");
     });
 
-    it("names it after its type and gives gym sessions no distance", async () => {
+    it("names it after its type, and gym sessions have no distance", async () => {
       const planId = await alicesPlan([]);
       await edit("add_activity", { planId, date: "2026-12-08", type: "long", distance: 14, status: "completed" });
-      await edit("add_activity", { planId, date: "2026-12-09", type: "gym", distance: 5 });
+      await edit("add_activity", { planId, date: "2026-12-09", type: "gym" });
 
-      expect((await saved(planId)).activities).toMatchObject([
+      const [long, gym] = (await saved(planId)).activities;
+      expect(gym).toEqual({ id: expect.any(String), name: "Gym", date: "2026-12-09", type: "gym" });
+      expect([long]).toMatchObject([
         {
           name: "Long run",
           runType: "long",
@@ -186,8 +188,14 @@ describe("activity edit tools", () => {
           status: "completed",
           actual: { distance: 14, intenseDistance: 0 },
         },
-        { name: "Gym", type: "gym", distance: 0, intenseDistance: 0 },
       ]);
+    });
+
+    it("refuses a distance for a gym session", async () => {
+      const planId = await alicesPlan();
+      const result = await edit("add_activity", { planId, date: "2026-12-09", type: "gym", distance: 5 });
+      expect(result.isError).toBe(true);
+      expect(result.content[0].text).toBe("Gym sessions have no distance.");
     });
 
     it("refuses days outside the plan, full days, runs without a distance and too much intense distance", async () => {
@@ -209,6 +217,18 @@ describe("activity edit tools", () => {
         const result = await edit("add_activity", { planId, ...args });
         expect(result.isError).toBe(true);
         expect(result.content[0].text).toBe(message);
+      }
+      expect((await saved(planId)).version).toBe(2);
+    });
+
+    it("refuses a date that doesn't exist", async () => {
+      const planId = await alicesPlan();
+      const result = await edit("add_activity", { planId, date: "2026-12-32", type: "easy", distance: 5 });
+      const rollsOver = await edit("add_activity", { planId, date: "2026-11-31", type: "easy", distance: 5 });
+
+      for (const r of [result, rollsOver]) {
+        expect(r.isError).toBe(true);
+        expect(r.content[0].text).toContain("Use a real date, YYYY-MM-DD");
       }
       expect((await saved(planId)).version).toBe(2);
     });
@@ -240,7 +260,7 @@ describe("activity edit tools", () => {
     it("records a run marked completed as run to plan, and forgets it when it's no longer done", async () => {
       const planId = await alicesPlan();
       await edit("update_activity", { planId, activityId: "easy-1", status: "completed" });
-      expect((await saved(planId)).activities[0].actual).toEqual({ distance: 6, intenseDistance: 0 });
+      expect((await saved(planId)).activities[0]).toMatchObject({ actual: { distance: 6, intenseDistance: 0 } });
 
       await edit("update_activity", { planId, activityId: "easy-1", status: "missed" });
       expect((await saved(planId)).activities[0]).toEqual({ ...easy, status: "missed" });
@@ -256,6 +276,37 @@ describe("activity edit tools", () => {
 
       await edit("update_activity", { planId, activityId: "easy-1", notes: "" });
       expect((await saved(planId)).activities[0]).not.toHaveProperty("notes");
+    });
+
+    it("turns a run into a gym session with no distance, and a gym session into a run only with one", async () => {
+      const planId = await alicesPlan([{ ...easy, status: "completed", actual: { distance: 6, intenseDistance: 0 } }]);
+      await edit("update_activity", { planId, activityId: "easy-1", type: "gym" });
+      expect((await saved(planId)).activities[0]).toEqual({
+        id: "easy-1",
+        name: "Gym",
+        date: "2026-12-08",
+        type: "gym",
+        status: "completed",
+      });
+
+      const noDistance = await edit("update_activity", { planId, activityId: "easy-1", type: "easy" });
+      expect(noDistance.content[0].text).toBe("A run needs a distance.");
+      await edit("update_activity", { planId, activityId: "easy-1", type: "easy", distance: 5 });
+      expect((await saved(planId)).activities[0]).toEqual({
+        ...easy,
+        distance: 5,
+        status: "completed",
+        actual: { distance: 5, intenseDistance: 0 },
+      });
+    });
+
+    it("refuses a distance for a gym session", async () => {
+      const planId = await alicesPlan([{ id: "gym-1", name: "Gym", date: "2026-12-08", type: "gym" }]);
+      for (const args of [{ distance: 5 }, { actualDistance: 5, status: "completed" }, { type: "gym", intenseDistance: 1 }]) {
+        const result = await edit("update_activity", { planId, activityId: "gym-1", ...args });
+        expect(result.isError).toBe(true);
+        expect(result.content[0].text).toBe("Gym sessions have no distance.");
+      }
     });
 
     it("refuses a distance run for a run that isn't completed", async () => {
@@ -312,11 +363,12 @@ describe("activity edit tools", () => {
         ["2026-12-08", "Easy run (id: easy-1) is already on 2026-12-08."],
         ["2026-12-06", "2026-12-06 is outside the plan, which runs from 2026-12-07 to 2027-01-03."],
         ["2026-12-09", "2026-12-09 already has 3 activities, the most a day can have."],
+        ["2026-12-32", "Use a real date, YYYY-MM-DD"],
       ];
       for (const [date, message] of cases) {
         const result = await edit("move_activity", { planId, activityId: "easy-1", date });
         expect(result.isError).toBe(true);
-        expect(result.content[0].text).toBe(message);
+        expect(result.content[0].text).toContain(message);
       }
     });
   });
@@ -337,6 +389,27 @@ describe("activity edit tools", () => {
     expect(result.isError).toBe(true);
     expect(result.content[0].text).toBe(`No plan with id ${planId}. Use list_plans to see the user's plans.`);
     expect((await saved(planId)).activities).toHaveLength(1);
+  });
+
+  it("gives Claude a plain message when saving fails unexpectedly, and logs the real error", async () => {
+    const planId = await alicesPlan();
+    const failure = new Error('Failed query: delete from "activities"\nparams: Easy run, private notes');
+    const failing = new Proxy(db, {
+      get: (target, prop, receiver) =>
+        prop === "transaction"
+          ? () => {
+              throw failure;
+            }
+          : Reflect.get(target, prop, receiver),
+    });
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    const result = await call(ALICE, "tools/call", { name: "delete_activity", arguments: { planId, activityId: "easy-1" } }, failing);
+
+    expect(result.isError).toBe(true);
+    expect(result.content[0].text).toBe("Not saved: something went wrong in Buildweeks. Try again in a moment.");
+    expect(logged).toHaveBeenCalledWith("MCP edit failed", failure);
+    logged.mockRestore();
   });
 
   it("doesn't let a viewer edit", async () => {

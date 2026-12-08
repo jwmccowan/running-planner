@@ -42,22 +42,22 @@ export default function LogActivityDialog({
   onClose: () => void;
 }) {
   const id = useId();
-  const isRun = activity.type === "run";
+  const run = activity.type === "run" ? activity : null;
   const logged = activity.status !== undefined;
   const [status, setStatus] = useState<ActivityStatus>(activity.status ?? "completed");
-  const [ran, setRan] = useState(String(activity.actual?.distance ?? activity.distance));
-  const [ranIntense, setRanIntense] = useState(String(activity.actual?.intenseDistance ?? activity.intenseDistance));
+  const [ran, setRan] = useState(String(run?.actual?.distance ?? run?.distance ?? 0));
+  const [ranIntense, setRanIntense] = useState(String(run?.actual?.intenseDistance ?? run?.intenseDistance ?? 0));
   const [notes, setNotes] = useState(activity.notes ?? "");
   const done = status === "completed";
-  const showIntense = isRun && (activity.intenseDistance > 0 || (activity.actual?.intenseDistance ?? 0) > 0);
-  const fieldProblem = isRun && done ? problem(km(ran), showIntense ? km(ranIntense) : 0) : null;
+  const showIntense = run !== null && (run.intenseDistance > 0 || (run.actual?.intenseDistance ?? 0) > 0);
+  const fieldProblem = run && done ? problem(km(ran), showIntense ? km(ranIntense) : 0) : null;
 
   function save(e: React.FormEvent) {
     e.preventDefault();
     if (fieldProblem) return;
     onSave({
       status,
-      actual: isRun && done ? { distance: km(ran), intenseDistance: showIntense ? km(ranIntense) : 0 } : undefined,
+      actual: run && done ? { distance: km(ran), intenseDistance: showIntense ? km(ranIntense) : 0 } : undefined,
       notes,
     });
   }
@@ -66,7 +66,7 @@ export default function LogActivityDialog({
     <Dialog
       sheet
       title={runName(activity)}
-      description={`${formatDay(activity.date)} · ${isRun ? `planned ${formatDistance(activity.distance)}` : "gym"}`}
+      description={`${formatDay(activity.date)} · ${run ? `planned ${formatDistance(run.distance)}` : "gym"}`}
       onClose={onClose}
     >
       <form onSubmit={save} data-log-dialog className="flex flex-col gap-4">
@@ -94,7 +94,7 @@ export default function LogActivityDialog({
           </div>
         </fieldset>
 
-        {isRun && done && (
+        {run && done && (
           <div className="flex flex-col gap-3">
             <div className="flex flex-col gap-1">
               <label htmlFor={`${id}-ran`} className="text-xs text-muted">
@@ -114,7 +114,7 @@ export default function LogActivityDialog({
                   className={FIELD}
                 />
                 <span id={`${id}-ran-compared`} data-compared className="text-sm text-muted">
-                  {comparedWithPlan(km(ran), activity.distance)}
+                  {comparedWithPlan(km(ran), run.distance)}
                 </span>
               </div>
             </div>
@@ -135,7 +135,7 @@ export default function LogActivityDialog({
                     onChange={(e) => setRanIntense(e.target.value)}
                     className={FIELD}
                   />
-                  <span className="text-sm text-muted">planned {formatNumber(activity.intenseDistance)} {DISTANCE_UNIT}</span>
+                  <span className="text-sm text-muted">planned {formatNumber(run.intenseDistance)} {DISTANCE_UNIT}</span>
                 </div>
               </div>
             )}

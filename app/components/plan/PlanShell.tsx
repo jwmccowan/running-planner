@@ -6,12 +6,13 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { Check, Ellipsis, Redo2, TriangleAlert, Undo2 } from "lucide-react";
 import type { Activity, ActivityStatus, Plan } from "@/lib/types";
 import {
+  applyGeneratedWeek,
   applySettings,
   canMoveActivity,
+  loggedInWeek,
   logActivity,
   moveActivity,
   replaceDay,
-  replaceWeek,
   setActivityStatus,
   setPriorWeeks,
   type ActivityLog,
@@ -22,6 +23,8 @@ import type { PlanSettingsFields } from "@/lib/plan-settings";
 import { computeWeekSummaries, groupActivitiesByWeek, longRunChecks } from "@/lib/calculations";
 import { bigSteps, missedRunEffects } from "@/lib/big-steps";
 import { blockInfos } from "@/lib/blocks";
+import { suggestedTargetForWeek } from "@/lib/generate-week";
+import { isIsoDate } from "@/lib/dates";
 import { formatPlanRange } from "@/lib/format";
 import { currentWeekStart, planEndDate } from "@/lib/plan-settings";
 import { useUndoHistory } from "@/lib/use-undo-history";
@@ -137,7 +140,7 @@ export default function PlanShell({
   const weekParam = Number(searchParams.get("week"));
   const dayParam = searchParams.get("day");
   const editingDate =
-    dayParam && /^\d{4}-\d{2}-\d{2}$/.test(dayParam) && dayParam >= startDate && dayParam <= planEndDate(startDate, weekCount)
+    isIsoDate(dayParam) && dayParam >= startDate && dayParam <= planEndDate(startDate, weekCount)
       ? dayParam
       : null;
   const selectedWeek = editingDate
@@ -261,7 +264,7 @@ export default function PlanShell({
   }
 
   function handleWeekGenerate(weekStart: string, generated: Activity[]) {
-    setEdits((prev) => replaceWeek(prev, weekStart, generated));
+    setEdits((prev) => applyGeneratedWeek(prev, weekStart, generated));
     setGeneratingWeek(null);
   }
 
@@ -542,12 +545,10 @@ export default function PlanShell({
         {generatingWeek && (
           <GenerateWeekModal
             weekStart={generatingWeek}
-            lastTwoWeeks={[...priorWeeklyDistances, ...summaries.map((s) => s.acuteDistance)]
-              .slice(0, priorWeeklyDistances.length + summaries.findIndex((s) => s.startDate === generatingWeek))
-              .slice(-2)}
+            suggestedTarget={suggestedTargetForWeek(priorWeeklyDistances, summaries, generatingWeek)}
             chronicDistance={summaries.find((s) => s.startDate === generatingWeek)?.chronicDistance ?? null}
             existingCount={byWeek.get(generatingWeek)?.length ?? 0}
-            doneOrMissedCount={byWeek.get(generatingWeek)?.filter((a) => a.status !== undefined).length ?? 0}
+            doneOrMissedCount={loggedInWeek(edits, generatingWeek).length}
             onSave={(generated) => handleWeekGenerate(generatingWeek, generated)}
             onClose={() => setGeneratingWeek(null)}
           />

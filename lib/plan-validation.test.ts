@@ -44,6 +44,11 @@ describe("planSettingsProblems", () => {
   it("requires a Monday start", () => {
     expect(planSettingsProblems({ ...ok, startDate: "2026-12-08" })).toEqual(["Start date must be a Monday"]);
   });
+
+  it("rejects a start date that doesn't exist, even one that would roll over to a Monday", () => {
+    // Feb 30, 2026 would be Mon, Mar 2
+    expect(planSettingsProblems({ ...ok, startDate: "2026-02-30" })).toEqual(["Start date must be a Monday"]);
+  });
 });
 
 describe("planProblems", () => {
@@ -102,6 +107,17 @@ describe("planProblems", () => {
     expect(planProblems(plan({ activities: [run("a", "2027-01-04")] }))).toHaveLength(1);
   });
 
+  it("rejects a gym session with a distance", () => {
+    const gym = { id: "g", name: "Gym", date: "2026-12-08", type: "gym", distance: 0, intenseDistance: 0 } as Activity;
+    expect(planProblems(plan({ activities: [gym] }))).toEqual(["Activity on 2026-12-08: gym sessions have no distance"]);
+  });
+
+  it("rejects activity dates that don't exist", () => {
+    expect(planProblems(plan({ startDate: "2026-11-30", activities: [run("a", "2026-11-31")] }))).toEqual([
+      "Activity on 2026-11-31 is outside the plan",
+    ]);
+  });
+
   it("rejects unknown types, run types, statuses and duplicate ids", () => {
     expect(planProblems(plan({ activities: [run("a", "2026-12-08", { type: "swim" } as never)] }))).toHaveLength(1);
     expect(planProblems(plan({ activities: [run("a", "2026-12-08", { runType: "sprint" } as never)] }))).toHaveLength(1);
@@ -130,5 +146,7 @@ describe("planProblems", () => {
     expect(planProblems(plan({ blockStarts: ["2026-12-07"] }))).toHaveLength(1);
     expect(planProblems(plan({ blockStarts: ["2026-12-22"] }))).toHaveLength(1);
     expect(planProblems(plan({ blockStarts: ["2027-01-04"] }))).toHaveLength(1);
+    // Feb 29, 2027 would be Mon, Mar 1
+    expect(planProblems(plan({ startDate: "2027-02-01", weekCount: 8, blockStarts: ["2027-02-29"] }))).toHaveLength(1);
   });
 });

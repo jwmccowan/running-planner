@@ -1,11 +1,7 @@
 import { limits } from "./limits";
-import { addDays, isMonday } from "./dates";
+import { addDays, isIsoDate, isMonday } from "./dates";
 import { DISTANCE_UNIT } from "./format";
-import type { Activity, Plan } from "./types";
-
-const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
-const RUN_TYPES = ["easy", "workout", "long", "race"];
-const STATUSES = ["completed", "missed"];
+import { ACTIVITY_STATUSES, RUN_TYPES, type Activity, type Plan } from "./types";
 
 function nameProblem(label: string, name: unknown): string | null {
   if (typeof name !== "string" || name.trim() === "") return `${label} can't be empty`;
@@ -21,7 +17,7 @@ export function planSettingsProblems(fields: Pick<Plan, "name" | "startDate" | "
   const problems: string[] = [];
   const name = nameProblem("Plan name", fields.name);
   if (name) problems.push(name);
-  if (!ISO_DATE.test(fields.startDate) || !isMonday(fields.startDate)) {
+  if (!isIsoDate(fields.startDate) || !isMonday(fields.startDate)) {
     problems.push("Start date must be a Monday");
   }
   if (!Number.isInteger(fields.weekCount) || fields.weekCount < 1 || fields.weekCount > limits.maxWeeks) {
@@ -35,19 +31,23 @@ function activityProblem(a: Activity, startDate: string, endExclusive: string): 
   if (typeof a.id !== "string" || a.id === "" || a.id.length > limits.maxNameLength) return `${where} has an invalid id`;
   const name = nameProblem(`${where}: name`, a.name);
   if (name) return name;
-  if (!ISO_DATE.test(a.date) || a.date < startDate || a.date >= endExclusive) return `${where} is outside the plan`;
+  if (!isIsoDate(a.date) || a.date < startDate || a.date >= endExclusive) return `${where} is outside the plan`;
+  if (a.type !== "run" && a.type !== "gym") return `${where} has an unknown type`;
+  if (a.status !== undefined && !ACTIVITY_STATUSES.includes(a.status)) return `${where} has an unknown status`;
+  if (a.notes !== undefined && (typeof a.notes !== "string" || a.notes.length > limits.maxNotesLength)) {
+    return `${where}: notes must be at most ${limits.maxNotesLength} characters`;
+  }
+  if (a.type === "gym") {
+    if ("distance" in a || "intenseDistance" in a || "actual" in a) return `${where}: gym sessions have no distance`;
+    return null;
+  }
+  if (!RUN_TYPES.includes(a.runType)) return `${where} has an unknown run type`;
   if (!isDistance(a.distance, limits.maxActivityDistanceKm)) {
     return `${where}: distance must be 0–${limits.maxActivityDistanceKm} ${DISTANCE_UNIT}`;
   }
   if (!isDistance(a.intenseDistance, a.distance)) return `${where}: intense distance must be 0–${a.distance} ${DISTANCE_UNIT}`;
-  if (a.type !== "run" && a.type !== "gym") return `${where} has an unknown type`;
-  if (a.type === "run" && !RUN_TYPES.includes(a.runType)) return `${where} has an unknown run type`;
-  if (a.status !== undefined && !STATUSES.includes(a.status)) return `${where} has an unknown status`;
-  if (a.notes !== undefined && (typeof a.notes !== "string" || a.notes.length > limits.maxNotesLength)) {
-    return `${where}: notes must be at most ${limits.maxNotesLength} characters`;
-  }
   if (a.actual !== undefined) {
-    if (a.type !== "run" || a.status !== "completed") return `${where}: only done runs have a distance run`;
+    if (a.status !== "completed") return `${where}: only done runs have a distance run`;
     if (!isDistance(a.actual.distance, limits.maxActivityDistanceKm)) {
       return `${where}: distance run must be 0–${limits.maxActivityDistanceKm} ${DISTANCE_UNIT}`;
     }
@@ -73,7 +73,7 @@ export function planProblems(plan: Plan): string[] {
   if (plan.priorLongestRun !== null && !isDistance(plan.priorLongestRun, limits.maxActivityDistanceKm)) {
     problems.push(`Prior longest run must be 0–${limits.maxActivityDistanceKm} ${DISTANCE_UNIT}`);
   }
-  if (!plan.blockStarts.every((d) => ISO_DATE.test(d) && isMonday(d) && d > plan.startDate && d < endExclusive)) {
+  if (!plan.blockStarts.every((d) => isIsoDate(d) && isMonday(d) && d > plan.startDate && d < endExclusive)) {
     problems.push("Block bars must be on Mondays inside the plan, after its first week");
   }
 

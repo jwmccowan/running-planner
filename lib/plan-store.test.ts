@@ -1,5 +1,5 @@
 import { PGlite } from "@electric-sql/pglite";
-import { sql } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
 import { migrate } from "drizzle-orm/pglite/migrator";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
@@ -21,7 +21,7 @@ import {
   PlanNotFoundError,
   savePlan,
 } from "./plan-store";
-import type { Activity, Plan } from "./types";
+import type { Activity, Plan, Run } from "./types";
 
 let db: Db;
 
@@ -43,17 +43,18 @@ beforeEach(async () => {
   process.env.MAX_PLANS_PER_USER = "2";
 });
 
-const run = (id: string, date: string, distance: number, extra: Partial<Activity> = {}): Activity =>
-  ({ id, name: "Run", date, distance, intenseDistance: 0, type: "run", runType: "easy", ...extra }) as Activity;
-
-const gym = (id: string, date: string): Activity => ({
+const run = (id: string, date: string, distance: number, extra: Partial<Run> = {}): Run => ({
   id,
-  name: "Gym",
+  name: "Run",
   date,
-  distance: 0,
+  distance,
   intenseDistance: 0,
-  type: "gym",
+  type: "run",
+  runType: "easy",
+  ...extra,
 });
+
+const gym = (id: string, date: string): Activity => ({ id, name: "Gym", date, type: "gym" });
 
 const fields = { name: "Spring build", startDate: "2026-12-07", weekCount: 8 };
 
@@ -137,6 +138,27 @@ describe("savePlan", () => {
       run("a", "2026-12-08", 6, { intenseDistance: 1, status: "completed", actual: { distance: 6, intenseDistance: 1 } }),
       run("b", "2026-12-09", 8, { status: "missed" }),
     ]);
+  });
+
+  it("saves gym sessions with no distance", async () => {
+    const created = await createPlan(db, fields, ALICE);
+    await savePlan(db, { ...created, activities: [gym("new", "2026-12-08")] }, ALICE);
+
+    const rows = await db.select().from(schema.activities).where(eq(schema.activities.id, "new"));
+    expect(rows[0]).toMatchObject({ distance: null, intenseDistance: null });
+    expect((await loadPlan(db, created.id, ALICE))?.activities).toEqual([gym("new", "2026-12-08")]);
+  });
+
+  it("refuses a gym session with a distance, and a run without one, in the database", async () => {
+    const created = await createPlan(db, fields, ALICE);
+    const row = { planId: created.id, date: "2026-12-08", name: "x" };
+    const insert = (values: Omit<typeof schema.activities.$inferInsert, keyof typeof row>) =>
+      db.insert(schema.activities).values({ ...row, ...values });
+
+    await expect(insert({ id: "a", type: "gym", distance: 0, intenseDistance: 0 })).rejects.toThrow();
+    await expect(insert({ id: "b", type: "run", runType: "easy" })).rejects.toThrow();
+    await expect(insert({ id: "c", type: "run", runType: "easy", distance: 6 })).rejects.toThrow();
+    await expect(insert({ id: "d", type: "run", runType: "easy", distance: 6, intenseDistance: 0 })).resolves.not.toThrow();
   });
 
   it("replaces activities on each save", async () => {

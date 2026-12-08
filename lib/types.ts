@@ -1,5 +1,7 @@
-export type RunType = "easy" | "workout" | "long" | "race";
-export type ActivityStatus = "completed" | "missed";
+export const RUN_TYPES = ["easy", "workout", "long", "race"] as const;
+export type RunType = (typeof RUN_TYPES)[number];
+export const ACTIVITY_STATUSES = ["completed", "missed"] as const;
+export type ActivityStatus = (typeof ACTIVITY_STATUSES)[number];
 
 // What was actually run, as opposed to planned
 export type ActualDistances = {
@@ -11,17 +13,33 @@ type BaseActivity = {
   id: string;
   name: string;
   date: string; // ISO date YYYY-MM-DD
-  distance: number; // km, as planned
-  intenseDistance: number; // km, portion of distance that is intense, as planned
   status?: ActivityStatus;
-  actual?: ActualDistances; // set on runs marked completed, and only on those (see syncActual)
   notes?: string; // free text: the session's details, or how it went. Omitted when empty
 };
 
-export type Activity = BaseActivity & (
-  | { type: "run"; runType: RunType }
-  | { type: "gym" }
-);
+export type Run = BaseActivity & {
+  type: "run";
+  runType: RunType;
+  distance: number; // km, as planned
+  intenseDistance: number; // km, portion of distance that is intense, as planned
+  actual?: ActualDistances; // set on runs marked completed, and only on those (see syncActual)
+};
+
+// Gym sessions have no distance and don't count toward load
+export type GymSession = BaseActivity & { type: "gym" };
+
+export type Activity = Run | GymSession;
+
+export function isRun(activity: Activity): activity is Run {
+  return activity.type === "run";
+}
+
+// What the app shows as an activity's type: a run's type, or gym
+export type ActivityKind = RunType | "gym";
+
+export function activityKind(activity: Activity): ActivityKind {
+  return activity.type === "gym" ? "gym" : activity.runType;
+}
 
 export type ActivityType = Activity["type"];
 
