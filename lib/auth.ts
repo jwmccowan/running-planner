@@ -82,7 +82,7 @@ export const auth = betterAuth({
       allowDynamicClientRegistration: true,
       allowUnauthenticatedClientRegistration: true,
       clientRegistrationDefaultApplicationType: "infer",
-      // Only to the app's own registered address (defaultResult), and only if that's Claude's
+      // Only to the app's own registered address (defaultResult), and only if it's a known app's (lib/oauth-redirects.ts)
       validateRedirectUri: (uri, _registeredUris, defaultResult) => defaultResult && isAllowedRedirect(uri),
     }),
     cimd({ fetchClientMetadataResource, metadataProfile: "mcp-2026-07-28" }),

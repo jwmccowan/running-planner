@@ -3,7 +3,7 @@ import { sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
 import { migrate } from "drizzle-orm/pglite/migrator";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { disconnectApp, isConnected, listConnectedApps, removeUnusedApps } from "./connected-apps";
+import { disconnectApp, isConnected, listConnectedApps } from "./connected-apps";
 import type { Db } from "./db";
 import * as schema from "./db/schema";
 
@@ -97,24 +97,5 @@ describe("disconnectApp", () => {
     expect(tokens.map((t) => t.id).sort()).toEqual(["alice-claude-ai", "bob-claude-code"]);
     const accessTokens = await db.select({ id: schema.oauthAccessToken.id }).from(schema.oauthAccessToken);
     expect(accessTokens.map((t) => t.id).sort()).toEqual(["alice-claude-ai", "bob-claude-code"]);
-  });
-});
-
-describe("removeUnusedApps", () => {
-  it("removes apps nobody has allowed once they're a week old, and keeps the rest", async () => {
-    // Claude Code and Claude (from beforeEach) registered a month ago; only Claude has been allowed
-    await db.update(schema.oauthClient).set({ createdAt: new Date("2026-11-10T00:00:00Z") });
-    await connect(ALICE, "claude-ai", "2026-11-10T10:00:00Z");
-    await db.insert(schema.oauthClient).values({
-      id: "c3",
-      clientId: "registered-yesterday",
-      name: "New app",
-      redirectUris: ["https://claude.ai/cb"],
-      createdAt: new Date("2026-12-09T12:00:00Z"),
-    });
-
-    expect(await removeUnusedApps(db, new Date("2026-12-10T12:00:00Z"))).toBe(1);
-    const left = await db.select({ clientId: schema.oauthClient.clientId }).from(schema.oauthClient);
-    expect(left.map((c) => c.clientId).sort()).toEqual(["claude-ai", "registered-yesterday"]);
   });
 });

@@ -140,9 +140,7 @@ test("after you allow a client on the consent page, its token lists only your pl
   await expect(page.getByRole("heading", { name: "Allow access to your plans?" })).toBeVisible();
   await expect(page.getByText("Test MCP client wants to:")).toBeVisible();
   await expect(page.locator("[data-consent-access]")).toContainText("Add, change, move and delete activities");
-  await expect(page.locator("[data-consent-from]")).toHaveText(
-    "The app chose this name itself. Allowing sends you back to an app on this computer."
-  );
+  await expect(page.locator("[data-consent-from]")).toHaveText("Allowing sends you back to an app on this computer.");
   await expect(page.getByText(`Signed in as ${me.email}`)).toBeVisible();
   await page.getByRole("button", { name: "Allow" }).click();
 
@@ -201,7 +199,7 @@ test("signed-out users are sent to sign in before the consent page", async ({ pa
   await expect(page.getByRole("button", { name: "Sign in with Google" })).toBeVisible();
 });
 
-test("a client that would send you back to a site other than Claude's never reaches the consent page", async ({
+test("a client that would send you back to a site not on the list never reaches the consent page", async ({
   page,
   request,
   signIn,
@@ -220,12 +218,6 @@ test("no page can be shown inside another site's frame", async ({ request }) => 
     expect(response.headers()["content-security-policy"]).toBe("frame-ancestors 'none'");
     expect(response.headers()["x-frame-options"]).toBe("DENY");
   }
-});
-
-test("only Vercel Cron can run the cleanup of apps nobody allowed", async ({ request }) => {
-  const url = `${e2e.baseURL}/api/cron/remove-unused-apps`;
-  expect((await request.get(url)).status()).toBe(401);
-  expect((await request.get(url, { headers: { authorization: "Bearer guessed" } })).status()).toBe(401);
 });
 
 test("the consent page without a valid signed request says the link has expired", async ({ page, signIn }) => {

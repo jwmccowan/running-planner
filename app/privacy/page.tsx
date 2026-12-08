@@ -61,7 +61,8 @@ export default async function PrivacyPage() {
           <Section title="Connected apps">
             <p>
               You can connect an app such as Claude to Buildweeks. Once you sign in and allow it, the app can
-              read and change your plans on your behalf. It can&apos;t see anyone else&apos;s plans.
+              read and change your plans on your behalf. It can&apos;t see anyone else&apos;s plans. Only apps
+              Buildweeks knows can ask: Claude, ChatGPT, VS Code, Cursor and apps on your own computer.
             </p>
             <p>
               Plan data the app reads is handled under that app&apos;s own privacy policy, for example
