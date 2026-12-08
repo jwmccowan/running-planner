@@ -34,7 +34,7 @@
 | 7b | Today, Plan and Insights tabs; the week sheet; run-type colours; big steps and missed runs | in progress | PR #107 |
 | 7a | Dark mode (#103)          | in progress | PR #108     |
 | 7c | Today: log runs with a Log… dialog, with the km and notes (#109) | in progress | PR #110 |
-| 9a | Roles groundwork: permission table, read-only viewers, same-day order, plan cap (#114) | in progress | `ccr-4a3b8fa2-fzj5fr` |
+| 9a | Roles groundwork: permission table, read-only viewers, same-day order, plan cap (#114) | in progress | PR #123     |
 | 9b | Edits as commands on the client: replay unsaved edits on a conflict | planned | |
 | 9c | Edits as commands on the server, with a history of who changed what (`plan_changes`) | planned | |
 | 9d | Share a plan with a coach: invite links, Share dialog, Shared with you (#61) | planned | |
