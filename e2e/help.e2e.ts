@@ -52,6 +52,10 @@ test("the help page explains connecting Claude in collapsed sections with this a
   await section.getByText("Connect from Claude Code").click();
   await expect(command).toBeVisible();
 
-  await section.getByText("Connect from claude.ai or Claude Desktop").click();
-  await expect(section.getByText(`${e2e.baseURL}/mcp`, { exact: true })).toBeVisible();
+  // Each way to connect shows the URL in its own section
+  for (const title of ["Connect from claude.ai or Claude Desktop", "Connect from another app"]) {
+    const disclosure = section.locator("details", { hasText: title });
+    await disclosure.getByText(title).click();
+    await expect(disclosure.getByText(`${e2e.baseURL}/mcp`, { exact: true })).toBeVisible();
+  }
 });
