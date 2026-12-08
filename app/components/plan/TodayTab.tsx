@@ -61,30 +61,38 @@ function NextRun({ activity }: { activity: Run }) {
 const BUTTON = "min-h-10 rounded-lg border px-4 text-sm font-semibold";
 
 // One activity to log: the run (tapping it opens the log dialog), its notes, and Log…, or once it's logged a ✓
-// and Adjust. Log… and Adjust are the same button, so focus comes back to it when the dialog closes
+// and Adjust. Log… and Adjust are the same button, so focus comes back to it when the dialog closes.
+// On a viewer's plan it's the run and its ✓, with nothing to tap
 function LogRow({ activity, primary }: { activity: Activity; primary: boolean }) {
-  const { logActivity } = usePlan();
+  const { logActivity, canEdit } = usePlan();
   const logged = activity.status !== undefined;
   const name = `${runName(activity)}, ${formatDay(activity.date)}`;
   return (
     <div data-log-row={activity.id} className="flex items-center gap-3">
       <div className="min-w-0 flex-1">
-        <RunChip activity={activity} onClick={() => logActivity(activity.id)} action={logged ? "Adjust" : "Log"} showNotes />
+        <RunChip
+          activity={activity}
+          onClick={canEdit ? () => logActivity(activity.id) : undefined}
+          action={logged ? "Adjust" : "Log"}
+          showNotes
+        />
       </div>
-      <div className="flex shrink-0 items-center justify-end gap-2 min-w-[4.5rem]">
+      <div className={`flex shrink-0 items-center justify-end gap-2 ${canEdit ? "min-w-[4.5rem]" : ""}`}>
         {activity.status === "completed" && <Check size={16} strokeWidth={3} aria-hidden data-logged-tick />}
-        <button
-          type="button"
-          onClick={() => logActivity(activity.id)}
-          aria-label={`${name}: ${logged ? "adjust" : "log"}`}
-          className={
-            logged
-              ? "link min-h-10 text-sm font-semibold"
-              : `${BUTTON} ${primary ? "border-volt bg-volt text-on-volt hover:bg-volt-strong" : "border-line-strong bg-paper text-ink hover:bg-surface"}`
-          }
-        >
-          {logged ? "Adjust" : "Log…"}
-        </button>
+        {canEdit && (
+          <button
+            type="button"
+            onClick={() => logActivity(activity.id)}
+            aria-label={`${name}: ${logged ? "adjust" : "log"}`}
+            className={
+              logged
+                ? "link min-h-10 text-sm font-semibold"
+                : `${BUTTON} ${primary ? "border-volt bg-volt text-on-volt hover:bg-volt-strong" : "border-line-strong bg-paper text-ink hover:bg-surface"}`
+            }
+          >
+            {logged ? "Adjust" : "Log…"}
+          </button>
+        )}
       </div>
     </div>
   );
@@ -169,7 +177,7 @@ const EDGE = {
 const BACKLOG_DAYS = 3;
 
 export default function TodayTab() {
-  const { edits, summaries, today, currentWeek, selectedWeek, editDay } = usePlan();
+  const { edits, summaries, today, currentWeek, selectedWeek, editDay, canEdit } = usePlan();
   const { startDate, weekCount, activities } = edits;
   const sorted = [...activities].sort((a, b) => a.date.localeCompare(b.date));
   const before = today ? sorted.filter((a) => a.date < today) : [];
@@ -242,9 +250,11 @@ export default function TodayTab() {
             {todays.length === 0 ? (
               <div className="flex items-center justify-between gap-3 text-sm">
                 <span className="text-muted">Nothing planned today.</span>
-                <button onClick={() => editDay(today)} className="link font-semibold">
-                  Add a run
-                </button>
+                {canEdit && (
+                  <button onClick={() => editDay(today)} className="link font-semibold">
+                    Add a run
+                  </button>
+                )}
               </div>
             ) : (
               <div className="flex flex-col gap-2">

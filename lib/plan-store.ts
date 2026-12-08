@@ -2,13 +2,9 @@ import { and, asc, count, eq, inArray, isNull, sql } from "drizzle-orm";
 import { syncActual } from "./actuals";
 import type { Db } from "./db";
 import { activities, planMembers, plans, user } from "./db/schema";
+import { maxPlansPerUser } from "./env";
+import { can, type PlanRole } from "./roles";
 import type { Activity, Plan } from "./types";
-
-const DEFAULT_MAX_PLANS_PER_USER = 2;
-
-export function maxPlansPerUser(): number {
-  return Number(process.env.MAX_PLANS_PER_USER ?? DEFAULT_MAX_PLANS_PER_USER);
-}
 
 export class PlanConflictError extends Error {
   constructor(planId: string) {
@@ -21,6 +17,14 @@ export class PlanNotFoundError extends Error {
   constructor(planId: string) {
     super(`Plan ${planId} not found`);
     this.name = "PlanNotFoundError";
+  }
+}
+
+// A member whose role doesn't allow the change, e.g. a viewer saving
+export class PlanForbiddenError extends Error {
+  constructor(planId: string) {
+    super(`You can't change plan ${planId}`);
+    this.name = "PlanForbiddenError";
   }
 }
 
@@ -58,11 +62,13 @@ function toActivity(row: ActivityRow): Activity {
 }
 
 // Done runs without actual distances (e.g. from a plan file or an older tab) were run as planned
-function toActivityRow(planId: string, activity: Activity): typeof activities.$inferInsert {
+// position keeps the plan's order, so activities on the same day load in the order they were saved
+function toActivityRow(planId: string, activity: Activity, position: number): typeof activities.$inferInsert {
   const a = syncActual(activity);
   return {
     planId,
     id: a.id,
+    position,
     date: a.date,
     type: a.type,
     runType: a.type === "run" ? a.runType : null,
@@ -97,7 +103,7 @@ async function activitiesByPlan(db: Db, planIds: string[]): Promise<Map<string, 
     .select()
     .from(activities)
     .where(inArray(activities.planId, planIds))
-    .orderBy(asc(activities.date));
+    .orderBy(asc(activities.date), asc(activities.position));
   for (const row of rows) byPlan.get(row.planId)?.push(toActivity(row));
   return byPlan;
 }
@@ -105,16 +111,26 @@ async function activitiesByPlan(db: Db, planIds: string[]): Promise<Map<string, 
 const isMember = (planId: string | typeof plans.id, userId: string) =>
   and(eq(planMembers.planId, planId), eq(planMembers.userId, userId));
 
+// A plan and your role in it. The role isn't part of the plan: it's yours, not the plan's, and the plan is what
+// gets saved back, so it never carries a role for the server to have to distrust.
+export type LoadedPlan = { plan: Plan; role: PlanRole };
+
 // Plans you're not a member of are reported as not found.
-export async function loadPlan(db: Db, id: string, userId: string): Promise<Plan | null> {
+export async function loadPlan(db: Db, id: string, userId: string): Promise<LoadedPlan | null> {
   const [row] = await db
-    .select({ plan: plans })
+    .select({ plan: plans, role: planMembers.role })
     .from(plans)
     .innerJoin(planMembers, isMember(plans.id, userId))
     .where(eq(plans.id, id));
   if (!row) return null;
   const byPlan = await activitiesByPlan(db, [id]);
-  return toPlan(row.plan, byPlan.get(id) ?? []);
+  return { plan: toPlan(row.plan, byPlan.get(id) ?? []), role: row.role };
+}
+
+// Your role in a plan, or null if you're not a member
+async function roleIn(db: Db, planId: string, userId: string): Promise<PlanRole | null> {
+  const [member] = await db.select({ role: planMembers.role }).from(planMembers).where(isMember(planId, userId));
+  return member?.role ?? null;
 }
 
 // The plan if it's been saved since `version` (by another tab, or by Claude), else null.
@@ -126,7 +142,7 @@ export async function loadPlanIfNewer(db: Db, id: string, userId: string, versio
     .innerJoin(planMembers, isMember(plans.id, userId))
     .where(eq(plans.id, id));
   if (!row || row.version <= version) return null;
-  return loadPlan(db, id, userId);
+  return (await loadPlan(db, id, userId))?.plan ?? null;
 }
 
 export async function listPlans(db: Db, userId: string): Promise<Plan[]> {
@@ -155,6 +171,8 @@ export async function createPlan(
   userId: string
 ): Promise<Plan> {
   return db.transaction(async (tx) => {
+    // Locks the user's row until the plan is created, so two creates at once can't both get under the cap
+    await tx.select({ id: user.id }).from(user).where(eq(user.id, userId)).for("update");
     if ((await countOwnedPlans(tx, userId)) >= maxPlansPerUser()) {
       throw new PlanLimitError(maxPlansPerUser());
     }
@@ -183,26 +201,20 @@ export async function deleteAccount(db: Db, userId: string): Promise<number> {
 
 // Only the owner can delete a plan; its activities and memberships go with it (cascade).
 export async function deletePlan(db: Db, planId: string, userId: string): Promise<void> {
-  const deleted = await db
-    .delete(plans)
-    .where(
-      and(
-        eq(plans.id, planId),
-        sql`exists (select 1 from ${planMembers} where ${planMembers.planId} = ${plans.id} and ${planMembers.userId} = ${userId} and ${planMembers.role} = 'owner')`
-      )
-    )
-    .returning({ id: plans.id });
-  if (deleted.length === 0) throw new PlanNotFoundError(planId);
+  await db.transaction(async (tx) => {
+    const role = await roleIn(tx, planId, userId);
+    if (!role) throw new PlanNotFoundError(planId);
+    if (!can(role, "delete")) throw new PlanForbiddenError(planId);
+    await tx.delete(plans).where(eq(plans.id, planId));
+  });
 }
 
 // Saves only if you can edit the plan and it's still at plan.version; returns the new version.
 export async function savePlan(db: Db, plan: Plan, userId: string): Promise<number> {
   return db.transaction(async (tx) => {
-    const [member] = await tx
-      .select({ role: planMembers.role })
-      .from(planMembers)
-      .where(isMember(plan.id, userId));
-    if (!member || member.role === "viewer") throw new PlanNotFoundError(plan.id);
+    const role = await roleIn(tx, plan.id, userId);
+    if (!role) throw new PlanNotFoundError(plan.id);
+    if (!can(role, "edit")) throw new PlanForbiddenError(plan.id);
 
     const updated = await tx
       .update(plans)
@@ -222,7 +234,7 @@ export async function savePlan(db: Db, plan: Plan, userId: string): Promise<numb
 
     await tx.delete(activities).where(eq(activities.planId, plan.id));
     if (plan.activities.length > 0) {
-      await tx.insert(activities).values(plan.activities.map((a) => toActivityRow(plan.id, a)));
+      await tx.insert(activities).values(plan.activities.map((a, i) => toActivityRow(plan.id, a, i)));
     }
     return updated[0].version;
   });
@@ -246,7 +258,7 @@ export async function importPlan(db: Db, plan: Omit<Plan, "version">): Promise<b
       .returning({ id: plans.id });
     if (inserted.length === 0) return false;
     if (plan.activities.length > 0) {
-      await tx.insert(activities).values(plan.activities.map((a) => toActivityRow(plan.id, a)));
+      await tx.insert(activities).values(plan.activities.map((a, i) => toActivityRow(plan.id, a, i)));
     }
     return true;
   });

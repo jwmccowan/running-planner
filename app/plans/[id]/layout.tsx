@@ -14,10 +14,10 @@ export default async function PlanLayout({
 }) {
   const { id } = await params;
   const user = await requireUser();
-  const plan = await loadPlan(getDb(), id, user.id);
-  if (!plan) notFound();
+  const loaded = await loadPlan(getDb(), id, user.id);
+  if (!loaded) notFound();
   return (
-    <PlanShell plan={plan} user={user}>
+    <PlanShell plan={loaded.plan} role={loaded.role} user={user}>
       {children}
     </PlanShell>
   );

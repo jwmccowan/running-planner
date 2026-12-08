@@ -130,7 +130,7 @@ describe("activity edit tools", () => {
 
   const edit = (name: string, args: object, userId = ALICE) =>
     call(userId, "tools/call", { name, arguments: args });
-  const saved = async (planId: string) => (await loadPlan(db, planId, ALICE))!;
+  const saved = async (planId: string) => (await loadPlan(db, planId, ALICE))!.plan;
 
   describe("add_activity", () => {
     it("saves the activity and shows its week's new stats", async () => {

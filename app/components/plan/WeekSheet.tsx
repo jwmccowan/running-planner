@@ -20,7 +20,7 @@ function againstLabel(weeks: number): string {
 }
 
 function WeekFigures({ summary, current }: { summary: WeekSummary; current: boolean }) {
-  const { missingPriorWeeks, editPriorWeeks, summaries } = usePlan();
+  const { missingPriorWeeks, editPriorWeeks, summaries, canEdit } = usePlan();
   const level = acuteLevel(summary);
   const isFirst = summaries[0]?.startDate === summary.startDate;
   const ratio = summary.chronicDistance ? (summary.acuteDistance / summary.chronicDistance) * 100 : null;
@@ -73,7 +73,7 @@ function WeekFigures({ summary, current }: { summary: WeekSummary; current: bool
               }`
         }
       >
-        {isFirst && missingPriorWeeks && <AddPriorWeeksPrompt onClick={editPriorWeeks} />}
+        {isFirst && missingPriorWeeks && canEdit && <AddPriorWeeksPrompt onClick={editPriorWeeks} />}
       </Figure>
       <Figure
         name="longest"
@@ -155,7 +155,7 @@ export function WeekSheet({
   where: "plan" | "insights" | "phone" | "today";
   onClose?: () => void;
 }) {
-  const { summaries, byWeek, steps, effects, today, currentWeek, editDay, setStatus, generateWeek, tabHref } = usePlan();
+  const { summaries, byWeek, steps, effects, today, currentWeek, editDay, setStatus, generateWeek, tabHref, canEdit } = usePlan();
   const summary = summaries[index];
   if (!summary) return null;
   const current = currentWeek === index;
@@ -201,8 +201,8 @@ export function WeekSheet({
                 <span className={`text-xs ${isToday ? "font-bold text-ink" : "text-muted"}`}>
                   {isToday ? "Today" : WEEKDAYS[weekdayIndex(a.date)]}
                 </span>
-                <RunChip activity={a} onClick={() => editDay(a.date)} showNotes />
-                <StatusButton activity={a} onChange={setStatus} />
+                <RunChip activity={a} onClick={canEdit ? () => editDay(a.date) : undefined} showNotes />
+                <StatusButton activity={a} onChange={canEdit ? setStatus : undefined} />
               </li>
             );
           })}
@@ -211,38 +211,42 @@ export function WeekSheet({
         <p className="text-sm text-muted">Nothing planned this week yet.</p>
       )}
 
-      <div className="flex items-center gap-1">
-        <span className="text-xs text-muted mr-1">Edit a day</span>
-        {dates.map((date, i) => {
-          const has = activities.some((a) => a.date === date);
-          return (
-            <button
-              key={date}
-              data-sheet-date={date}
-              aria-current={date === today ? "date" : undefined}
-              onClick={() => editDay(date)}
-              aria-label={`Edit ${WEEKDAYS[i]} ${date}${date === today ? " (today)" : ""}`}
-              className={`relative flex-1 h-8 rounded border text-xs hover:bg-surface ${
-                date === today ? "border-volt bg-volt text-on-volt font-semibold" : "border-line text-muted"
-              }`}
-            >
-              {WEEKDAY_LETTERS[i]}
-              {has && <span className="absolute bottom-0.5 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full bg-faint" />}
-            </button>
-          );
-        })}
-      </div>
+      {canEdit && (
+        <div className="flex items-center gap-1">
+          <span className="text-xs text-muted mr-1">Edit a day</span>
+          {dates.map((date, i) => {
+            const has = activities.some((a) => a.date === date);
+            return (
+              <button
+                key={date}
+                data-sheet-date={date}
+                aria-current={date === today ? "date" : undefined}
+                onClick={() => editDay(date)}
+                aria-label={`Edit ${WEEKDAYS[i]} ${date}${date === today ? " (today)" : ""}`}
+                className={`relative flex-1 h-8 rounded border text-xs hover:bg-surface ${
+                  date === today ? "border-volt bg-volt text-on-volt font-semibold" : "border-line text-muted"
+                }`}
+              >
+                {WEEKDAY_LETTERS[i]}
+                {has && <span className="absolute bottom-0.5 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full bg-faint" />}
+              </button>
+            );
+          })}
+        </div>
+      )}
 
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-muted">
-        <button
-          onClick={() => generateWeek(summary.startDate)}
-          disabled={logged > 0}
-          aria-describedby={logged > 0 ? `no-generate-${index}` : undefined}
-          className="rounded-lg border border-line-strong bg-paper px-3 py-1.5 text-sm font-semibold text-ink hover:bg-surface disabled:border-line disabled:bg-surface-soft disabled:text-faint disabled:cursor-not-allowed"
-        >
-          Generate week…
-        </button>
-        {logged > 0 && (
+        {canEdit && (
+          <button
+            onClick={() => generateWeek(summary.startDate)}
+            disabled={logged > 0}
+            aria-describedby={logged > 0 ? `no-generate-${index}` : undefined}
+            className="rounded-lg border border-line-strong bg-paper px-3 py-1.5 text-sm font-semibold text-ink hover:bg-surface disabled:border-line disabled:bg-surface-soft disabled:text-faint disabled:cursor-not-allowed"
+          >
+            Generate week…
+          </button>
+        )}
+        {canEdit && logged > 0 && (
           <span id={`no-generate-${index}`}>Runs are marked done or missed, so this week can&apos;t be generated.</span>
         )}
         <Link href="/help#acute" target="_blank" rel="noopener" className="link">

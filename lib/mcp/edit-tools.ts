@@ -19,8 +19,9 @@ import {
 } from "../plan-edits";
 import { isoDate } from "../plan-schema";
 import { planEndDate } from "../plan-settings";
-import { loadPlan, PlanConflictError, PlanNotFoundError, savePlan } from "../plan-store";
+import { loadPlan, PlanConflictError, PlanForbiddenError, PlanNotFoundError, savePlan } from "../plan-store";
 import { planProblems } from "../plan-validation";
+import { can } from "../roles";
 import { RUN_TYPES, type Activity, type ActivityKind, type Plan } from "../types";
 import { formatWeeksContaining } from "./plan-text";
 
@@ -36,6 +37,8 @@ const text = (t: string, isError = false): CallToolResult => ({
   ...(isError && { isError: true }),
   content: [{ type: "text", text: t }],
 });
+
+const VIEW_ONLY = "Not saved: the user can view this plan but not edit it.";
 
 const label = (a: Activity) => `${a.name} (id: ${a.id})`;
 
@@ -76,8 +79,10 @@ async function editPlan(db: Db, userId: string, planId: string, edit: (plan: Pla
 }
 
 async function applyEdit(db: Db, userId: string, planId: string, edit: (plan: Plan) => Edit): Promise<CallToolResult> {
-  const plan = await loadPlan(db, planId, userId);
-  if (!plan) return text(`No plan with id ${planId}. Use list_plans to see the user's plans.`, true);
+  const loaded = await loadPlan(db, planId, userId);
+  if (!loaded) return text(`No plan with id ${planId}. Use list_plans to see the user's plans.`, true);
+  const { plan, role } = loaded;
+  if (!can(role, "edit")) return text(VIEW_ONLY, true);
 
   const result = edit(plan);
   if ("error" in result) return text(result.error, true);
@@ -88,8 +93,9 @@ async function applyEdit(db: Db, userId: string, planId: string, edit: (plan: Pl
   try {
     await savePlan(db, result.plan, userId);
   } catch (error) {
-    // loadPlan already found the plan, so not found here means the user can only view it
-    if (error instanceof PlanNotFoundError) return text("Not saved: the user can view this plan but not edit it.", true);
+    // The user's role changed, or they left the plan, since it was loaded
+    if (error instanceof PlanForbiddenError) return text(VIEW_ONLY, true);
+    if (error instanceof PlanNotFoundError) return text(`No plan with id ${planId}. Use list_plans to see the user's plans.`, true);
     if (error instanceof PlanConflictError) {
       return text("Not saved: the plan changed while saving. Get the plan again and retry.", true);
     }

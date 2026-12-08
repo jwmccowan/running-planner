@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { Check, Ellipsis, Redo2, TriangleAlert, Undo2 } from "lucide-react";
+import { Check, Ellipsis, Eye, Redo2, TriangleAlert, Undo2 } from "lucide-react";
 import type { Activity, ActivityStatus, Plan } from "@/lib/types";
 import {
   applyGeneratedWeek,
@@ -27,6 +27,7 @@ import { suggestedTargetForWeek } from "@/lib/generate-week";
 import { isIsoDate } from "@/lib/dates";
 import { formatPlanRange } from "@/lib/format";
 import { currentWeekStart, planEndDate } from "@/lib/plan-settings";
+import { can, type PlanRole } from "@/lib/roles";
 import { useUndoHistory } from "@/lib/use-undo-history";
 import { deletePlanAction, loadNewerPlanAction, savePlanAction } from "@/app/actions";
 import DayEditorModal from "../DayEditorModal";
@@ -74,25 +75,36 @@ function setAddress(url: string, mode: "push" | "replace") {
 
 // A plan's three tabs share this shell: the plan with its undo history and autosave, the header with the tabs,
 // the dialogs, and on a phone the week sheet and the tab bar. It lives in the plan's layout, so switching tabs
-// keeps unsaved edits and undo
+// keeps unsaved edits and undo. A viewer (role) gets the same plan with no way to change it
 export default function PlanShell({
   plan,
+  role,
   user,
   children,
 }: {
   plan: Plan;
+  role: PlanRole;
   user: { email: string; name: string };
   children: React.ReactNode;
 }) {
   const {
     value: edits,
-    set: setEdits,
+    set: pushEdits,
     reset: resetEdits,
     undo,
     redo,
     canUndo,
     canRedo,
   } = useUndoHistory<PlanEdits>(toEdits(plan));
+  // The server refuses a viewer's save (lib/roles.ts); this keeps a viewer's plan from changing at all, so
+  // there's never anything to save
+  const canEdit = can(role, "edit");
+  const setEdits = useCallback(
+    (change: (prev: PlanEdits) => PlanEdits) => {
+      if (canEdit) pushEdits(change);
+    },
+    [canEdit, pushEdits]
+  );
   const { name, startDate, weekCount, activities, priorWeeklyDistances, priorLongestRun, blockStarts } = edits;
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -136,15 +148,17 @@ export default function PlanShell({
     return () => observer.disconnect();
   }, []);
 
-  // The week and day in the address. A day names its week, so it wins if both are there
+  // The week and day in the address. A day names its week, so it wins if both are there. A viewer has no day
+  // editor, so a day in the address just opens its week
   const weekParam = Number(searchParams.get("week"));
   const dayParam = searchParams.get("day");
-  const editingDate =
+  const dayInPlan =
     isIsoDate(dayParam) && dayParam >= startDate && dayParam <= planEndDate(startDate, weekCount)
       ? dayParam
       : null;
-  const selectedWeek = editingDate
-    ? Math.floor((Date.parse(editingDate) - Date.parse(startDate)) / (7 * 24 * 3600 * 1000))
+  const editingDate = canEdit ? dayInPlan : null;
+  const selectedWeek = dayInPlan
+    ? Math.floor((Date.parse(dayInPlan) - Date.parse(startDate)) / (7 * 24 * 3600 * 1000))
     : Number.isInteger(weekParam) && weekParam >= 1 && weekParam <= weekCount
       ? weekParam - 1
       : null;
@@ -180,6 +194,8 @@ export default function PlanShell({
       editingDate !== null || generatingWeek !== null || loggingId !== null || editingPriorWeeks || editingSettings,
   });
   const hasUnsavedEdits = saveStatus === "unsaved" || saveStatus === "saving" || saveStatus === "failed";
+  // Saving has stopped: the plan changed elsewhere, or you can no longer edit it. Reloading is the way on
+  const stopped = saveStatus === "conflict" || saveStatus === "forbidden";
 
   useEffect(() => {
     if (!hasUnsavedEdits) return;
@@ -242,11 +258,15 @@ export default function PlanShell({
     (date: string) => {
       // On a laptop the panel moves to the day's week first, so it's there when the editor closes
       const index = summaries.findIndex((s) => date >= s.startDate && date <= s.endDate);
+      if (!canEdit) {
+        if (index >= 0 && selectedWeek !== index) openWeek(index);
+        return;
+      }
       if (isDesktop && index >= 0 && selectedWeek !== index) setAddress(`${pathname}?week=${index + 1}`, "replace");
       pushed.current.day = true;
       setAddress(`${pathname}?day=${date}`, "push");
     },
-    [pathname, summaries, selectedWeek, isDesktop]
+    [pathname, summaries, selectedWeek, isDesktop, canEdit, openWeek]
   );
 
   function closeDay() {
@@ -319,15 +339,16 @@ export default function PlanShell({
     currentWeek: currentWeek !== null && currentWeek >= 0 ? currentWeek : null,
     missingPriorWeeks: priorWeeklyDistances.length === 0 || priorLongestRun === null,
     isDesktop,
+    canEdit,
     selectedWeek,
     openWeek,
     closeWeek,
     editDay,
     setStatus,
-    logActivity: setLoggingId,
+    logActivity: (activityId) => canEdit && setLoggingId(activityId),
     moveActivity: handleActivityMove,
-    generateWeek: setGeneratingWeek,
-    editPriorWeeks: () => setEditingPriorWeeks(true),
+    generateWeek: (weekStart) => canEdit && setGeneratingWeek(weekStart),
+    editPriorWeeks: () => canEdit && setEditingPriorWeeks(true),
     editingBlocks,
     setEditingBlocks,
     tabHref,
@@ -370,86 +391,101 @@ export default function PlanShell({
               {formatPlanRange(startDate, planEndDate(startDate, weekCount))} · {weekCount}{" "}
               {weekCount === 1 ? "week" : "weeks"}
             </span>
-            <div className="flex items-center gap-1 md:ml-auto">
-              <button
-                onClick={undo}
-                disabled={!canUndo}
-                aria-label="Undo"
-                title="Undo (Cmd+Z)"
-                className="p-1.5 rounded text-ink-soft hover:bg-surface disabled:opacity-30 disabled:cursor-not-allowed"
-              >
-                <Undo2 size={18} aria-hidden />
-              </button>
-              <button
-                onClick={redo}
-                disabled={!canRedo}
-                aria-label="Redo"
-                title="Redo (Cmd+Shift+Z)"
-                className="p-1.5 rounded text-ink-soft hover:bg-surface disabled:opacity-30 disabled:cursor-not-allowed"
-              >
-                <Redo2 size={18} aria-hidden />
-              </button>
-            </div>
-            {editingBlocks && (
-              <button
-                onClick={() => setEditingBlocks(false)}
-                className="px-2.5 py-1 text-sm rounded-full bg-ink text-paper hover:bg-ink-soft"
-              >
-                Done editing blocks
-              </button>
-            )}
-            <div ref={menuRef} className="relative">
-              <button
-                ref={menuButton}
-                onClick={() => setMenuOpen((prev) => !prev)}
-                aria-label="More actions"
-                title="More actions"
-                aria-expanded={menuOpen}
-                className="p-1.5 rounded text-ink-soft hover:bg-surface"
-              >
-                <Ellipsis size={18} aria-hidden />
-              </button>
-              {menuOpen && (
-                <div className="absolute left-0 md:left-auto md:right-0 top-full mt-1 z-40 w-44 rounded border border-line bg-raised shadow-lg py-1">
-                  {[
-                    { label: "Plan settings", action: () => setEditingSettings(true) },
-                    { label: "Prior weeks", action: () => setEditingPriorWeeks(true) },
-                    {
-                      label: editingBlocks ? "Done editing blocks" : "Edit blocks",
-                      action: () => setEditingBlocks((prev) => !prev),
-                    },
-                  ].map(({ label, action }) => (
-                    <button
-                      key={label}
-                      onClick={() => {
-                        // Focus goes back to the menu button, so a dialog returns it there when it closes
-                        menuButton.current?.focus();
-                        setMenuOpen(false);
-                        action();
-                      }}
-                      className="block w-full text-left px-3 py-2 text-sm hover:bg-surface active:bg-surface"
-                    >
-                      {label}
-                    </button>
-                  ))}
+            {canEdit && (
+              <>
+                <div className="flex items-center gap-1 md:ml-auto">
+                  <button
+                    onClick={undo}
+                    disabled={!canUndo}
+                    aria-label="Undo"
+                    title="Undo (Cmd+Z)"
+                    className="p-1.5 rounded text-ink-soft hover:bg-surface disabled:opacity-30 disabled:cursor-not-allowed"
+                  >
+                    <Undo2 size={18} aria-hidden />
+                  </button>
+                  <button
+                    onClick={redo}
+                    disabled={!canRedo}
+                    aria-label="Redo"
+                    title="Redo (Cmd+Shift+Z)"
+                    className="p-1.5 rounded text-ink-soft hover:bg-surface disabled:opacity-30 disabled:cursor-not-allowed"
+                  >
+                    <Redo2 size={18} aria-hidden />
+                  </button>
                 </div>
-              )}
-            </div>
-            <span
-              role="status"
-              data-save-status={saveStatus}
-              className={`ml-auto md:ml-0 px-1 py-1 text-sm whitespace-nowrap flex items-center gap-1 ${
-                saveStatus === "failed" || saveStatus === "conflict" ? "text-alert font-medium" : "text-faint"
-              }`}
-            >
-              {saveStatus === "saved" && <Check size={14} aria-hidden />}
-              {(saveStatus === "failed" || saveStatus === "conflict") && <TriangleAlert size={14} aria-hidden />}
-              {saveStatus === "saved" ? "Saved" : saveStatus === "failed" || saveStatus === "conflict" ? "Not saved" : "Saving…"}
-            </span>
+                {editingBlocks && (
+                  <button
+                    onClick={() => setEditingBlocks(false)}
+                    className="px-2.5 py-1 text-sm rounded-full bg-ink text-paper hover:bg-ink-soft"
+                  >
+                    Done editing blocks
+                  </button>
+                )}
+                <div ref={menuRef} className="relative">
+                  <button
+                    ref={menuButton}
+                    onClick={() => setMenuOpen((prev) => !prev)}
+                    aria-label="More actions"
+                    title="More actions"
+                    aria-expanded={menuOpen}
+                    className="p-1.5 rounded text-ink-soft hover:bg-surface"
+                  >
+                    <Ellipsis size={18} aria-hidden />
+                  </button>
+                  {menuOpen && (
+                    <div className="absolute left-0 md:left-auto md:right-0 top-full mt-1 z-40 w-44 rounded border border-line bg-raised shadow-lg py-1">
+                      {[
+                        ...(can(role, "settings") ? [{ label: "Plan settings", action: () => setEditingSettings(true) }] : []),
+                        { label: "Prior weeks", action: () => setEditingPriorWeeks(true) },
+                        {
+                          label: editingBlocks ? "Done editing blocks" : "Edit blocks",
+                          action: () => setEditingBlocks((prev) => !prev),
+                        },
+                      ].map(({ label, action }) => (
+                        <button
+                          key={label}
+                          onClick={() => {
+                            // Focus goes back to the menu button, so a dialog returns it there when it closes
+                            menuButton.current?.focus();
+                            setMenuOpen(false);
+                            action();
+                          }}
+                          className="block w-full text-left px-3 py-2 text-sm hover:bg-surface active:bg-surface"
+                        >
+                          {label}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </>
+            )}
+            {canEdit ? (
+              <span
+                role="status"
+                data-save-status={saveStatus}
+                className={`ml-auto md:ml-0 px-1 py-1 text-sm whitespace-nowrap flex items-center gap-1 ${
+                  stopped || saveStatus === "failed" ? "text-alert font-medium" : "text-faint"
+                }`}
+              >
+                {saveStatus === "saved" && <Check size={14} aria-hidden />}
+                {(stopped || saveStatus === "failed") && <TriangleAlert size={14} aria-hidden />}
+                {saveStatus === "saved" ? "Saved" : stopped || saveStatus === "failed" ? "Not saved" : "Saving…"}
+              </span>
+            ) : (
+              <span
+                data-view-only
+                title="You can see this plan but not change it."
+                className="ml-auto px-1 py-1 text-sm whitespace-nowrap flex items-center gap-1 text-muted"
+              >
+                <Eye size={14} aria-hidden />
+                View only
+              </span>
+            )}
           </div>
         </div>
 
-        {(saveStatus === "failed" || reloaded || saveStatus === "conflict") && (
+        {(saveStatus === "failed" || reloaded || stopped) && (
           <div className="px-4 md:px-6 pt-4 flex flex-col gap-3">
             {saveStatus === "failed" && (
               <div className="text-sm border border-alert-line bg-alert-soft rounded p-3 flex items-center gap-3">
@@ -475,6 +511,20 @@ export default function PlanShell({
                   className="ml-auto px-3 py-1 rounded border border-line-strong text-ink hover:bg-paper whitespace-nowrap"
                 >
                   Dismiss
+                </button>
+              </div>
+            )}
+            {saveStatus === "forbidden" && (
+              <div className="text-sm border border-alert-line bg-alert-soft rounded p-3 flex items-center gap-3">
+                <p className="text-alert">
+                  You can no longer change this plan, so your latest changes weren&apos;t saved. Reload to see the plan
+                  as it is.
+                </p>
+                <button
+                  onClick={() => window.location.reload()}
+                  className="ml-auto px-3 py-1 rounded bg-alert text-paper hover:bg-alert-strong whitespace-nowrap"
+                >
+                  Reload
                 </button>
               </div>
             )}
@@ -559,7 +609,7 @@ export default function PlanShell({
             current={{ name, startDate, weekCount, activities, blockStarts }}
             onSave={handleSettingsEdit}
             onClose={() => setEditingSettings(false)}
-            onDelete={() => startDeleting(() => deletePlanAction(plan.id))}
+            onDelete={can(role, "delete") ? () => startDeleting(() => deletePlanAction(plan.id)) : undefined}
             deleting={deleting}
           />
         )}

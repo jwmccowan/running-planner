@@ -32,11 +32,11 @@ describe("0008_gym_no_distance", () => {
     await migrate(db, { migrationsFolder: before });
 
     await db.execute(sql`insert into plans (id, name, start_date, week_count) values ('p', 'Plan', '2026-12-07', 4)`);
-    await db.insert(schema.activities).values([
-      { planId: "p", id: "old-gym", date: "2026-12-08", type: "gym", name: "Gym", distance: 0, intenseDistance: 0 },
-      { planId: "p", id: "new-gym", date: "2026-12-09", type: "gym", name: "Gym" },
-      { planId: "p", id: "run", date: "2026-12-10", type: "run", runType: "easy", name: "Easy", distance: 6, intenseDistance: 1 },
-    ]);
+    // Raw SQL, since the schema has columns added by later migrations
+    await db.execute(sql`insert into activities (plan_id, id, date, type, run_type, name, distance, intense_distance) values
+      ('p', 'old-gym', '2026-12-08', 'gym', null, 'Gym', 0, 0),
+      ('p', 'new-gym', '2026-12-09', 'gym', null, 'Gym', null, null),
+      ('p', 'run', '2026-12-10', 'run', 'easy', 'Easy', 6, 1)`);
 
     await migrate(db, { migrationsFolder: "drizzle" });
 
@@ -48,6 +48,35 @@ describe("0008_gym_no_distance", () => {
       { id: "new-gym", distance: null, intense: null },
       { id: "old-gym", distance: null, intense: null },
       { id: "run", distance: 6, intense: 1 },
+    ]);
+  });
+});
+
+describe("0009_activity_position", () => {
+  it("numbers each plan's existing activities by date, then id", async () => {
+    const db = drizzle(new PGlite(), { schema });
+    const before = migrationsUpTo("0008_gym_no_distance");
+    folders.push(before);
+    await migrate(db, { migrationsFolder: before });
+
+    await db.execute(sql`insert into plans (id, name, start_date, week_count) values ('p', 'Plan', '2026-12-07', 4), ('q', 'Other', '2026-12-07', 4)`);
+    await db.execute(sql`insert into activities (plan_id, id, date, type, name) values
+      ('p', 'b', '2026-12-08', 'gym', 'Gym'),
+      ('p', 'a', '2026-12-09', 'gym', 'Gym'),
+      ('p', 'c', '2026-12-08', 'gym', 'Gym'),
+      ('q', 'z', '2026-12-10', 'gym', 'Gym')`);
+
+    await migrate(db, { migrationsFolder: "drizzle" });
+
+    const rows = await db
+      .select({ plan: schema.activities.planId, id: schema.activities.id, position: schema.activities.position })
+      .from(schema.activities)
+      .orderBy(schema.activities.planId, schema.activities.position);
+    expect(rows).toEqual([
+      { plan: "p", id: "b", position: 0 },
+      { plan: "p", id: "c", position: 1 },
+      { plan: "p", id: "a", position: 2 },
+      { plan: "q", id: "z", position: 0 },
     ]);
   });
 });
