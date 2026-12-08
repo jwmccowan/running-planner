@@ -140,16 +140,25 @@ describe("savePlan", () => {
     ]);
   });
 
-  it("saves gym sessions with no distance, and loads ones saved with a distance before without it", async () => {
+  it("saves gym sessions with no distance", async () => {
     const created = await createPlan(db, fields, ALICE);
     await savePlan(db, { ...created, activities: [gym("new", "2026-12-08")] }, ALICE);
-    await db
-      .insert(schema.activities)
-      .values({ planId: created.id, id: "old", date: "2026-12-09", type: "gym", name: "Gym", distance: 0, intenseDistance: 0 });
 
     const rows = await db.select().from(schema.activities).where(eq(schema.activities.id, "new"));
     expect(rows[0]).toMatchObject({ distance: null, intenseDistance: null });
-    expect((await loadPlan(db, created.id, ALICE))?.activities).toEqual([gym("new", "2026-12-08"), gym("old", "2026-12-09")]);
+    expect((await loadPlan(db, created.id, ALICE))?.activities).toEqual([gym("new", "2026-12-08")]);
+  });
+
+  it("refuses a gym session with a distance, and a run without one, in the database", async () => {
+    const created = await createPlan(db, fields, ALICE);
+    const row = { planId: created.id, date: "2026-12-08", name: "x" };
+    const insert = (values: Omit<typeof schema.activities.$inferInsert, keyof typeof row>) =>
+      db.insert(schema.activities).values({ ...row, ...values });
+
+    await expect(insert({ id: "a", type: "gym", distance: 0, intenseDistance: 0 })).rejects.toThrow();
+    await expect(insert({ id: "b", type: "run", runType: "easy" })).rejects.toThrow();
+    await expect(insert({ id: "c", type: "run", runType: "easy", distance: 6 })).rejects.toThrow();
+    await expect(insert({ id: "d", type: "run", runType: "easy", distance: 6, intenseDistance: 0 })).resolves.not.toThrow();
   });
 
   it("replaces activities on each save", async () => {

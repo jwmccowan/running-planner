@@ -1,0 +1,3 @@
+-- Gym sessions have no distance: clear the ones saved before 0007
+UPDATE "activities" SET "distance" = NULL, "intense_distance" = NULL WHERE "type" = 'gym';--> statement-breakpoint
+ALTER TABLE "activities" ADD CONSTRAINT "activities_distance_on_runs" CHECK (("activities"."distance" is not null) = ("activities"."type" = 'run') and ("activities"."distance" is null) = ("activities"."intense_distance" is null));

@@ -43,7 +43,7 @@ function toActivity(row: ActivityRow): Activity {
     ...(row.notes && { notes: row.notes }),
   };
   if (row.type === "gym") return { ...base, type: "gym" };
-  // The distance columns are only empty on gym sessions
+  // activities_distance_on_runs keeps the distance columns set on runs
   return {
     ...base,
     type: "run",
