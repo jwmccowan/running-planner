@@ -347,11 +347,12 @@ As simple as possible:
 
 The React Compiler memoises components and hooks at build time, so code is written plainly: values computed in the body, handlers inline.
 
-- Don't write `useMemo`, `useCallback` or `memo`. Delete them from code you touch.
+- Don't write `useMemo`, `useCallback` or `memo`. Delete them from code you touch, unless the compiler skips that component or hook (below): there an effect may depend on a value they keep stable, and would re-run on every render without them.
+- Code that breaks without them has a bug to fix, not a reason to keep them: memoising is only ever for speed. The usual causes are an effect doing two jobs (one of them in its cleanup) and event handlers listed as an effect's dependencies, which `useEffectEvent` is for. State that lives outside rendering (a queue, a connection) is often a plain object in `lib/` with a thin hook over it, whose methods are stable without memoising.
 - Optimise only a problem you've seen: profile first. Charts over many weeks are the likeliest place.
-- Follow the Rules of React (no mutating props or state, no reading refs during render, hooks called unconditionally). The compiler skips a component that breaks them.
+- Follow the Rules of React (no mutating props or state, no reading refs during render, hooks called unconditionally). The compiler skips a component that breaks them, one that turns off a `react-hooks` lint rule, and code it can't handle yet (`try … finally`). A skipped component works as written, just without memoising.
 
-**Not set up yet**: it needs `reactCompiler: true` in `next.config.ts` and the `babel-plugin-react-compiler` package. Ask before adding it.
+It's on: `reactCompiler: true` in `next.config.ts`, with the `babel-plugin-react-compiler` package. It skips `PlanTab` and `WeekChart` (each turns off `react-hooks/exhaustive-deps`) and `useAutosave` (`try … finally`). Bring them up to the rules when you touch them, before deleting their memo hooks. `useAutosave` is the case above: its effect's cleanup saves, so it depends on `useCallback`.
 
 ## Types
 
