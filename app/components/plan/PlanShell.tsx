@@ -28,7 +28,7 @@ import { isIsoDate } from "@/lib/dates";
 import { formatPlanRange } from "@/lib/format";
 import { currentWeekStart, planEndDate } from "@/lib/plan-settings";
 import { can, type PlanRole } from "@/lib/roles";
-import { useUndoHistory } from "@/lib/use-undo-history";
+import { useUndoHistory } from "@/app/hooks/useUndoHistory";
 import { deletePlanAction, loadNewerPlanAction, savePlanAction } from "@/app/actions";
 import DayEditorModal from "../DayEditorModal";
 import GenerateWeekModal from "../GenerateWeekModal";
@@ -37,9 +37,9 @@ import PriorWeeksModal from "../PriorWeeksModal";
 import PlanSettingsModal from "../PlanSettingsModal";
 import SiteHeader from "../SiteHeader";
 import { useAutosave } from "../use-autosave";
-import { useToday } from "../use-today";
+import { useToday } from "@/app/hooks/useToday";
 import { PlanContext, tabPath, type PlanContextValue, type PlanTabName } from "./plan-context";
-import { DESKTOP_QUERY, useMediaQuery } from "./use-media-query";
+import { DESKTOP_QUERY, useMediaQuery } from "@/app/hooks/useMediaQuery";
 import { PhoneWeekSheet } from "./WeekSheet";
 
 function toEdits(plan: Plan): PlanEdits {
