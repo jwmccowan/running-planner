@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef } from "react";
+import { useBackdropClose } from "@/app/hooks/useBackdropClose";
 
 // A native modal <dialog>: the browser handles Escape and keeps focus inside, and focus returns to what
 // opened it when the dialog goes away. As a sheet, it slides up from the bottom on a phone, like the week
@@ -21,6 +22,7 @@ export default function Dialog({
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const descriptionId = useId();
+  const closeOnBackdrop = useBackdropClose(onClose);
 
   useEffect(() => {
     const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -37,9 +39,8 @@ export default function Dialog({
       aria-labelledby={titleId}
       aria-describedby={description ? descriptionId : undefined}
       onClose={onClose}
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
+      onPointerDown={closeOnBackdrop.onPointerDown}
+      onClick={closeOnBackdrop.onClick}
       className={`m-auto w-[calc(100%-2rem)] max-w-md max-h-[calc(100%-2rem)] overflow-y-auto rounded-lg border-0 bg-raised text-ink p-0 shadow-xl backdrop:bg-scrim ${
         sheet
           ? "max-md:mb-0 max-md:w-full max-md:max-w-none max-md:max-h-[88dvh] max-md:overscroll-contain max-md:rounded-b-none max-md:rounded-t-2xl max-md:shadow-2xl"

@@ -70,6 +70,29 @@ test("the week sheet closes with Close, Escape or Back, back to the tab", async 
   await expect(page).toHaveURL(new RegExp(`/plans/${plan.id}/insights$`));
 });
 
+test("closing a week opened by a link from its sheet stays on the link's tab, and Back still closes back", async ({ page, signIn, seedPlan }) => {
+  const me = await signIn();
+  const plan = await seedWeek(seedPlan, me);
+  await page.goto(`/plans/${plan.id}`);
+
+  // week 1's long run is a big step, with a link to its chart in Insights
+  await mobileWeek(page, "2026-12-07").click();
+  await phoneSheet(page).locator('[data-big-step="long"]').getByRole("link", { name: "Why?" }).click();
+  await expect(page).toHaveURL(new RegExp(`/plans/${plan.id}/insights\\?week=1#long-run$`));
+  await expect(phoneSheet(page)).toHaveAccessibleName("Week 1, Dec 7 – Dec 13");
+
+  await phoneSheet(page).getByRole("button", { name: "Close" }).click();
+  await expect(phoneSheet(page)).toHaveCount(0);
+  await expect(page).toHaveURL(new RegExp(`/plans/${plan.id}/insights$`));
+
+  // Back goes to the sheet the link was followed from, which still closes back to Plan
+  await page.goBack();
+  await expect(page).toHaveURL(new RegExp(`/plans/${plan.id}\\?week=1$`));
+  await phoneSheet(page).getByRole("button", { name: "Close" }).click();
+  await expect(phoneSheet(page)).toHaveCount(0);
+  await expect(page).toHaveURL(new RegExp(`/plans/${plan.id}$`));
+});
+
 test("form fields are at least 16px so iOS doesn't zoom in when they're focused", async ({ page, signIn, seedPlan }) => {
   const me = await signIn();
   const plan = await seedWeek(seedPlan, me);

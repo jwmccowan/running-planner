@@ -14,6 +14,7 @@ test("growing adds empty weeks; shrinking warns, deletes, and undo brings it bac
   await planAction(page, "Plan settings");
   await dialog(page).locator("input[type=number]").fill("3");
   await expect(dialog(page)).toContainText("1 activity falls outside the plan and will be deleted");
+  await expect(dialog(page)).toContainText("You can undo it.");
   await dialog(page).getByRole("button", { name: "Save and delete 1 activity" }).click();
   await expect(weeks).toHaveCount(3);
 

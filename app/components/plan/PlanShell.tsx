@@ -67,10 +67,38 @@ function tabOf(pathname: string, planId: string): PlanTabName {
 }
 
 // The week sheet and day editor live in the address, so a link or a reload opens the same view, and Back
-// closes them. Next.js follows history.pushState/replaceState without asking the server again
-function setAddress(url: string, mode: "push" | "replace") {
-  if (mode === "push") window.history.pushState(null, "", url);
-  else window.history.replaceState(null, "", url);
+// closes them. Next.js follows history.pushState/replaceState without asking the server again, and keeps
+// whatever state is passed alongside its own
+function replaceAddress(url: string) {
+  window.history.replaceState(keptOpened(url), "", url);
+}
+
+// What the app opened in the current history entry by pushing it, so closing that can go Back to the entry
+// before instead of adding another. It's kept in the entry itself rather than in the component, so it's still
+// right after Back, Forward, a link to another tab or a reload
+type Opened = "week" | "day";
+const OPENED_KEY = "buildweeksOpened";
+
+function openAddress(url: string, opened: Opened) {
+  window.history.pushState({ [OPENED_KEY]: opened }, "", url);
+}
+
+function openedInEntry(): Opened | null {
+  const state: unknown = window.history.state;
+  if (typeof state !== "object" || state === null || !(OPENED_KEY in state)) return null;
+  const opened = (state as Record<typeof OPENED_KEY, unknown>)[OPENED_KEY];
+  return opened === "week" || opened === "day" ? opened : null;
+}
+
+function openedHere(opened: Opened): boolean {
+  return openedInEntry() === opened;
+}
+
+// Moving to another week or day in the same entry keeps it Back-closable; closing everything doesn't
+function keptOpened(url: string): Record<typeof OPENED_KEY, Opened> | null {
+  const opened = openedInEntry();
+  const stillOpen = /[?&](week|day)=/.test(url);
+  return opened && stillOpen ? { [OPENED_KEY]: opened } : null;
 }
 
 // A plan's three tabs share this shell: the plan with its undo history and autosave, the header with the tabs,
@@ -164,7 +192,7 @@ export default function PlanShell({
       : null;
   useEffect(() => {
     if (dayParam && searchParams.has("week")) {
-      setAddress(`${pathname}?day=${dayParam}${window.location.hash}`, "replace");
+      replaceAddress(`${pathname}?day=${dayParam}${window.location.hash}`);
     }
   }, [dayParam, searchParams, pathname]);
 
@@ -227,30 +255,24 @@ export default function PlanShell({
   const current = today ? currentWeekStart(today, startDate, weekCount) : null;
   const currentWeek = current ? summaries.findIndex((s) => s.startDate === current) : null;
 
-  // Whether this tab put the sheet or the day editor in the address, so closing can go Back instead of
-  // adding another entry
-  const pushed = useRef({ week: false, day: false });
-
   const openWeek = useCallback(
     (index: number) => {
       const url = `${pathname}?week=${index + 1}`;
       // On a laptop the panel just follows; on a phone a sheet opens, and Back should close it
       if (isDesktop || searchParams.has("week")) {
-        setAddress(url, "replace");
+        replaceAddress(url);
       } else {
-        pushed.current.week = true;
-        setAddress(url, "push");
+        openAddress(url, "week");
       }
     },
     [pathname, isDesktop, searchParams]
   );
 
   const closeWeek = useCallback(() => {
-    if (pushed.current.week) {
-      pushed.current.week = false;
+    if (openedHere("week")) {
       window.history.back();
     } else {
-      setAddress(pathname, "replace");
+      replaceAddress(pathname);
     }
   }, [pathname]);
 
@@ -262,19 +284,17 @@ export default function PlanShell({
         if (index >= 0 && selectedWeek !== index) openWeek(index);
         return;
       }
-      if (isDesktop && index >= 0 && selectedWeek !== index) setAddress(`${pathname}?week=${index + 1}`, "replace");
-      pushed.current.day = true;
-      setAddress(`${pathname}?day=${date}`, "push");
+      if (isDesktop && index >= 0 && selectedWeek !== index) replaceAddress(`${pathname}?week=${index + 1}`);
+      openAddress(`${pathname}?day=${date}`, "day");
     },
     [pathname, summaries, selectedWeek, isDesktop, canEdit, openWeek]
   );
 
   function closeDay() {
-    if (pushed.current.day) {
-      pushed.current.day = false;
+    if (openedHere("day")) {
       window.history.back();
     } else {
-      setAddress(selectedWeek === null ? pathname : `${pathname}?week=${selectedWeek + 1}`, "replace");
+      replaceAddress(selectedWeek === null ? pathname : `${pathname}?week=${selectedWeek + 1}`);
     }
   }
 

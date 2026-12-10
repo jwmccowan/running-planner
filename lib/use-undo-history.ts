@@ -7,6 +7,12 @@ function isEditableTarget(target: EventTarget | null): boolean {
   return target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName);
 }
 
+// A dialog's changes are based on the plan as it was when the dialog opened, and the Undo and Redo buttons are
+// out of reach behind it, so the shortcut waits until it closes too
+function isDialogOpen(): boolean {
+  return document.querySelector("dialog:modal") !== null;
+}
+
 export function useUndoHistory<T>(initialValue: T) {
   const [history, setHistory] = useState(() => UH.init(initialValue));
 
@@ -29,8 +35,9 @@ export function useUndoHistory<T>(initialValue: T) {
 
   useEffect(() => {
     function handleKeyDown(e: KeyboardEvent) {
-      if (isEditableTarget(e.target)) return;
-      if ((e.metaKey || e.ctrlKey) && e.key === "z") {
+      if (isEditableTarget(e.target) || isDialogOpen()) return;
+      // With Shift held the key is usually "Z", though some browsers on a Mac send "z" with Cmd
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z") {
         if (e.shiftKey) {
           e.preventDefault();
           redo();
