@@ -4,7 +4,7 @@ import Link from "next/link";
 import { formatDistance, formatPlanRange } from "@/lib/format";
 import { planStatus, sortPlanSummaries, thisWeek, type PlanStatus, type PlanSummary } from "@/lib/plan-summary";
 import ThisWeekCard from "./ThisWeekCard";
-import { useToday } from "./use-today";
+import { useToday } from "@/app/hooks/useToday";
 
 const STATUS_LABEL: Record<PlanStatus, string> = {
   current: "Now",
