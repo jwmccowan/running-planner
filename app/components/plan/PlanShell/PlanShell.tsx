@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import Link from "next/link";
-import { usePathname, useSearchParams } from "next/navigation";
 import { Check, Ellipsis, Eye, Redo2, TriangleAlert, Undo2 } from "lucide-react";
 import type { Activity, ActivityStatus, Plan } from "@/lib/types";
 import {
@@ -24,23 +23,23 @@ import { computeWeekSummaries, groupActivitiesByWeek, longRunChecks } from "@/li
 import { bigSteps, missedRunEffects } from "@/lib/big-steps";
 import { blockInfos } from "@/lib/blocks";
 import { suggestedTargetForWeek } from "@/lib/generate-week";
-import { isIsoDate } from "@/lib/dates";
 import { formatPlanRange } from "@/lib/format";
 import { currentWeekStart, planEndDate } from "@/lib/plan-settings";
 import { can, type PlanRole } from "@/lib/roles";
 import { useUndoHistory } from "@/app/hooks/useUndoHistory";
 import { deletePlanAction, loadNewerPlanAction, savePlanAction } from "@/app/actions";
-import DayEditorModal from "../DayEditorModal";
-import GenerateWeekModal from "../GenerateWeekModal";
-import LogActivityDialog from "../LogActivityDialog";
-import PriorWeeksModal from "../PriorWeeksModal";
-import PlanSettingsModal from "../PlanSettingsModal";
-import SiteHeader from "../SiteHeader";
-import { useAutosave } from "../use-autosave";
+import DayEditorModal from "../../DayEditorModal";
+import GenerateWeekModal from "../../GenerateWeekModal";
+import LogActivityDialog from "../../LogActivityDialog";
+import PriorWeeksModal from "../../PriorWeeksModal";
+import PlanSettingsModal from "../../PlanSettingsModal";
+import SiteHeader from "../../SiteHeader";
+import { useAutosave } from "../../use-autosave";
 import { useToday } from "@/app/hooks/useToday";
-import { PlanContext, tabPath, type PlanContextValue, type PlanTabName } from "./plan-context";
+import { PlanContext, type PlanContextValue, type PlanTabName } from "../plan-context";
 import { DESKTOP_QUERY, useMediaQuery } from "@/app/hooks/useMediaQuery";
-import { PhoneWeekSheet } from "./WeekSheet";
+import { PhoneWeekSheet } from "../WeekSheet";
+import { usePlanAddress } from "./usePlanAddress";
 
 function toEdits(plan: Plan): PlanEdits {
   return {
@@ -59,47 +58,6 @@ const TABS: { tab: PlanTabName; label: string }[] = [
   { tab: "plan", label: "Plan" },
   { tab: "insights", label: "Insights" },
 ];
-
-function tabOf(pathname: string, planId: string): PlanTabName {
-  if (pathname.startsWith(`/plans/${planId}/today`)) return "today";
-  if (pathname.startsWith(`/plans/${planId}/insights`)) return "insights";
-  return "plan";
-}
-
-// The week sheet and day editor live in the address, so a link or a reload opens the same view, and Back
-// closes them. Next.js follows history.pushState/replaceState without asking the server again, and keeps
-// whatever state is passed alongside its own
-function replaceAddress(url: string) {
-  window.history.replaceState(keptOpened(url), "", url);
-}
-
-// What the app opened in the current history entry by pushing it, so closing that can go Back to the entry
-// before instead of adding another. It's kept in the entry itself rather than in the component, so it's still
-// right after Back, Forward, a link to another tab or a reload
-type Opened = "week" | "day";
-const OPENED_KEY = "buildweeksOpened";
-
-function openAddress(url: string, opened: Opened) {
-  window.history.pushState({ [OPENED_KEY]: opened }, "", url);
-}
-
-function openedInEntry(): Opened | null {
-  const state: unknown = window.history.state;
-  if (typeof state !== "object" || state === null || !(OPENED_KEY in state)) return null;
-  const opened = (state as Record<typeof OPENED_KEY, unknown>)[OPENED_KEY];
-  return opened === "week" || opened === "day" ? opened : null;
-}
-
-function openedHere(opened: Opened): boolean {
-  return openedInEntry() === opened;
-}
-
-// Moving to another week or day in the same entry keeps it Back-closable; closing everything doesn't
-function keptOpened(url: string): Record<typeof OPENED_KEY, Opened> | null {
-  const opened = openedInEntry();
-  const stillOpen = /[?&](week|day)=/.test(url);
-  return opened && stillOpen ? { [OPENED_KEY]: opened } : null;
-}
 
 // A plan's three tabs share this shell: the plan with its undo history and autosave, the header with the tabs,
 // the dialogs, and on a phone the week sheet and the tab bar. It lives in the plan's layout, so switching tabs
@@ -134,10 +92,9 @@ export default function PlanShell({
     [canEdit, pushEdits]
   );
   const { name, startDate, weekCount, activities, priorWeeklyDistances, priorLongestRun, blockStarts } = edits;
-  const pathname = usePathname();
-  const searchParams = useSearchParams();
-  const activeTab = tabOf(pathname, plan.id);
   const isDesktop = useMediaQuery(DESKTOP_QUERY);
+  const { tab: activeTab, selectedWeek, editingDate, openWeek, closeWeek, editDay, closeDay, tabHref } =
+    usePlanAddress({ planId: plan.id, startDate, weekCount, isDesktop, canEdit });
   const today = useToday(null);
 
   const [generatingWeek, setGeneratingWeek] = useState<string | null>(null);
@@ -175,26 +132,6 @@ export default function PlanShell({
     observer.observe(header);
     return () => observer.disconnect();
   }, []);
-
-  // The week and day in the address. A day names its week, so it wins if both are there. A viewer has no day
-  // editor, so a day in the address just opens its week
-  const weekParam = Number(searchParams.get("week"));
-  const dayParam = searchParams.get("day");
-  const dayInPlan =
-    isIsoDate(dayParam) && dayParam >= startDate && dayParam <= planEndDate(startDate, weekCount)
-      ? dayParam
-      : null;
-  const editingDate = canEdit ? dayInPlan : null;
-  const selectedWeek = dayInPlan
-    ? Math.floor((Date.parse(dayInPlan) - Date.parse(startDate)) / (7 * 24 * 3600 * 1000))
-    : Number.isInteger(weekParam) && weekParam >= 1 && weekParam <= weekCount
-      ? weekParam - 1
-      : null;
-  useEffect(() => {
-    if (dayParam && searchParams.has("week")) {
-      replaceAddress(`${pathname}?day=${dayParam}${window.location.hash}`);
-    }
-  }, [dayParam, searchParams, pathname]);
 
   const savePlanEdits = useCallback(
     (toSave: PlanEdits, version: number) => savePlanAction({ id: plan.id, ...toSave, version }),
@@ -255,49 +192,6 @@ export default function PlanShell({
   const current = today ? currentWeekStart(today, startDate, weekCount) : null;
   const currentWeek = current ? summaries.findIndex((s) => s.startDate === current) : null;
 
-  const openWeek = useCallback(
-    (index: number) => {
-      const url = `${pathname}?week=${index + 1}`;
-      // On a laptop the panel just follows; on a phone a sheet opens, and Back should close it
-      if (isDesktop || searchParams.has("week")) {
-        replaceAddress(url);
-      } else {
-        openAddress(url, "week");
-      }
-    },
-    [pathname, isDesktop, searchParams]
-  );
-
-  const closeWeek = useCallback(() => {
-    if (openedHere("week")) {
-      window.history.back();
-    } else {
-      replaceAddress(pathname);
-    }
-  }, [pathname]);
-
-  const editDay = useCallback(
-    (date: string) => {
-      // On a laptop the panel moves to the day's week first, so it's there when the editor closes
-      const index = summaries.findIndex((s) => date >= s.startDate && date <= s.endDate);
-      if (!canEdit) {
-        if (index >= 0 && selectedWeek !== index) openWeek(index);
-        return;
-      }
-      if (isDesktop && index >= 0 && selectedWeek !== index) replaceAddress(`${pathname}?week=${index + 1}`);
-      openAddress(`${pathname}?day=${date}`, "day");
-    },
-    [pathname, summaries, selectedWeek, isDesktop, canEdit, openWeek]
-  );
-
-  function closeDay() {
-    if (openedHere("day")) {
-      window.history.back();
-    } else {
-      replaceAddress(selectedWeek === null ? pathname : `${pathname}?week=${selectedWeek + 1}`);
-    }
-  }
-
   function handleDayEdit(date: string, updated: Activity[]) {
     setEdits((prev) => replaceDay(prev, date, updated));
     closeDay();
@@ -339,11 +233,6 @@ export default function PlanShell({
     if (!canMoveActivity(edits, activityId, date)) return;
     setEdits((prev) => moveActivity(prev, activityId, date));
   }
-
-  const tabHref = (tab: PlanTabName, week?: number | null, hash = "") => {
-    const w = week === undefined ? (isDesktop ? selectedWeek : null) : week;
-    return `${tabPath(plan.id, tab)}${w !== null && w !== undefined ? `?week=${w + 1}` : ""}${hash}`;
-  };
 
   const value: PlanContextValue = {
     planId: plan.id,
