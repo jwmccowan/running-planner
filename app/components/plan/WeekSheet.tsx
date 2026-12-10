@@ -11,6 +11,7 @@ import type { WeekSummary } from "@/lib/types";
 import { formatIncrease } from "../LongRunMarker";
 import { usePlan } from "./plan-context";
 import { AddPriorWeeksPrompt, Figure, HereTag, RunChip, StatusButton, StepMark } from "./bits";
+import { useBackdropClose } from "@/app/hooks/useBackdropClose";
 
 // "Against the last four", or fewer early in a plan
 function againstLabel(weeks: number): string {
@@ -266,6 +267,7 @@ export function WeekSheet({
 export function PhoneWeekSheet({ index, onClose }: { index: number; onClose: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   const { summaries } = usePlan();
+  const closeOnBackdrop = useBackdropClose(onClose);
   // Focus goes back to whatever opened the sheet (a week card, a chart's week) when it closes
   useEffect(() => {
     const dialog = ref.current;
@@ -285,9 +287,8 @@ export function PhoneWeekSheet({ index, onClose }: { index: number; onClose: () 
         e.preventDefault();
         onClose();
       }}
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
+      onPointerDown={closeOnBackdrop.onPointerDown}
+      onClick={closeOnBackdrop.onClick}
       className="m-0 mt-auto w-full max-w-none max-h-[88dvh] overflow-y-auto overscroll-contain rounded-t-2xl border-0 bg-raised text-ink p-0 shadow-2xl backdrop:bg-scrim/75"
     >
       <div aria-hidden className="mx-auto mt-2 h-1 w-10 rounded-full bg-line-strong" />

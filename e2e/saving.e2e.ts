@@ -156,6 +156,31 @@ test("the undo shortcut leaves text fields alone but undoes the plan elsewhere",
   await expect(page.locator("h1")).toHaveText("Original");
 });
 
+test("the redo shortcut redoes, and neither shortcut changes the plan behind an open dialog", async ({ page, signIn, seedPlan }) => {
+  const plan = await seedPlan(await signIn(), { name: "Original" });
+  await page.goto(`/plans/${plan.id}`);
+  const title = page.locator("h1");
+
+  await planAction(page, "Plan settings");
+  await dialog(page).locator("input:not([type])").fill("Renamed");
+  await dialog(page).getByRole("button", { name: "Save" }).click();
+  await expect(title).toHaveText("Renamed");
+
+  await page.keyboard.press("Control+z");
+  await expect(title).toHaveText("Original");
+  // with Shift held the key is "Z"
+  await page.keyboard.press("Control+Shift+Z");
+  await expect(title).toHaveText("Renamed");
+
+  await planAction(page, "Plan settings");
+  await dialog(page).getByRole("button", { name: "Cancel" }).focus();
+  await page.keyboard.press("Control+z");
+  await page.keyboard.press("Escape");
+  await expect(dialog(page)).toHaveCount(0);
+  await expect(title).toHaveText("Renamed");
+  await expect(header(page).getByRole("button", { name: "Undo" })).toBeEnabled();
+});
+
 test("a failed save keeps the edits, and Retry or the next edit saves them", async ({ page, signIn, seedPlan, dbPlan }) => {
   const me = await signIn();
   const plan = await seedPlan(me, { name: "Original" });

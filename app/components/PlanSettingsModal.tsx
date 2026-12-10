@@ -131,20 +131,19 @@ export default function PlanSettingsModal({
       </div>
 
       {removed.length > 0 && (
-        <div className="mt-4 text-sm border border-alert-line bg-alert-soft rounded p-3">
-          <p className="text-alert font-medium mb-1">
+        <div className="mt-4 text-sm border border-line rounded p-3">
+          <p className="font-medium mb-1">
             {removed.length === 1
               ? "1 activity falls outside the plan and will be deleted:"
               : `${removed.length} activities fall outside the plan and will be deleted:`}
           </p>
-          <ul className="text-alert">
+          <ul>
             {removed.slice(0, MAX_LISTED).map((a) => (
               <li key={a.id}>{describeActivity(a)}</li>
             ))}
           </ul>
-          {removed.length > MAX_LISTED && (
-            <p className="text-alert">and {removed.length - MAX_LISTED} more</p>
-          )}
+          {removed.length > MAX_LISTED && <p>and {removed.length - MAX_LISTED} more</p>}
+          <p className="mt-2 text-muted">You can undo it.</p>
         </div>
       )}
 
@@ -179,7 +178,7 @@ export default function PlanSettingsModal({
             Cancel
           </Button>
           <Button
-            variant={removed.length > 0 ? "danger" : "primary"}
+            variant="primary"
             onClick={handleSave}
             disabled={!preview || !nameValid}
           >

@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { expect, header, phoneSheet, run, sheet, stat, test, waitForSave, week } from "./support/fixtures";
+import { day, expect, header, phoneSheet, run, sheet, stat, test, waitForSave, week } from "./support/fixtures";
 
 const chart = (page: Page) => page.locator("[data-load-chart]");
 const card = (page: Page, name: string) => page.locator(`[data-today-card="${name}"]:visible`);
@@ -7,6 +7,17 @@ const card = (page: Page, name: string) => page.locator(`[data-today-card="${nam
 test.describe("a plan that's under way", () => {
   // Thursday of week 2 of a plan starting 2026-12-07
   test.use({ today: "2026-12-17" });
+
+  test("a page left open overnight moves today on when you come back to it", async ({ page, signIn, seedPlan }) => {
+    const plan = await seedPlan(await signIn(), { weekCount: 8 });
+    await page.goto(`/plans/${plan.id}`);
+    await expect(day(page, "2026-12-17")).toHaveAttribute("aria-current", "date");
+
+    await page.clock.setSystemTime(new Date("2026-12-18T12:00:00Z"));
+    await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+    await expect(day(page, "2026-12-18")).toHaveAttribute("aria-current", "date");
+    await expect(day(page, "2026-12-17")).not.toHaveAttribute("aria-current");
+  });
 
   test("home leads with this week: what's been run and what's on today, or next", async ({ page, signIn, seedPlan }) => {
     const me = await signIn();
