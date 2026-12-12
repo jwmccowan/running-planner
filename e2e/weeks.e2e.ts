@@ -26,7 +26,7 @@ test("prior weeks feed the first week's 4-week average", async ({ page, signIn, 
 
   // each dialog save is its own undo step
   await header(page).getByRole("button", { name: "Undo" }).click();
-  await expect(stat(sheet(page), "longest")).toHaveText("Long run10 km");
+  await expect(stat(sheet(page), "longest")).toHaveText("Long run10 km100% of the week");
   await header(page).getByRole("button", { name: "Undo" }).click();
   await expect(stat(sheet(page), "acute")).toContainText("—");
   await header(page).getByRole("button", { name: "Redo" }).click();
@@ -61,7 +61,7 @@ test("runs over 10% and 30% longer than the previous 6 weeks' longest are flagge
   await expect(week(page, "2026-12-14").getByRole("img", { name: "Long run 19 km, a big step" })).toBeVisible();
 
   await openWeek(page, "2026-12-14");
-  await expect(stat(sheet(page), "longest")).toContainText("+12% on your last 6 weeks");
+  await expect(stat(sheet(page), "longest")).toContainText("100% of the week · +12% on your last 6 weeks");
   await expect(stat(sheet(page), "longest").locator("> div").nth(1)).toHaveClass(/text-warning/);
   // with the distance that fits, and a link to the chart that explains it
   await expect(sheet(page).locator('[data-big-step="long"]')).toContainText(
