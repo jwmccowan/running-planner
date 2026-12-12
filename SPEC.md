@@ -142,7 +142,7 @@ On a laptop the tabs are in the header; on a phone they're a bar at the bottom o
 
 - **Ran** (with "of 36 km planned", and "35 km if the rest goes to plan" in the current week) once a week has runs marked done or missed, or in the current week; else **Planned** with its change on last week
 - **Against the last four**: acute distance as a percentage of chronic distance, with chronic distance and the words for the level ("inside your range", "above your range by 2.2 km", "below your range"), and "120% as planned" when the weeks before were lighter than planned by 5 points or more. "Against the last 2 weeks" with less history; "—" with none, and week 1 prompts to add prior weeks
-- **Long run**, with its increase on the last 6 weeks
+- **Long run**, with its share of the week's distance ("39% of the week") and its increase on the last 6 weeks
 - **Easy**: percent easy, with the 80% target
 - The effect of missed runs (see below), the week's big steps with the distance that fits and "Why?" (a link to the chart in Insights), every activity with its status button (tapping one opens its day), a strip to edit any day, and **Generate week…** (turned off, with the reason, once the week has runs marked done or missed)
 
