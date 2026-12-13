@@ -28,6 +28,10 @@ function WeekFigures({ summary, current }: { summary: WeekSummary; current: bool
   const planned = summary.plannedChronicDistance ? (summary.acuteDistance / summary.plannedChronicDistance) * 100 : null;
   const check = summary.longestRunCheck;
   const longLevel = check && check.level !== "ok" ? check.level : null;
+  const longShare =
+    summary.acuteDistance > 0 ? `${Math.round((summary.longestRun / summary.acuteDistance) * 100)}% of the week` : null;
+  const longIncrease = check ? `${formatIncrease(check)} on your last ${config.longRunLookbackWeeks} weeks` : null;
+  const longSub = [longShare, longIncrease].filter((part) => part !== null).join(" · ") || undefined;
   const stillToRun = summary.acuteDistance - summary.ranDistance;
 
   const ranFigure =
@@ -90,7 +94,7 @@ function WeekFigures({ summary, current }: { summary: WeekSummary; current: bool
             {formatDistance(summary.longestRun)}
           </>
         }
-        sub={check ? `${formatIncrease(check)} on your last ${config.longRunLookbackWeeks} weeks` : undefined}
+        sub={longSub}
       />
       <Figure
         name="easy"
