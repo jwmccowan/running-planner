@@ -1,11 +1,15 @@
 import { config } from "./config";
 import { addDays } from "./dates";
-import type { Run, WeekSummary } from "./types";
+import type { Run, RunType, WeekSummary } from "./types";
 
-type Slot = { day: number; kind: "long" | "workout" | "easy"; share: number }; // day: 0 = Monday
+type Kind = "long" | "workout" | "medium" | "easy";
+// day: 0 = Monday. share: the run's share of the week. The workout's size comes from its intense part, and
+// runs with no share split what's left of the week evenly
+type Slot = { day: number; kind: Kind; share?: number };
 
-// Each run's share of the week, from hand-made plans. Monday is always a rest day, and the
-// workout is about the size of an easy run.
+// Monday is always a rest day. Up to 3 runs the long run takes a big share, since there are few runs to spread the
+// week over; from 4 it's about a third. A medium run, about half the long run or more, gives 4 and 5 runs a shape
+// between the long run and the easy runs; at 6 runs the workout does that, and the rest are easy
 const SHAPES = {
   1: [{ day: 6, kind: "long", share: 1 }],
   2: [
@@ -13,47 +17,68 @@ const SHAPES = {
     { day: 6, kind: "long", share: 0.55 },
   ],
   3: [
-    { day: 2, kind: "workout", share: 0.25 },
-    { day: 4, kind: "easy", share: 0.33 },
-    { day: 6, kind: "long", share: 0.42 },
+    { day: 2, kind: "workout" },
+    { day: 4, kind: "easy" },
+    { day: 6, kind: "long", share: 0.47 },
   ],
   4: [
-    { day: 1, kind: "easy", share: 0.24 },
-    { day: 3, kind: "easy", share: 0.19 },
-    { day: 4, kind: "workout", share: 0.22 },
+    { day: 1, kind: "medium" },
+    { day: 3, kind: "easy", share: 0.18 },
+    { day: 4, kind: "workout" },
     { day: 6, kind: "long", share: 0.35 },
   ],
   5: [
-    { day: 1, kind: "easy", share: 0.185 },
-    { day: 2, kind: "workout", share: 0.185 },
-    { day: 4, kind: "easy", share: 0.185 },
-    { day: 5, kind: "easy", share: 0.145 },
-    { day: 6, kind: "long", share: 0.3 },
+    { day: 1, kind: "medium", share: 0.2 },
+    { day: 2, kind: "workout" },
+    { day: 4, kind: "easy" },
+    { day: 5, kind: "easy" },
+    { day: 6, kind: "long", share: 0.32 },
   ],
   6: [
-    { day: 1, kind: "easy", share: 0.165 },
-    { day: 2, kind: "workout", share: 0.165 },
-    { day: 3, kind: "easy", share: 0.12 },
-    { day: 4, kind: "easy", share: 0.165 },
-    { day: 5, kind: "easy", share: 0.115 },
-    { day: 6, kind: "long", share: 0.27 },
+    { day: 1, kind: "easy" },
+    { day: 2, kind: "workout" },
+    { day: 3, kind: "easy" },
+    { day: 4, kind: "easy" },
+    { day: 5, kind: "easy" },
+    { day: 6, kind: "long", share: 0.32 },
   ],
 } satisfies Record<number, Slot[]>;
 
 export type RunCount = keyof typeof SHAPES;
 export const RUN_COUNTS = Object.keys(SHAPES).map(Number) as RunCount[];
 
-const NAMES: Record<Slot["kind"], string> = {
+const NAMES: Record<Kind, string> = {
   long: "Long run",
   workout: "Workout",
+  medium: "Medium run",
   easy: "Easy run",
 };
 
-// A workout's warm-up and cool-down are each this long, by workout distance; the rest is intense
-function warmupFor(workout: number): number {
-  if (workout < 6) return 1;
-  if (workout < 11) return 1.5;
-  return 2;
+const RUN_TYPES = {
+  long: "long",
+  workout: "workout",
+  medium: "easy",
+  easy: "easy",
+} satisfies Record<Kind, RunType>;
+
+// The intense part of a workout, as a share of the week
+const WORKOUT_INTENSE_SHARE = 0.15;
+
+// A workout's warm-up and cool-down are each this long, by the length of its intense part, and never longer than
+// the intense part itself, so a tiny week's workout doesn't outgrow the week
+function warmupFor(intense: number): number {
+  const step = intense < 5 ? 1 : intense < 9 ? 1.5 : 2;
+  return Math.min(step, Math.floor(intense * 2) / 2);
+}
+
+// Each run's distance before rounding: its share of the week, the workout's intense part with its warm-up and
+// cool-down, and an even split of what's left for runs with no share
+function plannedDistances(km: number, slots: Slot[], warmup: number): number[] {
+  const workout = WORKOUT_INTENSE_SHARE * km + 2 * warmup;
+  const set = slots.map((slot) => (slot.kind === "workout" ? workout : slot.share === undefined ? null : slot.share * km));
+  const rest = km - set.reduce<number>((sum, d) => sum + (d ?? 0), 0);
+  const restCount = set.filter((d) => d === null).length;
+  return set.map((d) => d ?? Math.max(0, rest / restCount));
 }
 
 function roundHalf(km: number): number {
@@ -70,6 +95,18 @@ function splitByShares(km: number, shares: number[]): number[] {
   const byRemainder = exact.map((e, i) => i).sort((a, b) => exact[b] - parts[b] - (exact[a] - parts[a]));
   byRemainder.slice(0, leftover).forEach((i) => parts[i]++);
   return parts.map((p) => p / 2);
+}
+
+// In a week too small for its runs, a run left with nothing gets 0.5 km from the longest
+function atLeastHalfKm(distances: number[]): number[] {
+  const result = [...distances];
+  for (let i = result.indexOf(0); i !== -1; i = result.indexOf(0)) {
+    const longest = result.indexOf(Math.max(...result));
+    if (result[longest] <= 0.5) break;
+    result[longest] -= 0.5;
+    result[i] = 0.5;
+  }
+  return result;
 }
 
 // Runs this long or longer are whole km, so an out-and-back turns at a whole km
@@ -114,7 +151,8 @@ export function suggestedTargetForWeek(
   return suggestedWeekTarget(earlier.slice(-2), summaries[index].chronicDistance);
 }
 
-// One week of runs adding up to targetKm (rounded to 0.5 km), split by each run's share
+// One week of runs adding up to targetKm (rounded to 0.5 km): the long run, medium and easy runs by their share of
+// the week, the workout by its intense part plus warm-up and cool-down
 export function generateWeek(
   weekStart: string,
   targetKm: number,
@@ -122,14 +160,17 @@ export function generateWeek(
   newId: () => string = () => crypto.randomUUID()
 ): Run[] {
   const slots: Slot[] = SHAPES[runCount];
-  const distances = wholeLongRuns(splitByShares(targetKm, slots.map((s) => s.share)));
+  const warmup = warmupFor(WORKOUT_INTENSE_SHARE * targetKm);
+  const planned = plannedDistances(targetKm, slots, warmup);
+  const plannedTotal = planned.reduce((sum, d) => sum + d, 0);
+  const distances = wholeLongRuns(atLeastHalfKm(splitByShares(targetKm, planned.map((d) => d / plannedTotal))));
   return slots.map((slot, i) => ({
     id: newId(),
     name: NAMES[slot.kind],
     date: addDays(weekStart, slot.day),
     distance: distances[i],
-    intenseDistance: slot.kind === "workout" ? Math.max(0, distances[i] - 2 * warmupFor(distances[i])) : 0,
+    intenseDistance: slot.kind === "workout" ? Math.max(0, distances[i] - 2 * warmup) : 0,
     type: "run",
-    runType: slot.kind,
+    runType: RUN_TYPES[slot.kind],
   }));
 }

@@ -223,21 +223,23 @@ Edits save themselves about a second after the last one (undo and redo too), so 
 
 The week sheet has **Generate week…**, which fills the week with runs. The user picks the number of runs (1–6, default 4) and a weekly distance, prefilled with the bigger of the last two weeks plus 7.5%, capped at the top of the ideal acute range (chronic distance × 1.3), and blank with no history. Taking the bigger of two weeks means a single down week doesn't pull the next week down; the cap stops a week from growing too far past what the runner is used to. Prior weekly distances count as earlier weeks.
 
-The distance is split by each run's share of the week. There's no adjustment for history: the week summary and long-run check already flag a week or run that grows too fast.
+The long run, and the medium and easy runs with a share, get their share of the week; the workout is its intense part plus a warm-up and cool-down; and runs with no share split what's left evenly. There's no adjustment for history: the week summary and long-run check already flag a week or run that grows too fast.
 
-| Runs | Long (Sun) | Workout (Wed; Fri with 4 runs) | Easy |
-| ---- | ---------- | ------------- | ---- |
-| 1    | 100%       |               | |
-| 2    | 55%        |               | 45% (Wed) |
-| 3    | 42%        | 25%           | 33% (Fri) |
-| 4    | 35%        | 22% (Fri)     | 24% (Tue), 19% (Thu) |
-| 5    | 30%        | 18.5%         | 18.5% (Tue), 18.5% (Fri), 14.5% (Sat) |
-| 6    | 27%        | 16.5%         | 16.5% (Tue), 12% (Thu), 16.5% (Fri), 11.5% (Sat) |
+| Runs | Long (Sun) | Workout | Medium (Tue) | Easy |
+| ---- | ---------- | ------- | ------------ | ---- |
+| 1    | 100%       |         |              | |
+| 2    | 55%        |         |              | 45% (Wed) |
+| 3    | 47%        | Wed     |              | the rest (Fri) |
+| 4    | 35%        | Fri     | the rest     | 18% (Thu) |
+| 5    | 32%        | Wed     | 20%          | the rest, split evenly (Fri, Sat) |
+| 6    | 32%        | Wed     |              | the rest, split evenly (Tue, Thu, Fri, Sat) |
 
-The shares for 3–5 runs come from hand-made plans; 6 runs is extrapolated.
+With 43 km, that's 10 (7 intense), 13 and 20 km for 3 runs; 11, 8, 9 (6) and 15 km for 4; 8, 9 (6), 6, 6 and 14 km for 5.
 
-- **Workout**: about the size of an easy run. Its warm-up and cool-down are 1 km each (workouts under 6 km), 1.5 km (under 11 km) or 2 km; the rest is intense.
-- Distances are multiples of 0.5 km and add up exactly to the target (rounded to 0.5 km). Each run gets its share rounded down, and the leftover goes to the runs that lost the most to rounding. Runs of 8 km or more are then rounded down to whole km (so an out-and-back turns at a whole km), and each spare 0.5 km goes to the first of: a 7.5 km run, the shortest run it makes whole, the shortest run under 8 km, the shortest run.
+- **Long run**: with few runs it takes a big share, since there's little else to spread the week over; from 4 runs it's about a third, and dips a little at 5 and 6 so the other runs keep a useful length.
+- **Medium run**: at 4 and 5 runs, an easy run of over half the long run gives the week a shape between the long run and the short runs. At 6 runs the workout does that, and the rest are easy, since 6 runs is mostly a quick way to fill a week.
+- **Workout**: its intense part is 15% of the week. The warm-up and cool-down are 1 km each (intense part under 5 km), 1.5 km (under 9 km) or 2 km, and never longer than the intense part, so a tiny week's workout doesn't outgrow it. With them, a workout is about 20–23% of the week, and the week is about 85% easy.
+- Distances are multiples of 0.5 km and add up exactly to the target (rounded to 0.5 km). Each run gets its distance rounded down, and the leftover goes to the runs that lost the most to rounding; in a week too small for its runs, a run left with nothing gets 0.5 km from the longest. Runs of 8 km or more are then rounded down to whole km (so an out-and-back turns at a whole km), and each spare 0.5 km goes to the first of: a 7.5 km run, the shortest run it makes whole, the shortest run under 8 km, the shortest run.
 - Generating replaces every activity in the week, gym included. The dialog warns first if there are any. It's one undoable edit, and the runs can be moved or edited like any others.
 - A week with activities marked done or missed can't be generated, so what was run isn't lost; the dialog says so.
 
