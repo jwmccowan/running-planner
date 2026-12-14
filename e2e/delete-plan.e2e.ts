@@ -20,7 +20,8 @@ test("the owner can delete a plan after confirming, which frees a slot under the
   await dialog(page).getByRole("button", { name: "Delete plan" }).click();
 
   await expect(page).toHaveURL(/\/$/);
-  await expect(page.getByRole("link", { name: /Keep me/ })).toBeVisible();
+  // In the list, not a This week card the server may render with its own date before the page hydrates
+  await expect(page.getByRole("listitem").getByRole("link", { name: /Keep me/ })).toBeVisible();
   await expect(page.getByText("Delete me")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "+ New plan" })).toBeEnabled();
   await expect(dbPlan(doomed.id, me)).rejects.toThrow("not found");

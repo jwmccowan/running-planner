@@ -29,9 +29,10 @@ test("you only see and open your own plans", async ({ page, signIn, seedPlan }) 
   const alicePlan = await seedPlan(alice, { name: "Alice's plan" });
   await seedPlan(bob, { name: "Bob's plan" });
 
-  // signed in as Bob (the last signIn)
+  // signed in as Bob (the last signIn). In the list: the server renders home with its own (real) date, so until
+  // the page hydrates with the test's date, a plan on the seeded dates can also have a This week card
   await page.goto("/");
-  await expect(page.getByRole("link", { name: /Bob's plan/ })).toBeVisible();
+  await expect(page.getByRole("listitem").getByRole("link", { name: /Bob's plan/ })).toBeVisible();
   await expect(page.getByText("Alice's plan")).toHaveCount(0);
 
   const response = await page.goto(`/plans/${alicePlan.id}`);
