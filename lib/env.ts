@@ -10,7 +10,7 @@ export function assertServerEnv(): void {
   maxPlansPerUser();
 }
 
-const DEFAULT_MAX_PLANS_PER_USER = 2;
+const DEFAULT_MAX_PLANS_PER_USER = 6;
 
 // How many plans a user can own. A value that isn't a whole number (e.g. "abc", which would be NaN and turn
 // the cap off) is an error rather than no cap
