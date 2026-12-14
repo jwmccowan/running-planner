@@ -13,7 +13,6 @@ import { isRun, type Activity, type Run } from "@/lib/types";
 import { usePlan } from "./plan-context";
 import { RunChip, runName } from "./bits";
 import { distanceLabel } from "../DayCell";
-import { WeekSheet } from "./WeekSheet";
 
 // "Friday, Dec 4"
 function dayTitle(date: string): string {
@@ -177,7 +176,7 @@ const EDGE = {
 const BACKLOG_DAYS = 3;
 
 export default function TodayTab() {
-  const { edits, summaries, today, currentWeek, selectedWeek, editDay, canEdit } = usePlan();
+  const { edits, today, currentWeek, editDay, canEdit } = usePlan();
   const { startDate, weekCount, activities } = edits;
   const sorted = [...activities].sort((a, b) => a.date.localeCompare(b.date));
   const before = today ? sorted.filter((a) => a.date < today) : [];
@@ -209,7 +208,6 @@ export default function TodayTab() {
   // Only the first Log… on the page is volt: today's first activity to log, or else the oldest before today
   const primaryId = (todays.find((a) => a.status === undefined) ?? (upcoming ? undefined : unlogged[0]))?.id;
   const next = sorted.filter(isRun).find((a) => a.date > today && a.status === undefined);
-  const sheetWeek = selectedWeek ?? currentWeek ?? (finished ? summaries.length - 1 : 0);
 
   let heading: React.ReactNode;
   if (upcoming) {
@@ -241,79 +239,74 @@ export default function TodayTab() {
   }
 
   return (
-    <div className="md:grid md:grid-cols-[minmax(0,24rem)_minmax(0,1fr)] md:items-start">
-      <div className="flex flex-col gap-3 p-4 md:border-r border-line md:min-h-[calc(100dvh-var(--plan-header))]">
-        <div className="mb-1">{heading}</div>
+    <div className="flex flex-col gap-3 p-4 md:max-w-xl">
+      <div className="mb-1">{heading}</div>
 
-        {!upcoming && !finished && (
-          <Card title="Today" name="today">
-            {todays.length === 0 ? (
-              <div className="flex items-center justify-between gap-3 text-sm">
-                <span className="text-muted">Nothing planned today.</span>
-                {canEdit && (
-                  <button onClick={() => editDay(today)} className="link font-semibold">
-                    Add a run
-                  </button>
-                )}
-              </div>
-            ) : (
-              <div className="flex flex-col gap-2">
-                {todays.map((a) => (
-                  <LogRow key={a.id} activity={a} primary={a.id === primaryId} />
-                ))}
-              </div>
-            )}
-          </Card>
-        )}
+      {!upcoming && !finished && (
+        <Card title="Today" name="today">
+          {todays.length === 0 ? (
+            <div className="flex items-center justify-between gap-3 text-sm">
+              <span className="text-muted">Nothing planned today.</span>
+              {canEdit && (
+                <button onClick={() => editDay(today)} className="link font-semibold">
+                  Add a run
+                </button>
+              )}
+            </div>
+          ) : (
+            <div className="flex flex-col gap-2">
+              {todays.map((a) => (
+                <LogRow key={a.id} activity={a} primary={a.id === primaryId} />
+              ))}
+            </div>
+          )}
+        </Card>
+      )}
 
-        {!upcoming && (
-          <Card title="Not logged yet" name="not-logged">
-            {backlogDays.length > 0 && (
-              <div className="flex flex-col gap-3">
-                {backlogDays.map((date) => (
-                  <section key={date} data-backlog-day={date} aria-label={formatDay(date)} className="flex flex-col gap-2">
-                    <h3 className="text-sm text-ink">{formatDay(date)}</h3>
-                    {kept
-                      .filter((a) => a.date === date)
-                      .map((a) => (
-                        <LogRow key={a.id} activity={a} primary={a.id === primaryId} />
-                      ))}
-                  </section>
-                ))}
-              </div>
-            )}
-            {moreDays > 0 && (
-              <p className="mt-3 text-xs text-muted">
-                {moreDays} more {moreDays === 1 ? "day" : "days"} not logged
-              </p>
-            )}
-            {unloggedDays.length === 0 && (
-              <p className={`text-sm text-muted ${backlogDays.length > 0 ? "mt-3" : ""}`}>Everything before today is logged.</p>
-            )}
-          </Card>
-        )}
+      {!upcoming && (
+        <Card title="Not logged yet" name="not-logged">
+          {backlogDays.length > 0 && (
+            <div className="flex flex-col gap-3">
+              {backlogDays.map((date) => (
+                <section key={date} data-backlog-day={date} aria-label={formatDay(date)} className="flex flex-col gap-2">
+                  <h3 className="text-sm text-ink">{formatDay(date)}</h3>
+                  {kept
+                    .filter((a) => a.date === date)
+                    .map((a) => (
+                      <LogRow key={a.id} activity={a} primary={a.id === primaryId} />
+                    ))}
+                </section>
+              ))}
+            </div>
+          )}
+          {moreDays > 0 && (
+            <p className="mt-3 text-xs text-muted">
+              {moreDays} more {moreDays === 1 ? "day" : "days"} not logged
+            </p>
+          )}
+          {unloggedDays.length === 0 && (
+            <p className={`text-sm text-muted ${backlogDays.length > 0 ? "mt-3" : ""}`}>Everything before today is logged.</p>
+          )}
+        </Card>
+      )}
 
-        {currentWeek !== null && (
-          <div className="md:hidden">
-            <ThisWeekCard index={currentWeek} />
-          </div>
-        )}
+      {currentWeek !== null && (
+        <div className="md:hidden">
+          <ThisWeekCard index={currentWeek} />
+        </div>
+      )}
 
-        {next && !finished && (
-          <Card title="Next" name="next">
-            <NextRun activity={next} />
-          </Card>
-        )}
+      {next && !finished && (
+        <Card title="Next" name="next">
+          <NextRun activity={next} />
+        </Card>
+      )}
 
-        {finished && (
-          <p className="text-sm text-muted">
-            Insights shows how the plan went: what you ran against the plan, and how it built.
-          </p>
-        )}
-      </div>
-      <div className="hidden md:block p-4 lg:p-6 max-w-2xl">
-        {summaries.length > 0 && <WeekSheet index={Math.min(sheetWeek, summaries.length - 1)} where="today" />}
-      </div>
+      {finished && (
+        <p className="text-sm text-muted">
+          Insights shows how the plan went: what you ran against the plan, and how it built.
+        </p>
+      )}
     </div>
   );
 }

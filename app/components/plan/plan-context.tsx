@@ -30,6 +30,8 @@ export type PlanContextValue = {
 
   // The week in the address (?week=, or the week of ?day=), as an index
   selectedWeek: number | null;
+  // The week in the laptop's panel, the same on every tab: the week in the address, else this week, else week 1
+  shownWeek: number;
   // On a laptop the week shows in a panel and the address is replaced; on a phone a sheet opens over the tab,
   // and Back closes it
   openWeek: (index: number) => void;

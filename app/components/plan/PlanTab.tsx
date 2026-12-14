@@ -12,7 +12,6 @@ import DayCell from "../DayCell";
 import PlanLoadChart from "./LoadChart";
 import { usePlan } from "./plan-context";
 import { AddPriorWeeksPrompt, HereTag, RunChip, StepMark, WeekTotal } from "./bits";
-import { WeekSheet } from "./WeekSheet";
 
 const SHOWN_STEPS = 3;
 
@@ -282,8 +281,8 @@ function WeekCards() {
 // The Plan tab: big steps, the load chart, then the weeks. On a laptop the week sheet is a panel beside the
 // calendar, so the weeks stay in view; on a phone it slides up over the tab
 export default function PlanTab() {
-  const { summaries, selectedWeek, currentWeek, openWeek, isDesktop, today } = usePlan();
-  const shown = selectedWeek ?? currentWeek ?? 0;
+  const { summaries, selectedWeek, shownWeek, currentWeek, openWeek, isDesktop, today } = usePlan();
+  useFollowWeek(isDesktop ? summaries[shownWeek]?.startDate : undefined);
 
   // A plan under way opens at this week (or the week in the address, e.g. from Today's Next), once the browser
   // knows the date
@@ -305,36 +304,31 @@ export default function PlanTab() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [today, isDesktop]);
 
-  function selectFromChart(index: number) {
-    openWeek(index);
-    if (isDesktop) scrollToWeek(summaries[index]?.startDate, false);
-  }
-
   return (
-    <div className="md:grid md:grid-cols-[minmax(0,1fr)_22rem] lg:grid-cols-[minmax(0,1fr)_24rem]">
-      <div className="min-w-0 md:border-r border-line">
-        <div className="px-4 md:px-6 pt-4 pb-4 flex flex-col gap-4">
-          <BigStepLines />
-          <PlanLoadChart onSelect={selectFromChart} />
-        </div>
-        <div className="hidden md:block">
-          <Calendar shown={shown} />
-        </div>
-        <div className="md:hidden px-4">
-          <WeekCards />
-        </div>
+    <>
+      <div className="px-4 md:px-6 pt-4 pb-4 flex flex-col gap-4">
+        <BigStepLines />
+        <PlanLoadChart onSelect={openWeek} />
       </div>
-      <aside
-        aria-label="Week"
-        data-week-panel
-        className="hidden md:block sticky self-start overflow-y-auto p-4 lg:p-5"
-        style={{ top: "var(--plan-header)", maxHeight: "calc(100dvh - var(--plan-header))" }}
-      >
-        {summaries.length > 0 && <WeekSheet index={Math.min(shown, summaries.length - 1)} where="plan" />}
-      </aside>
-    </div>
+      <div className="hidden md:block">
+        <Calendar shown={shownWeek} />
+      </div>
+      <div className="md:hidden px-4">
+        <WeekCards />
+      </div>
+    </>
   );
 }
+
+// Keeps the panel's week in view in the calendar as it changes (‹ and › in the panel, a week in the load chart)
+const useFollowWeek = (weekStart: string | undefined) => {
+  const followed = useRef(weekStart);
+  useEffect(() => {
+    if (weekStart === followed.current) return;
+    followed.current = weekStart;
+    scrollToWeek(weekStart, false);
+  }, [weekStart]);
+};
 
 // Scrolls a week's row (or card) to just below the sticky header and weekday row
 function scrollToWeek(weekStart: string | undefined, instant: boolean) {

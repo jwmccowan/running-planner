@@ -31,6 +31,7 @@ import SaveBanners from "./SaveBanners";
 import SaveStatus from "./SaveStatus";
 import UndoRedo from "./UndoRedo";
 import ViewOnlyTag from "./ViewOnlyTag";
+import WeekPanel from "./WeekPanel";
 import type { OpenDialog } from "./openDialog";
 import { toEdits } from "./toEdits";
 import { usePlanAddress } from "./usePlanAddress";
@@ -43,8 +44,8 @@ export type PlanShellProps = {
 };
 
 // A plan's three tabs share this shell: the plan with its undo history and autosave, the header with the tabs,
-// the dialogs, and on a phone the week sheet and the tab bar. It lives in the plan's layout, so switching tabs
-// keeps unsaved edits and undo. A viewer (role) gets the same plan with no way to change it
+// the dialogs, the week panel on a laptop, and on a phone the week sheet and the tab bar. It lives in the plan's
+// layout, so switching tabs keeps unsaved edits and undo. A viewer (role) gets the same plan with no way to change it
 const PlanShell = ({ plan, role, user, children }: PlanShellProps) => {
   const { value: edits, set: pushEdits, reset: resetEdits, undo, redo, canUndo, canRedo } =
     useUndoHistory<PlanEdits>(toEdits(plan));
@@ -104,6 +105,7 @@ const PlanShell = ({ plan, role, user, children }: PlanShellProps) => {
   const byWeek = groupActivitiesByWeek(activities);
   const current = today ? currentWeekStart(today, startDate, weekCount) : null;
   const currentWeek = current ? summaries.findIndex((s) => s.startDate === current) : -1;
+  const shownWeek = selectedWeek ?? (currentWeek >= 0 ? currentWeek : 0);
 
   const openDialogIfEditor = (dialog: OpenDialog) => {
     if (canEdit) setOpenDialog(dialog);
@@ -143,6 +145,7 @@ const PlanShell = ({ plan, role, user, children }: PlanShellProps) => {
     isDesktop,
     canEdit,
     selectedWeek,
+    shownWeek,
     openWeek,
     closeWeek,
     editDay,
@@ -193,7 +196,10 @@ const PlanShell = ({ plan, role, user, children }: PlanShellProps) => {
           onDismissReloaded={() => setReloaded(false)}
         />
 
-        {children}
+        <div className="md:grid md:grid-cols-[minmax(0,1fr)_22rem] lg:grid-cols-[minmax(0,1fr)_24rem]">
+          <div className="min-w-0 md:border-r border-line md:min-h-[calc(100dvh-var(--plan-header))]">{children}</div>
+          <WeekPanel tab={tab} />
+        </div>
 
         <PhoneTabBar activeTab={tab} tabHref={tabHref} />
 
