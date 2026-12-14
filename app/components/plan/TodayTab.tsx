@@ -239,7 +239,7 @@ export default function TodayTab() {
   }
 
   return (
-    <div className="flex flex-col gap-3 p-4 md:max-w-xl">
+    <div className="flex flex-col gap-3 p-4 md:mx-auto md:max-w-xl">
       <div className="mb-1">{heading}</div>
 
       {!upcoming && !finished && (
