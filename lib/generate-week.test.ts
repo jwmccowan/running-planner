@@ -45,41 +45,54 @@ describe("suggestedTargetForWeek", () => {
 });
 
 describe("generateWeek", () => {
-  it("matches a hand-made 3-run build", () => {
-    const weeks = [12, 13, 14, 15.5].map((km) => summary(generateWeek(monday, km, 3)).map(([, , d, i]) => [d, i]));
-    // [workout, intense], [easy], [long]
-    expect(weeks).toEqual([
-      [[3, 1], [4, 0], [5, 0]],
-      [[3, 1], [4.5, 0], [5.5, 0]],
-      [[3.5, 1.5], [4.5, 0], [6, 0]],
-      [[4, 2], [5, 0], [6.5, 0]],
-    ]);
-  });
-
-  it("matches a hand-made 4-run week", () => {
-    expect(summary(generateWeek(monday, 46, 4))).toEqual([
-      ["2026-12-08", "easy", 11, 0],
-      ["2026-12-10", "easy", 9, 0],
-      ["2026-12-11", "workout", 10, 7],
-      ["2026-12-13", "long", 16, 0],
-    ]);
-  });
-
-  it("matches a hand-made 5-run week", () => {
-    expect(summary(generateWeek(monday, 54, 5))).toEqual([
-      ["2026-12-08", "easy", 10, 0],
+  it("builds a 3-run week around a long run of about half the week", () => {
+    expect(summary(generateWeek(monday, 43, 3))).toEqual([
       ["2026-12-09", "workout", 10, 7],
-      ["2026-12-11", "easy", 10, 0],
-      ["2026-12-12", "easy", 8, 0],
-      ["2026-12-13", "long", 16, 0],
+      ["2026-12-11", "easy", 13, 0],
+      ["2026-12-13", "long", 20, 0],
     ]);
   });
 
-  it("grows the warm-up and cool-down with the workout", () => {
-    const intense = (km: number) => generateWeek(monday, km, 4).find((a) => a.name === "Workout")!.intenseDistance;
-    expect(intense(20)).toBe(2.5); // 4.5 km workout, 1 km each side
-    expect(intense(40)).toBe(6); // 9 km, 1.5 km each side
-    expect(intense(60)).toBe(9); // 13 km, 2 km each side
+  it("gives a 4-run week a medium run, with a short easy run before the workout", () => {
+    expect(summary(generateWeek(monday, 43, 4))).toEqual([
+      ["2026-12-08", "easy", 11, 0],
+      ["2026-12-10", "easy", 8, 0],
+      ["2026-12-11", "workout", 9, 6],
+      ["2026-12-13", "long", 15, 0],
+    ]);
+  });
+
+  it("gives a 5-run week a medium run, then splits the rest", () => {
+    expect(summary(generateWeek(monday, 43, 5))).toEqual([
+      ["2026-12-08", "easy", 8, 0],
+      ["2026-12-09", "workout", 9, 6],
+      ["2026-12-11", "easy", 6, 0],
+      ["2026-12-12", "easy", 6, 0],
+      ["2026-12-13", "long", 14, 0],
+    ]);
+  });
+
+  it("splits the rest of a 6-run week evenly", () => {
+    expect(summary(generateWeek(monday, 43, 6))).toEqual([
+      ["2026-12-08", "easy", 6, 0],
+      ["2026-12-09", "workout", 9, 6],
+      ["2026-12-10", "easy", 5, 0],
+      ["2026-12-11", "easy", 5, 0],
+      ["2026-12-12", "easy", 5, 0],
+      ["2026-12-13", "long", 13, 0],
+    ]);
+  });
+
+  it("sizes the workout by its intense part, 15% of the week, with a warm-up and cool-down that grow with it", () => {
+    const workout = (km: number) => generateWeek(monday, km, 4).find((a) => a.name === "Workout")!;
+    expect([workout(20).distance, workout(20).intenseDistance]).toEqual([5, 3]); // 1 km each side
+    expect([workout(40).distance, workout(40).intenseDistance]).toEqual([9, 6]); // 1.5 km each side
+    expect([workout(70).distance, workout(70).intenseDistance]).toEqual([14, 10]); // 2 km each side
+  });
+
+  it("keeps a tiny week's warm-up and cool-down no longer than the intense part", () => {
+    const workout = generateWeek(monday, 4, 4).find((a) => a.name === "Workout")!;
+    expect([workout.distance, workout.intenseDistance]).toEqual([1.5, 0.5]);
   });
 
   it("builds a 2-run week with no workout", () => {
@@ -90,18 +103,18 @@ describe("generateWeek", () => {
   });
 
   it("rounds runs of 8 km or more down to whole km, giving the spare to a 7.5 km run first", () => {
-    // by shares: 6, 7.5, 9.5
-    expect(summary(generateWeek(monday, 23, 3)).map(([, , d]) => d)).toEqual([6, 8, 9]);
+    // before rounding: 7.5, 5, 6.5, 10.5
+    expect(summary(generateWeek(monday, 29.5, 4)).map(([, , d]) => d)).toEqual([8, 5, 6.5, 10]);
   });
 
   it("otherwise gives the spare to the shortest run it makes whole", () => {
-    // by shares: 6, 5, 5.5, 8.5
-    expect(summary(generateWeek(monday, 25, 4)).map(([, , d]) => d)).toEqual([6, 5, 6, 8]);
+    // before rounding: 5.5, 4.5, 5.5, 8.5
+    expect(summary(generateWeek(monday, 24, 4)).map(([, , d]) => d)).toEqual([5.5, 5, 5.5, 8]);
   });
 
   it("gives the spare to the shortest run when every run is 8 km or more", () => {
-    // by shares: 12, 9.5, 11, 17.5
-    expect(summary(generateWeek(monday, 50, 4)).map(([, , d]) => d)).toEqual([12, 10, 11, 17]);
+    // before rounding: 11, 8, 9.5, 15
+    expect(summary(generateWeek(monday, 43.5, 4)).map(([, , d]) => d)).toEqual([11, 8.5, 9, 15]);
   });
 
   it("puts a single run on Sunday at the full target", () => {
@@ -115,7 +128,7 @@ describe("generateWeek", () => {
   it("names runs and gives each a new id", () => {
     const week = generateWeek(monday, 40, 4, counter());
     expect(week.map((a) => [a.id, a.name])).toEqual([
-      ["g1", "Easy run"],
+      ["g1", "Medium run"],
       ["g2", "Easy run"],
       ["g3", "Workout"],
       ["g4", "Long run"],
@@ -128,7 +141,7 @@ describe("generateWeek", () => {
       expect(week).toHaveLength(runs);
       expect(total(week)).toBe(target);
       expect(week.every((a) => a.distance > 0 && Number.isInteger(a.distance * 2))).toBe(true);
-      expect(week.every((a) => a.intenseDistance <= a.distance)).toBe(true);
+      expect(week.every((a) => a.intenseDistance <= a.distance && Number.isInteger(a.intenseDistance * 2))).toBe(true);
       const hasShortRun = week.some((a) => a.distance < 8);
       expect(!hasShortRun || week.every((a) => a.distance < 8 || Number.isInteger(a.distance))).toBe(true);
       const long = week.find((a) => a.name === "Long run")!;

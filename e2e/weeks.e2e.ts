@@ -167,7 +167,7 @@ test("generating a week replaces its activities with runs that add up to the tar
   await dialog(page).getByRole("button", { name: "Replace week" }).click();
 
   await expect(stat(sheet(page), "ran")).toHaveText("Planned12 km");
-  await expect(stat(sheet(page), "longest")).toContainText("5 km");
+  await expect(stat(sheet(page), "longest")).toContainText("5.5 km");
   await expect(day(page, "2026-12-13")).toContainText("Long");
   await expect(day(page, "2026-12-09")).toContainText("Workout");
 
@@ -178,9 +178,9 @@ test("generating a week replaces its activities with runs that add up to the tar
   await waitForSave(page);
   const saved = await dbPlan(plan.id, me);
   expect(saved.activities.filter(isRun).map((a) => [a.date, a.distance, a.intenseDistance]).sort()).toEqual([
-    ["2026-12-09", 3, 1],
-    ["2026-12-11", 4, 0],
-    ["2026-12-13", 5, 0],
+    ["2026-12-09", 4, 2],
+    ["2026-12-11", 2.5, 0],
+    ["2026-12-13", 5.5, 0],
   ]);
 });
 
