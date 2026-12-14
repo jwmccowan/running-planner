@@ -150,7 +150,10 @@ function StepLines({ steps, week }: { steps: BigStep[]; week: number }) {
   );
 }
 
-const STEP_BUTTON = "p-1 rounded text-ink-soft hover:bg-surface disabled:opacity-30 disabled:cursor-not-allowed";
+// A thumb-sized target on a phone, compact beside the calendar on a laptop
+const STEP_BUTTON =
+  "grid size-11 md:size-8 place-items-center rounded text-ink-soft hover:bg-surface disabled:opacity-30 disabled:cursor-not-allowed";
+const TEXT_BUTTON = "link inline-flex min-h-11 md:min-h-0 items-center text-sm font-semibold";
 
 type WeekNavProps = {
   index: number;
@@ -162,7 +165,7 @@ const WeekNav = ({ index }: WeekNavProps) => {
   return (
     <div className="flex items-center gap-1">
       {currentWeek !== null && currentWeek !== index && (
-        <button onClick={() => openWeek(currentWeek)} className="link mr-1.5 text-sm font-semibold">
+        <button onClick={() => openWeek(currentWeek)} className={`${TEXT_BUTTON} mr-1.5`}>
           This week
         </button>
       )}
@@ -212,17 +215,17 @@ export const WeekSheet = ({ index, onClose, children }: WeekSheetProps) => {
   return (
     <div data-week-sheet={summary.startDate} className="flex flex-col gap-4">
       <div className="flex items-start justify-between gap-3">
-        <div>
+        <div className="min-w-0">
           <h2 className="text-base font-bold flex items-center gap-2">
             {current && <HereTag>This week</HereTag>}
             Week {index + 1}
           </h2>
           <p className="text-sm text-muted">{formatWeekRange(summary.startDate, summary.endDate)}</p>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex shrink-0 items-center gap-3">
           <WeekNav index={index} />
           {onClose && (
-            <button onClick={onClose} className="link text-sm font-semibold">
+            <button onClick={onClose} className={TEXT_BUTTON}>
               Close
             </button>
           )}
@@ -305,7 +308,8 @@ export const WeekSheet = ({ index, onClose, children }: WeekSheetProps) => {
   );
 };
 
-// On a phone the week slides up over the tab that opened it. It's a modal dialog, so Escape and the scrim close it
+// On a phone the week slides up over the tab that opened it. It's a modal dialog, so Escape and the scrim close it.
+// Its height is fixed, so ‹ and › stay under your thumb as weeks with more or fewer runs come and go
 export function PhoneWeekSheet({ index, onClose }: { index: number; onClose: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   const { summaries } = usePlan();
@@ -331,7 +335,7 @@ export function PhoneWeekSheet({ index, onClose }: { index: number; onClose: () 
       }}
       onPointerDown={closeOnBackdrop.onPointerDown}
       onClick={closeOnBackdrop.onClick}
-      className="m-0 mt-auto w-full max-w-none max-h-[88dvh] overflow-y-auto overscroll-contain rounded-t-2xl border-0 bg-raised text-ink p-0 shadow-2xl backdrop:bg-scrim/75"
+      className="m-0 mt-auto w-full max-w-none h-[88dvh] max-h-[88dvh] overflow-y-auto overscroll-contain rounded-t-2xl border-0 bg-raised text-ink p-0 shadow-2xl backdrop:bg-scrim/75"
     >
       <div aria-hidden className="mx-auto mt-2 h-1 w-10 rounded-full bg-line-strong" />
       <div className="px-4 pt-3 pb-6">
