@@ -130,16 +130,17 @@ Each plan has three tabs, sharing one header (name, dates, Undo, Redo, the ⋯ m
 
 | Tab      | Address              | What's there |
 | -------- | -------------------- | ------------ |
-| Today    | `/plans/:id/today`   | Today's activities and the days before today not logged yet, each with Log… (see [Logging on Today](#logging-on-today)), this week (inline on a laptop, a card on a phone) and the next run, which links to its week in the Plan tab (`?week=`). Before the plan starts or after it ends, it says when |
+| Today    | `/plans/:id/today`   | Today's activities and the days before today not logged yet, each with Log… (see [Logging on Today](#logging-on-today)), this week (in the week panel on a laptop, a card on a phone) and the next run, which links to its week in the Plan tab (`?week=`). Before the plan starts or after it ends, it says when |
 | Plan     | `/plans/:id`         | A line per big step (up to 3, linking to Insights), the load chart, then the calendar |
 | Insights | `/plans/:id/insights`| What you've run, blocks, big steps (a list), against the last four, long run, easy and intense, run types |
 
 On a laptop the tabs are in the header; on a phone they're a bar at the bottom of the screen.
 
-`?week=9` on any tab opens week 9's **week sheet**; `?day=2027-01-24` opens the day editor (over its week). A day names its week, so only one is set: with both, the day wins and the address drops the week. On a laptop the sheet is a panel beside the calendar (Plan, showing this week or week 1 until one is chosen) or the charts (Insights, "Pick a week" until one is chosen), and choosing another week replaces the address; on a phone it's a sheet over the tab, Back closes it, and so do Close, Escape and tapping outside it. Closing the day editor goes Back when the app opened it, or else to its week.
+`?week=9` on any tab opens week 9's **week sheet**; `?day=2027-01-24` opens the day editor (over its week). A day names its week, so only one is set: with both, the day wins and the address drops the week. On a laptop the sheet is a panel on the right of every tab, in the same place on all three, showing the week in the address, else this week while the plan is under way, else week 1; it keeps its week as you switch tabs, and choosing another week replaces the address. On a phone it's a sheet over the tab, Back closes it, and so do Close, Escape and tapping outside it. Closing the day editor goes Back when the app opened it, or else to its week.
 
 ### The week sheet
 
+- The week's number and dates, with ‹ and › to move to the week before and after (turned off at the plan's first and last weeks), and **This week** to go back to it when the plan is under way and another week is shown. On Plan, the calendar scrolls to the week if it isn't in view
 - **Ran** (with "of 36 km planned", and "35 km if the rest goes to plan" in the current week) once a week has runs marked done or missed, or in the current week; else **Planned** with its change on last week
 - **Against the last four**: acute distance as a percentage of chronic distance, with chronic distance and the words for the level ("inside your range", "above your range by 2.2 km", "below your range"), and "120% as planned" when the weeks before were lighter than planned by 5 points or more. "Against the last 2 weeks" with less history; "—" with none, and week 1 prompts to add prior weeks
 - **Long run**, with its share of the week's distance ("39% of the week") and its increase on the last 6 weeks
@@ -206,7 +207,7 @@ The Today tab lists today's activities, then **Not logged yet**: the activities 
 - Today's logged activities stay all day. One logged in Not logged yet stays where it is until you leave Today, so nothing moves while you work through the days; the next day not logged appears below.
 - **The log dialog**: titled with the activity's name, e.g. "Long run", and described with its day and plan ("Sun, Nov 29 · planned 18 km", or "· gym"). **Done** or **Missed**, starting at the activity's status, or Done. For a done run, **Ran (km)**, starting at what was run or the plan, with "As planned", "2 km under plan" or "1 km over plan" under it, and **Intense (km)** when the run has intense distance. **Notes**, starting with the activity's notes so you add to them ("How it went, e.g. “felt strong, last km quick”", or "What happened, e.g. “sore calf”" when missed). Then Cancel and **Log**; for an activity already logged, **Undo log** (back to planned), Cancel and **Save**.
 - Same checks as the day editor: distance run 0–300 km, intense distance run no more than distance run. Logging is one undoable edit, and autosaves like any other.
-- On a phone the dialog slides up from the bottom, like the week sheet; on a laptop it's centred, and the week sheet beside the list follows the logging.
+- On a phone the dialog slides up from the bottom, like the week sheet; on a laptop it's centred, and the week panel beside the list updates as you log.
 - Log… and Adjust name what they act on ("Easy, Tue, Dec 1: log", "Long run, Sun, Nov 29: adjust"), and focus returns to that button when the dialog closes.
 
 All stats update live as edits are made.

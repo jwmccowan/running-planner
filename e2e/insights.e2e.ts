@@ -52,7 +52,8 @@ test("Insights names its charts, answers above them, and opens a week beside the
   await expect(insight(page, "ran").locator("[data-chart-headline]")).toHaveText("Planned67 kmover 6 weeks · nothing marked done yet");
   await expect(insight(page, "big-steps").locator("[data-chart-headline]")).toHaveText("Big steps2in week 1 · 1 of them much bigger");
   await expect(insight(page, "mix").locator("[data-chart-headline]")).toContainText("Long runs21%");
-  await expect(page.getByText("Pick a week")).toBeVisible();
+  // before one is chosen, the panel shows week 1, as on every tab
+  await expect(sheet(page)).toHaveAttribute("data-week-sheet", "2026-12-07");
 
   // a big step in the list opens its week
   await insight(page, "big-steps").getByRole("button", { name: /Week 1 · 27 km, a big step/ }).click();

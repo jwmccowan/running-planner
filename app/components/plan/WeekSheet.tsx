@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import Link from "next/link";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { config } from "@/lib/config";
 import { bigStepText, formatPercentOf, missedRunEffectText, plannedAcuteLevel, stepWords, type BigStep } from "@/lib/big-steps";
 import { WEEKDAY_LETTERS, WEEKDAYS, weekDates, weekdayIndex } from "@/lib/dates";
@@ -149,18 +150,59 @@ function StepLines({ steps, week }: { steps: BigStep[]; week: number }) {
   );
 }
 
-// The week sheet: four figures, the effect of missed runs, big steps, then every run with its status.
-// One component for a phone's bottom sheet, a laptop's side panel and Today, so the figures can't drift apart
-export function WeekSheet({
-  index,
-  where,
-  onClose,
-}: {
+// A thumb-sized target on a phone, compact beside the calendar on a laptop
+const STEP_BUTTON =
+  "grid size-11 md:size-8 place-items-center rounded text-ink-soft hover:bg-surface disabled:opacity-30 disabled:cursor-not-allowed";
+const TEXT_BUTTON = "link inline-flex min-h-11 md:min-h-0 items-center text-sm font-semibold";
+
+type WeekNavProps = {
   index: number;
-  where: "plan" | "insights" | "phone" | "today";
+};
+
+// The weeks either side, and a way back to this week from any other
+const WeekNav = ({ index }: WeekNavProps) => {
+  const { summaries, currentWeek, openWeek } = usePlan();
+  return (
+    <div className="flex items-center gap-1">
+      {currentWeek !== null && currentWeek !== index && (
+        <button onClick={() => openWeek(currentWeek)} className={`${TEXT_BUTTON} mr-1.5`}>
+          This week
+        </button>
+      )}
+      <button
+        onClick={() => openWeek(index - 1)}
+        disabled={index === 0}
+        aria-label="Previous week"
+        title="Previous week"
+        className={STEP_BUTTON}
+      >
+        <ChevronLeft size={18} aria-hidden />
+      </button>
+      <button
+        onClick={() => openWeek(index + 1)}
+        disabled={index === summaries.length - 1}
+        aria-label="Next week"
+        title="Next week"
+        className={STEP_BUTTON}
+      >
+        <ChevronRight size={18} aria-hidden />
+      </button>
+    </div>
+  );
+};
+
+export type WeekSheetProps = {
+  index: number;
+  // On a phone, the sheet closes back to the tab that opened it
   onClose?: () => void;
-}) {
-  const { summaries, byWeek, steps, effects, today, currentWeek, editDay, setStatus, generateWeek, tabHref, canEdit } = usePlan();
+  // More links beside "What these mean"
+  children?: React.ReactNode;
+};
+
+// The week sheet: four figures, the effect of missed runs, big steps, then every run with its status.
+// One component for a phone's bottom sheet and a laptop's side panel, so the figures can't drift apart
+export const WeekSheet = ({ index, onClose, children }: WeekSheetProps) => {
+  const { summaries, byWeek, steps, effects, today, currentWeek, editDay, setStatus, generateWeek, canEdit } = usePlan();
   const summary = summaries[index];
   if (!summary) return null;
   const current = currentWeek === index;
@@ -173,18 +215,21 @@ export function WeekSheet({
   return (
     <div data-week-sheet={summary.startDate} className="flex flex-col gap-4">
       <div className="flex items-start justify-between gap-3">
-        <div>
+        <div className="min-w-0">
           <h2 className="text-base font-bold flex items-center gap-2">
             {current && <HereTag>This week</HereTag>}
             Week {index + 1}
           </h2>
           <p className="text-sm text-muted">{formatWeekRange(summary.startDate, summary.endDate)}</p>
         </div>
-        {onClose && (
-          <button onClick={onClose} className="link text-sm font-semibold">
-            Close
-          </button>
-        )}
+        <div className="flex shrink-0 items-center gap-3">
+          <WeekNav index={index} />
+          {onClose && (
+            <button onClick={onClose} className={TEXT_BUTTON}>
+              Close
+            </button>
+          )}
+        </div>
       </div>
 
       <WeekFigures summary={summary} current={current} />
@@ -257,17 +302,14 @@ export function WeekSheet({
         <Link href="/help#acute" target="_blank" rel="noopener" className="link">
           What these mean
         </Link>
-        {where === "insights" && (
-          <Link href={tabHref("plan", index)} className="link" data-open-in-plan>
-            Open in Plan
-          </Link>
-        )}
+        {children}
       </div>
     </div>
   );
-}
+};
 
-// On a phone the week slides up over the tab that opened it. It's a modal dialog, so Escape and the scrim close it
+// On a phone the week slides up over the tab that opened it. It's a modal dialog, so Escape and the scrim close it.
+// Its height is fixed, so ‹ and › stay under your thumb as weeks with more or fewer runs come and go
 export function PhoneWeekSheet({ index, onClose }: { index: number; onClose: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   const { summaries } = usePlan();
@@ -293,11 +335,11 @@ export function PhoneWeekSheet({ index, onClose }: { index: number; onClose: () 
       }}
       onPointerDown={closeOnBackdrop.onPointerDown}
       onClick={closeOnBackdrop.onClick}
-      className="m-0 mt-auto w-full max-w-none max-h-[88dvh] overflow-y-auto overscroll-contain rounded-t-2xl border-0 bg-raised text-ink p-0 shadow-2xl backdrop:bg-scrim/75"
+      className="m-0 mt-auto w-full max-w-none h-[88dvh] max-h-[88dvh] overflow-y-auto overscroll-contain rounded-t-2xl border-0 bg-raised text-ink p-0 shadow-2xl backdrop:bg-scrim/75"
     >
       <div aria-hidden className="mx-auto mt-2 h-1 w-10 rounded-full bg-line-strong" />
       <div className="px-4 pt-3 pb-6">
-        <WeekSheet index={index} where="phone" onClose={onClose} />
+        <WeekSheet index={index} onClose={onClose} />
       </div>
     </dialog>
   );

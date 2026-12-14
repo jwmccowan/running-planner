@@ -11,7 +11,6 @@ import { usePlan, type PlanContextValue } from "./plan-context";
 import { StepMark } from "./bits";
 import { listWeeks, plural } from "./text";
 import WeekChart, { ChartText, Triangle, type Frame } from "./WeekChart";
-import { WeekSheet } from "./WeekSheet";
 
 type ChartProps = {
   focus: number | null;
@@ -715,43 +714,24 @@ function Group({ children }: { children: React.ReactNode }) {
 // written above it. Hovering a week marks it in every chart; clicking opens its sheet (beside the charts on a
 // laptop, over them on a phone)
 export default function InsightsTab() {
-  const { summaries, selectedWeek, isDesktop } = usePlan();
+  const { summaries, shownWeek, isDesktop } = usePlan();
   const [hovered, setHovered] = useState<number | null>(null);
-  const focus = hovered ?? (isDesktop ? selectedWeek : null);
+  const focus = hovered ?? (isDesktop ? shownWeek : null);
   const props = { focus, onHover: setHovered };
   if (summaries.length === 0) return null;
   return (
-    <div className="md:grid md:grid-cols-[minmax(0,1fr)_22rem] lg:grid-cols-[minmax(0,1fr)_24rem] md:items-start">
-      <div className="min-w-0 md:border-r border-line pb-6">
-        <Group>What you&apos;ve run</Group>
-        <RanChart {...props} />
-        <BlocksChart {...props} />
-        <Group>Big steps</Group>
-        <BigStepsList focus={focus} />
-        <Group>The build</Group>
-        <AgainstChart {...props} />
-        <LongRunChart {...props} />
-        <Group>The mix</Group>
-        <EasyChart {...props} />
-        <MixChart {...props} />
-      </div>
-      <aside
-        aria-label="Week"
-        data-week-panel
-        className="hidden md:block sticky self-start overflow-y-auto p-4 lg:p-5"
-        style={{ top: "var(--plan-header)", maxHeight: "calc(100dvh - var(--plan-header))" }}
-      >
-        {selectedWeek !== null ? (
-          <WeekSheet index={selectedWeek} where="insights" />
-        ) : (
-          <div>
-            <p className="font-semibold">Pick a week</p>
-            <p className="mt-2 text-sm text-muted">
-              Hover a chart to mark a week in all of them, and click it to open the week here.
-            </p>
-          </div>
-        )}
-      </aside>
+    <div className="pb-6">
+      <Group>What you&apos;ve run</Group>
+      <RanChart {...props} />
+      <BlocksChart {...props} />
+      <Group>Big steps</Group>
+      <BigStepsList focus={focus} />
+      <Group>The build</Group>
+      <AgainstChart {...props} />
+      <LongRunChart {...props} />
+      <Group>The mix</Group>
+      <EasyChart {...props} />
+      <MixChart {...props} />
     </div>
   );
 }

@@ -266,6 +266,34 @@ test.describe("a plan that's under way", () => {
     await expect(chart(page).locator("[data-chart-this-week]")).toHaveCount(1);
   });
 
+  test("the week panel steps through the weeks, keeps its week across tabs, and goes back to this week", async ({ page, signIn, seedPlan }) => {
+    const me = await signIn();
+    const plan = await seedPlan(me, { weekCount: 20, activities: [run("thu", "2026-12-17", 8)] });
+    await page.goto(`/plans/${plan.id}`);
+    const tabs = page.getByRole("navigation", { name: "Plan tabs" });
+
+    await expect(sheet(page)).toHaveAttribute("data-week-sheet", "2026-12-14");
+    await expect(sheet(page).getByRole("button", { name: "This week" })).toHaveCount(0);
+    await sheet(page).getByRole("button", { name: "Previous week" }).click();
+    await expect(sheet(page)).toHaveAttribute("data-week-sheet", "2026-12-07");
+    await expect(page).toHaveURL(/\?week=1$/);
+    await expect(sheet(page).getByRole("button", { name: "Previous week" })).toBeDisabled();
+
+    // the calendar follows the panel to a week out of view
+    for (let i = 0; i < 11; i++) await sheet(page).getByRole("button", { name: "Next week" }).click();
+    await expect(sheet(page)).toHaveAttribute("data-week-sheet", "2027-02-22");
+    await expect(week(page, "2027-02-22")).toBeInViewport();
+
+    await tabs.getByRole("link", { name: "Insights" }).click();
+    await expect(sheet(page)).toHaveAttribute("data-week-sheet", "2027-02-22");
+    await tabs.getByRole("link", { name: "Today" }).click();
+    await expect(sheet(page)).toHaveAttribute("data-week-sheet", "2027-02-22");
+
+    await sheet(page).getByRole("button", { name: "This week" }).click();
+    await expect(sheet(page)).toHaveAttribute("data-week-sheet", "2026-12-14");
+    await expect(page).toHaveURL(/\/today\?week=2$/);
+  });
+
   test("in its first week, the chart stays in view", async ({ page, signIn, seedPlan }) => {
     const me = await signIn();
     const plan = await seedPlan(me, { startDate: "2026-12-14" });
@@ -294,6 +322,12 @@ test.describe("a plan that's under way", () => {
       await card(page, "this-week").getByRole("button", { name: "Open week" }).click();
       await expect(phoneSheet(page)).toBeVisible();
       await expect(page).toHaveURL(/\/today\?week=2$/);
+      // stepping to another week keeps one history entry, so Back still closes the sheet
+      await phoneSheet(page).getByRole("button", { name: "Next week" }).click();
+      await expect(phoneSheet(page).locator("[data-week-sheet]")).toHaveAttribute("data-week-sheet", "2026-12-21");
+      await expect(page).toHaveURL(/\/today\?week=3$/);
+      await page.goBack();
+      await expect(phoneSheet(page)).toBeHidden();
     });
 
     test("Log… opens the log dialog as a sheet from the bottom", async ({ page, signIn, seedPlan, dbPlan }) => {
