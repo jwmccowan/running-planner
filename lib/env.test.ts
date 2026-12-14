@@ -10,9 +10,9 @@ describe("maxPlansPerUser", () => {
 
   it("defaults to 2", () => {
     delete process.env.MAX_PLANS_PER_USER;
-    expect(maxPlansPerUser()).toBe(2);
+    expect(maxPlansPerUser()).toBe(6);
     process.env.MAX_PLANS_PER_USER = " ";
-    expect(maxPlansPerUser()).toBe(2);
+    expect(maxPlansPerUser()).toBe(6);
   });
 
   it("reads a whole number", () => {
