@@ -1,5 +1,5 @@
 import type { ChartAnswer } from "@/lib/insights";
-import { Headline } from "../LoadChart";
+import ChartHeadline from "../ChartHeadline";
 
 export type ChartCardProps = {
   // The section's id, for links to it (`#long-run`)
@@ -21,7 +21,7 @@ const ChartCard = ({ id, title, answer, keyItems, children }: ChartCardProps) =>
   >
     {title && <h3 className="text-sm font-semibold text-ink-soft">{title}</h3>}
     <div className="mt-0.5">
-      <Headline {...answer} />
+      <ChartHeadline {...answer} />
     </div>
     {keyItems && <ul className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-xs text-ink-soft">{keyItems}</ul>}
     <div className="mt-2">{children}</div>

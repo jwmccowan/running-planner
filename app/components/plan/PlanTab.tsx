@@ -9,7 +9,7 @@ import { canPlaceBlock } from "@/lib/plan-edits";
 import type { Activity, WeekSummary } from "@/lib/types";
 import { AddBlockGap, BlockBar, BLOCK_MIME } from "../BlockBar";
 import DayCell from "../DayCell";
-import PlanLoadChart from "./LoadChart";
+import LoadChart from "./LoadChart";
 import { usePlan } from "./plan-context";
 import { AddPriorWeeksPrompt, HereTag, RunChip, StepMark, WeekTotal } from "./bits";
 
@@ -308,7 +308,7 @@ export default function PlanTab() {
     <>
       <div className="px-4 md:px-6 pt-4 pb-4 flex flex-col gap-4">
         <BigStepLines />
-        <PlanLoadChart onSelect={openWeek} />
+        <LoadChart onSelect={openWeek} />
       </div>
       <div className="hidden md:block">
         <Calendar shown={shownWeek} />

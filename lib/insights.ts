@@ -12,6 +12,32 @@ import type { WeekState } from "./week-state";
 
 export type ChartAnswer = { label: string; figure: string; rest?: string };
 
+// The week with the most distance, the first of them on a tie
+export function peakWeek(summaries: WeekSummary[]): number {
+  return summaries.reduce((best, s, i) => (s.acuteDistance > summaries[best].acuteDistance ? i : best), 0);
+}
+
+// The load chart: this week's distance, its level, what's been run, the peak and the big steps while the plan is
+// under way; else the peak week
+export function loadAnswer(summaries: WeekSummary[], currentWeek: number | null): ChartAnswer {
+  if (summaries.length === 0) return { label: "No weeks", figure: "—" };
+  const peakIndex = peakWeek(summaries);
+  const peak = summaries[peakIndex];
+  const big = summaries.flatMap((s, i) => (isBigStep(s) ? [i + 1] : []));
+  const steps = big.length > 0 ? `big steps in ${listWeeks(big)}` : "no week above your range";
+  if (currentWeek !== null) {
+    const now = summaries[currentWeek];
+    const rest = [
+      acuteLevelWords(now),
+      `${formatDistance(now.ranDistance)} run so far`,
+      `peaks at ${formatDistance(peak.acuteDistance)} in week ${peakIndex + 1}`,
+      steps,
+    ];
+    return { label: "This week", figure: formatDistance(now.acuteDistance), rest: rest.filter(Boolean).join(" · ") };
+  }
+  return { label: "Peak week", figure: formatDistance(peak.acuteDistance), rest: `week ${peakIndex + 1} · ${steps}` };
+}
+
 // What you've run: so far against the plan, and how many later weeks lighter weeks made bigger steps
 export function ranAnswer(summaries: WeekSummary[], currentWeek: number | null): ChartAnswer {
   const logged = summaries.filter((s) => s.loggedRuns > 0);
