@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { activityLabel, chipName, distanceLabel, nextStatus, runName, showsDistance, statusLabel } from "./activity-labels";
+import { activityLabel, chipName, comparedWithPlan, distanceLabel, nextStatus, runName, showsDistance, statusLabel } from "./activity-labels";
 import type { GymSession, Run } from "./types";
 
 const run = (overrides: Partial<Run> = {}): Run => ({
@@ -67,5 +67,14 @@ describe("labels", () => {
       "Easy, 7 km, 8 km planned, done",
     );
     expect(activityLabel(gym)).toBe("Gym");
+  });
+});
+
+describe("compared with the plan", () => {
+  it("says how far under or over, to 0.1 km", () => {
+    expect(comparedWithPlan(8, 8)).toBe("As planned");
+    expect(comparedWithPlan(8.02, 8)).toBe("As planned");
+    expect(comparedWithPlan(6, 8)).toBe("2 km under plan");
+    expect(comparedWithPlan(9.5, 8.5)).toBe("1 km over plan");
   });
 });

@@ -2,10 +2,10 @@ import { loggedInWeek, type PlanEdits } from "@/lib/plan-edits";
 import type { PlanAction } from "@/lib/plan-actions";
 import { suggestedTargetForWeek } from "@/lib/generate-week";
 import type { Activity, WeekSummary } from "@/lib/types";
-import GenerateWeekModal from "../../GenerateWeekModal";
-import LogActivityDialog from "../../LogActivityDialog";
-import PlanSettingsModal from "../../planSettings/PlanSettingsModal";
-import PriorWeeksModal from "../../PriorWeeksModal";
+import GenerateWeekDialog from "../GenerateWeekDialog";
+import LogActivityDialog from "../LogActivityDialog";
+import PlanSettingsDialog from "../../planSettings/PlanSettingsDialog";
+import PriorWeeksDialog from "../PriorWeeksDialog";
 import type { OpenDialog } from "./openDialog";
 
 export type PlanDialogProps = {
@@ -44,7 +44,7 @@ const PlanDialog = ({ dialog, edits, summaries, byWeek, onAction, onClose, onDel
     case "generateWeek": {
       const { weekStart } = dialog;
       return (
-        <GenerateWeekModal
+        <GenerateWeekDialog
           weekStart={weekStart}
           suggestedTarget={suggestedTargetForWeek(priorWeeklyDistances, summaries, weekStart)}
           chronicDistance={summaries.find((s) => s.startDate === weekStart)?.chronicDistance ?? null}
@@ -57,7 +57,7 @@ const PlanDialog = ({ dialog, edits, summaries, byWeek, onAction, onClose, onDel
     }
     case "settings":
       return (
-        <PlanSettingsModal
+        <PlanSettingsDialog
           current={{ name, startDate, weekCount, activities, blockStarts }}
           onSave={(choice) => onAction({ kind: "settings", choice })}
           onClose={onClose}
@@ -67,7 +67,7 @@ const PlanDialog = ({ dialog, edits, summaries, byWeek, onAction, onClose, onDel
       );
     case "priorWeeks":
       return (
-        <PriorWeeksModal
+        <PriorWeeksDialog
           planStartDate={startDate}
           priorWeeklyDistances={priorWeeklyDistances}
           priorLongestRun={priorLongestRun}

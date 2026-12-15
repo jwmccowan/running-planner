@@ -9,7 +9,7 @@ import PlanFields from "../PlanFields";
 
 const DEFAULT_WEEKS = 16;
 
-export type NewPlanModalProps = {
+export type NewPlanDialogProps = {
   // The Monday it suggests starting on
   startDate: string;
   onCreate: (settings: PlanSettingsDraft) => void;
@@ -17,7 +17,7 @@ export type NewPlanModalProps = {
 };
 
 // A new plan's name, first Monday and length
-const NewPlanModal = (props: NewPlanModalProps) => {
+const NewPlanDialog = (props: NewPlanDialogProps) => {
   const [name, setName] = useState("");
   const [startDate, setStartDate] = useState(props.startDate);
   const [weeks, setWeeks] = useState(String(DEFAULT_WEEKS));
@@ -51,4 +51,4 @@ const NewPlanModal = (props: NewPlanModalProps) => {
   );
 };
 
-export default NewPlanModal;
+export default NewPlanDialog;

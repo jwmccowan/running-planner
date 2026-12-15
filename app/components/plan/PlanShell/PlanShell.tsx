@@ -14,7 +14,7 @@ import { DESKTOP_QUERY, useMediaQuery } from "@/app/hooks/useMediaQuery";
 import { useElementHeight } from "@/app/hooks/useElementHeight";
 import { useWarnBeforeUnload } from "@/app/hooks/useWarnBeforeUnload";
 import { deletePlanAction, loadNewerPlanAction, savePlanAction } from "@/app/actions";
-import DayEditorModal from "../../DayEditorModal";
+import DayEditorDialog from "../DayEditorDialog";
 import SiteHeader from "../../SiteHeader";
 import { useAutosave } from "../../use-autosave";
 import { PlanContext, type PlanContextValue } from "../plan-context";
@@ -200,7 +200,7 @@ const PlanShell = ({ plan, role, user, children }: PlanShellProps) => {
 
         {/* After the width is known, so on a phone the editor opens on top of the week sheet behind it */}
         {editingDate && isDesktop !== null && (
-          <DayEditorModal
+          <DayEditorDialog
             key={editingDate}
             date={editingDate}
             activities={activities.filter((a) => a.date === editingDate)}

@@ -6,20 +6,12 @@ import { generateWeek, RUN_COUNTS, type RunCount } from "@/lib/generate-week";
 import { addDays } from "@/lib/dates";
 import { limits } from "@/lib/limits";
 import type { Activity } from "@/lib/types";
-import Button from "./Button";
-import Dialog from "./Dialog";
+import Button from "../../Button";
+import Dialog from "../../Dialog";
 
 const DEFAULT_RUN_COUNT: RunCount = 4;
 
-export default function GenerateWeekModal({
-  weekStart,
-  suggestedTarget,
-  chronicDistance,
-  existingCount,
-  doneOrMissedCount,
-  onSave,
-  onClose,
-}: {
+export type GenerateWeekDialogProps = {
   weekStart: string;
   suggestedTarget: number | null;
   chronicDistance: number | null;
@@ -27,7 +19,17 @@ export default function GenerateWeekModal({
   doneOrMissedCount: number; // generating would replace them, and lose what was run
   onSave: (activities: Activity[]) => void;
   onClose: () => void;
-}) {
+};
+
+const GenerateWeekDialog = ({
+  weekStart,
+  suggestedTarget,
+  chronicDistance,
+  existingCount,
+  doneOrMissedCount,
+  onSave,
+  onClose,
+}: GenerateWeekDialogProps) => {
   const [runCount, setRunCount] = useState<RunCount>(DEFAULT_RUN_COUNT);
   const [targetDraft, setTargetDraft] = useState(() => String(suggestedTarget ?? ""));
   const idPrefix = useId();
@@ -36,9 +38,9 @@ export default function GenerateWeekModal({
   const maxTarget = limits.maxActivityDistanceKm;
   const targetValid = target > 0 && target <= maxTarget;
 
-  function handleSave() {
+  const handleSave = () => {
     onSave(generateWeek(weekStart, target, runCount));
-  }
+  };
 
   const title = `Generate ${formatWeekRange(weekStart, addDays(weekStart, 6))}`;
   if (doneOrMissedCount > 0) {
@@ -125,4 +127,6 @@ export default function GenerateWeekModal({
       </div>
     </Dialog>
   );
-}
+};
+
+export default GenerateWeekDialog;

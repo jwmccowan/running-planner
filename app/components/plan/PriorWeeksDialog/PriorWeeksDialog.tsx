@@ -6,28 +6,30 @@ import { addDays } from "@/lib/dates";
 import { DISTANCE_UNIT, formatShortDate } from "@/lib/format";
 import { limits } from "@/lib/limits";
 import type { PriorWeeks } from "@/lib/plan-edits";
-import Button from "./Button";
-import Dialog from "./Dialog";
+import Button from "../../Button";
+import Dialog from "../../Dialog";
 
-function toDrafts(distances: number[]): string[] {
+const toDrafts = (distances: number[]): string[] => {
   const recent = distances.slice(-config.chronicWeeks);
   const blanks = Array(config.chronicWeeks - recent.length).fill("");
   return [...blanks, ...recent.map(String)];
-}
+};
 
-export default function PriorWeeksModal({
-  planStartDate,
-  priorWeeklyDistances,
-  priorLongestRun,
-  onSave,
-  onClose,
-}: {
+export type PriorWeeksDialogProps = {
   planStartDate: string;
   priorWeeklyDistances: number[];
   priorLongestRun: number | null;
   onSave: (prior: PriorWeeks) => void;
   onClose: () => void;
-}) {
+};
+
+const PriorWeeksDialog = ({
+  planStartDate,
+  priorWeeklyDistances,
+  priorLongestRun,
+  onSave,
+  onClose,
+}: PriorWeeksDialogProps) => {
   const [drafts, setDrafts] = useState<string[]>(() =>
     toDrafts(priorWeeklyDistances)
   );
@@ -44,13 +46,13 @@ export default function PriorWeeksModal({
   const longest = longestDraft.trim() === "" ? null : parseFloat(longestDraft) || 0;
   const longestOutOfRange = longest !== null && (longest < 0 || longest > limits.maxActivityDistanceKm);
 
-  function updateDraft(index: number, value: string) {
+  const updateDraft = (index: number, value: string) => {
     setDrafts((prev) => prev.map((d, i) => (i === index ? value : d)));
-  }
+  };
 
-  function handleSave() {
+  const handleSave = () => {
     onSave({ priorWeeklyDistances: filled.map((d) => parseFloat(d) || 0), priorLongestRun: longest });
-  }
+  };
 
   return (
     <Dialog
@@ -123,4 +125,6 @@ export default function PriorWeeksModal({
       </div>
     </Dialog>
   );
-}
+};
+
+export default PriorWeeksDialog;

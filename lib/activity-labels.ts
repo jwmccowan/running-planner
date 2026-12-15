@@ -62,3 +62,10 @@ export const activityLabel = (activity: Activity): string => {
   const distance = activity.type === "run" && showsDistance(activity) ? `, ${distanceLabel(activity)}` : "";
   return `${runName(activity)}${distance}${STATUS_WORDS[activity.status ?? "planned"]}`;
 };
+
+// How what was run compares with the plan: "As planned", "2 km under plan", "1 km over plan"
+export const comparedWithPlan = (ran: number, planned: number): string => {
+  const difference = Math.round((ran - planned) * 10) / 10;
+  if (difference === 0) return "As planned";
+  return `${formatDistance(Math.abs(difference))} ${difference < 0 ? "under" : "over"} plan`;
+};

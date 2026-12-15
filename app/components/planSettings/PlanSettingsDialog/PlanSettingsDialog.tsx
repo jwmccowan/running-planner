@@ -18,7 +18,7 @@ import DeletePlanConfirmation from "./DeletePlanConfirmation";
 import MoveActivitiesCheckbox from "./MoveActivitiesCheckbox";
 import RemovedActivities from "./RemovedActivities";
 
-export type PlanSettingsModalProps = {
+export type PlanSettingsDialogProps = {
   // The plan as it is, for the fields to start from and to show what a change would remove
   current: PlanSettingsFields & Pick<Plan, "name">;
   // What was chosen; the plan's activities and blocks follow from it when it's applied
@@ -31,7 +31,7 @@ export type PlanSettingsModalProps = {
 
 // A plan's name, first Monday and length. A new start date can move the activities and blocks with it, or
 // leave them on their dates; either way, what ends up outside the plan is listed before it's deleted
-const PlanSettingsModal = ({ current, onSave, onClose, onDelete, deleting = false }: PlanSettingsModalProps) => {
+const PlanSettingsDialog = ({ current, onSave, onClose, onDelete, deleting = false }: PlanSettingsDialogProps) => {
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [name, setName] = useState(current.name);
   const [startDate, setStartDate] = useState(current.startDate);
@@ -114,4 +114,4 @@ const PlanSettingsModal = ({ current, onSave, onClose, onDelete, deleting = fals
   );
 };
 
-export default PlanSettingsModal;
+export default PlanSettingsDialog;

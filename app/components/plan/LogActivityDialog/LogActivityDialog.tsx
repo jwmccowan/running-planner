@@ -7,34 +7,24 @@ import { DISTANCE_UNIT, formatDay, formatDistance, formatNumber } from "@/lib/fo
 import { limits } from "@/lib/limits";
 import type { ActivityLog } from "@/lib/plan-edits";
 import type { Activity, ActivityStatus } from "@/lib/types";
-import Button from "./Button";
-import Dialog from "./Dialog";
-import { runName } from "@/lib/activity-labels";
+import Button from "../../Button";
+import { SheetDialog } from "../../Dialog";
+import { comparedWithPlan, runName } from "@/lib/activity-labels";
 
 const km = (value: string) => parseFloat(value) || 0;
 
-// How what was run compares with the plan: "As planned", "2 km under plan", "1 km over plan"
-export function comparedWithPlan(ran: number, planned: number): string {
-  const difference = Math.round((ran - planned) * 10) / 10;
-  if (difference === 0) return "As planned";
-  return `${formatDistance(Math.abs(difference))} ${difference < 0 ? "under" : "over"} plan`;
-}
-
 const FIELD = "w-24 rounded-lg border border-line-strong bg-paper px-2.5 py-1.5 text-base md:text-sm tabular-nums";
 
-// Logs one activity: done or missed, what was run, and notes on how it went. Opened from Today's Log…,
-// Adjust, or tapping the run. Saving is one edit, so Undo takes it back
-export default function LogActivityDialog({
-  activity,
-  onSave,
-  onUndoLog,
-  onClose,
-}: {
+export type LogActivityDialogProps = {
   activity: Activity;
   onSave: (log: ActivityLog) => void;
   onUndoLog: () => void;
   onClose: () => void;
-}) {
+};
+
+// Logs one activity: done or missed, what was run, and notes on how it went. Opened from Today's Log…,
+// Adjust, or tapping the run. Saving is one edit, so Undo takes it back
+const LogActivityDialog = ({ activity, onSave, onUndoLog, onClose }: LogActivityDialogProps) => {
   const id = useId();
   const run = activity.type === "run" ? activity : null;
   const logged = activity.status !== undefined;
@@ -49,7 +39,7 @@ export default function LogActivityDialog({
       ? firstProblem(ranDistancesSchema, { distance: km(ran), intenseDistance: showIntense ? km(ranIntense) : 0 })
       : null;
 
-  function save(e: React.FormEvent) {
+  const save = (e: React.FormEvent) => {
     e.preventDefault();
     if (fieldProblem) return;
     onSave({
@@ -57,11 +47,10 @@ export default function LogActivityDialog({
       actual: run && done ? { distance: km(ran), intenseDistance: showIntense ? km(ranIntense) : 0 } : undefined,
       notes,
     });
-  }
+  };
 
   return (
-    <Dialog
-      sheet
+    <SheetDialog
       title={runName(activity)}
       description={`${formatDay(activity.date)} · ${run ? `planned ${formatDistance(run.distance)}` : "gym"}`}
       onClose={onClose}
@@ -170,6 +159,8 @@ export default function LogActivityDialog({
           </Button>
         </div>
       </form>
-    </Dialog>
+    </SheetDialog>
   );
-}
+};
+
+export default LogActivityDialog;
