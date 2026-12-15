@@ -1,14 +1,14 @@
 "use client";
 
 import { useRef, useState, useTransition } from "react";
-import type { Activity, ActivityStatus, Plan } from "@/lib/types";
-import { canMoveActivity, moveActivity, replaceDay, setActivityStatus, type PlanEdits } from "@/lib/plan-edits";
+import type { ActivityStatus, Plan } from "@/lib/types";
+import type { DayChanges } from "@/lib/plan-edits";
+import type { PlanAction } from "@/lib/plan-actions";
 import { computeWeekSummaries, groupActivitiesByWeek, longRunChecks } from "@/lib/calculations";
 import { bigSteps, missedRunEffects } from "@/lib/big-steps";
 import { blockInfos } from "@/lib/blocks";
 import { currentWeekStart } from "@/lib/plan-settings";
 import { can, type PlanRole } from "@/lib/roles";
-import { useUndoHistory } from "@/app/hooks/useUndoHistory";
 import { useToday } from "@/app/hooks/useToday";
 import { DESKTOP_QUERY, useMediaQuery } from "@/app/hooks/useMediaQuery";
 import { useElementHeight } from "@/app/hooks/useElementHeight";
@@ -35,6 +35,7 @@ import WeekPanel from "./WeekPanel";
 import type { OpenDialog } from "./openDialog";
 import { toEdits } from "./toEdits";
 import { usePlanAddress } from "./usePlanAddress";
+import { usePlanEditing } from "./usePlanEditing";
 
 export type PlanShellProps = {
   plan: Plan;
@@ -47,15 +48,10 @@ export type PlanShellProps = {
 // the dialogs, the week panel on a laptop, and on a phone the week sheet and the tab bar. It lives in the plan's
 // layout, so switching tabs keeps unsaved edits and undo. A viewer (role) gets the same plan with no way to change it
 const PlanShell = ({ plan, role, user, children }: PlanShellProps) => {
-  const { value: edits, set: pushEdits, reset: resetEdits, undo, redo, canUndo, canRedo } =
-    useUndoHistory<PlanEdits>(toEdits(plan));
-  const { name, startDate, weekCount, activities, priorWeeklyDistances, priorLongestRun, blockStarts } = edits;
-  // The server refuses a viewer's save (lib/roles.ts); this keeps a viewer's plan from changing at all, so
-  // there's never anything to save
+  // The server refuses a viewer's save (lib/roles.ts); usePlanEditing keeps a viewer's plan from changing at all
   const canEdit = can(role, "edit");
-  const setEdits = (change: (prev: PlanEdits) => PlanEdits) => {
-    if (canEdit) pushEdits(change);
-  };
+  const { edits, apply, undo, redo, canUndo, canRedo, reload } = usePlanEditing(plan, canEdit);
+  const { name, startDate, weekCount, activities, priorWeeklyDistances, priorLongestRun, blockStarts } = edits;
 
   const isDesktop = useMediaQuery(DESKTOP_QUERY);
   const today = useToday(null);
@@ -84,7 +80,7 @@ const PlanShell = ({ plan, role, user, children }: PlanShellProps) => {
       return newer && { value: toEdits(newer), version: newer.version };
     },
     onNewer: (newer) => {
-      resetEdits(newer);
+      reload(newer);
       setReloaded(true);
     },
     // A dialog's changes are based on the plan it opened with, so don't swap the plan under it
@@ -112,19 +108,14 @@ const PlanShell = ({ plan, role, user, children }: PlanShellProps) => {
   };
   const closeDialog = () => setOpenDialog(null);
 
-  const handleDialogEdit = (change: (prev: PlanEdits) => PlanEdits) => {
-    setEdits(change);
+  const handleDialogAction = (action: PlanAction) => {
+    apply(action);
     closeDialog();
   };
 
-  const handleDayEdit = (date: string, updated: Activity[]) => {
-    setEdits((prev) => replaceDay(prev, date, updated));
+  const handleDayEdit = (date: string, changes: DayChanges) => {
+    apply({ kind: "editDay", date, changes });
     closeDay();
-  };
-
-  const handleActivityMove = (activityId: string, date: string) => {
-    if (!canMoveActivity(edits, activityId, date)) return;
-    setEdits((prev) => moveActivity(prev, activityId, date));
   };
 
   const handleDelete = () => startDeleting(() => deletePlanAction(plan.id));
@@ -132,7 +123,6 @@ const PlanShell = ({ plan, role, user, children }: PlanShellProps) => {
   const value: PlanContextValue = {
     planId: plan.id,
     edits,
-    update: setEdits,
     summaries,
     runChecks: longRunChecks(activities, startDate, priorLongestRun),
     byWeek,
@@ -150,13 +140,16 @@ const PlanShell = ({ plan, role, user, children }: PlanShellProps) => {
     closeWeek,
     editDay,
     setStatus: (activityId: string, status: ActivityStatus | undefined) =>
-      setEdits((prev) => setActivityStatus(prev, activityId, status)),
+      apply({ kind: "setStatus", activityId, status }),
     logActivity: (activityId) => openDialogIfEditor({ kind: "log", activityId }),
-    moveActivity: handleActivityMove,
+    moveActivity: (activityId, date) => apply({ kind: "move", activityId, date }),
     generateWeek: (weekStart) => openDialogIfEditor({ kind: "generateWeek", weekStart }),
     editPriorWeeks: () => openDialogIfEditor({ kind: "priorWeeks" }),
     editingBlocks,
     setEditingBlocks,
+    addBlock: (weekStart) => apply({ kind: "addBlock", weekStart }),
+    removeBlock: (weekStart) => apply({ kind: "removeBlock", weekStart }),
+    moveBlock: (from, to) => apply({ kind: "moveBlock", from, to }),
     tabHref,
   };
 
@@ -211,7 +204,7 @@ const PlanShell = ({ plan, role, user, children }: PlanShellProps) => {
             key={editingDate}
             date={editingDate}
             activities={activities.filter((a) => a.date === editingDate)}
-            onSave={(updated) => handleDayEdit(editingDate, updated)}
+            onSave={(changes) => handleDayEdit(editingDate, changes)}
             onClose={closeDay}
           />
         )}
@@ -222,7 +215,7 @@ const PlanShell = ({ plan, role, user, children }: PlanShellProps) => {
             edits={edits}
             summaries={summaries}
             byWeek={byWeek}
-            onEdit={handleDialogEdit}
+            onAction={handleDialogAction}
             onClose={closeDialog}
             onDelete={can(role, "delete") ? handleDelete : undefined}
             deleting={deleting}

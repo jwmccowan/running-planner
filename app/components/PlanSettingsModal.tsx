@@ -5,32 +5,41 @@ import { limits } from "@/lib/limits";
 import type { Activity, Plan } from "@/lib/types";
 import { isIsoDate, isMonday, weeksBetween } from "@/lib/dates";
 import { formatDistance, formatShortDate } from "@/lib/format";
-import { applyPlanSettings, planEndDate, type PlanSettingsFields } from "@/lib/plan-settings";
+import {
+  applyPlanSettings,
+  planEndDate,
+  type PlanSettingsChoice,
+  type PlanSettingsFields,
+} from "@/lib/plan-settings";
 import Button from "./Button";
 import Dialog from "./Dialog";
 
 const MAX_LISTED = 5;
 
-function describeActivity(a: Activity): string {
+const describeActivity = (a: Activity): string => {
   const distance = a.type === "run" ? ` (${formatDistance(a.distance)})` : "";
   return `${formatShortDate(a.date)} · ${a.name}${distance}`;
-}
+};
 
-export default function PlanSettingsModal({
+export type PlanSettingsModalProps = {
+  mode?: "edit" | "create";
+  // The plan as it is, for the fields to start from and to show what a change would remove
+  current: PlanSettingsFields & Pick<Plan, "name">;
+  // What was chosen; the plan's activities and blocks follow from it when it's applied
+  onSave: (choice: PlanSettingsChoice) => void;
+  onClose: () => void;
+  onDelete?: () => void;
+  deleting?: boolean;
+};
+
+const PlanSettingsModal = ({
   mode = "edit",
   current,
   onSave,
   onClose,
   onDelete,
   deleting = false,
-}: {
-  mode?: "edit" | "create";
-  current: PlanSettingsFields & Pick<Plan, "name">;
-  onSave: (updated: PlanSettingsFields & Pick<Plan, "name">) => void;
-  onClose: () => void;
-  onDelete?: () => void;
-  deleting?: boolean;
-}) {
+}: PlanSettingsModalProps) => {
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [name, setName] = useState(current.name);
   const [startDate, setStartDate] = useState(current.startDate);
@@ -49,25 +58,25 @@ export default function PlanSettingsModal({
   const removed = preview?.removed ?? [];
   const hasContent = current.activities.length > 0 || current.blockStarts.length > 0;
 
-  function handleStartChange(next: string) {
+  const handleStartChange = (next: string) => {
     const bothValid = startValid && isIsoDate(next) && isMonday(next);
     if (!moveActivities && bothValid && weeksValid) {
       setWeeks(String(weekCount - weeksBetween(startDate, next)));
     }
     setStartDate(next);
-  }
+  };
 
-  function handleMoveChange(next: boolean) {
+  const handleMoveChange = (next: boolean) => {
     if (startValid && weeksValid) {
       const shift = weeksBetween(current.startDate, startDate);
       setWeeks(String(weekCount + (next ? shift : -shift)));
     }
     setMoveActivities(next);
-  }
+  };
 
-  function handleSave() {
-    if (preview && nameValid) onSave({ ...preview.result, name: name.trim() });
-  }
+  const handleSave = () => {
+    if (preview && nameValid) onSave({ name: name.trim(), startDate, weekCount, moveActivities });
+  };
 
   return (
     <Dialog title={mode === "create" ? "New plan" : "Plan settings"} onClose={onClose}>
@@ -192,4 +201,6 @@ export default function PlanSettingsModal({
       )}
     </Dialog>
   );
-}
+};
+
+export default PlanSettingsModal;

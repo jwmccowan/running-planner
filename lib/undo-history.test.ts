@@ -56,6 +56,11 @@ describe("undo-history", () => {
     expect(canUndo(h)).toBe(true);
   });
 
+  it("push of the same value adds no step", () => {
+    const h = init({ n: 1 });
+    expect(push(h, (prev) => prev)).toBe(h);
+  });
+
   it("undo on empty past is a no-op", () => {
     const h = init("a");
     const h2 = undo(h);

@@ -12,8 +12,8 @@ export type PlanTabName = "today" | "plan" | "insights";
 // and the week sheet and day editor, which live in the address (?week=9, ?day=2027-01-24)
 export type PlanContextValue = {
   planId: string;
+  // The plan as edited so far. It changes only through the edits below, each one step to undo
   edits: PlanEdits;
-  update: (change: (prev: PlanEdits) => PlanEdits) => void;
   summaries: WeekSummary[];
   runChecks: Map<string, LongRunCheck>;
   byWeek: Map<string, Activity[]>; // activities by their week's Monday
@@ -45,6 +45,9 @@ export type PlanContextValue = {
   editPriorWeeks: () => void;
   editingBlocks: boolean;
   setEditingBlocks: (editing: boolean) => void;
+  addBlock: (weekStart: string) => void;
+  removeBlock: (weekStart: string) => void;
+  moveBlock: (from: string, to: string) => void;
   // A tab's address with the open week kept, e.g. for Insights → Plan
   tabHref: (tab: PlanTabName, week?: number | null, hash?: string) => string;
 };

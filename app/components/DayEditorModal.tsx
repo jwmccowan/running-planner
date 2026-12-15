@@ -3,7 +3,7 @@
 import { useId, useState } from "react";
 import { DISTANCE_UNIT, formatLongDate } from "@/lib/format";
 import { limits } from "@/lib/limits";
-import { DEFAULT_NAMES, hasDefaultName, withKind, withNotes } from "@/lib/plan-edits";
+import { DEFAULT_NAMES, dayChanges, hasDefaultName, withKind, withNotes, type DayChanges } from "@/lib/plan-edits";
 import type { Activity, ActivityKind, ActivityStatus, RunType } from "@/lib/types";
 import Button from "./Button";
 import Dialog from "./Dialog";
@@ -114,34 +114,27 @@ function KmInput({
   );
 }
 
-export default function DayEditorModal({
-  date,
-  activities,
-  onSave,
-  onClose,
-}: {
+export type DayEditorModalProps = {
   date: string;
   activities: Activity[];
-  onSave: (activities: Activity[]) => void;
+  // What was added, changed and removed on the day, rather than its new list, so the rest stays as it is
+  onSave: (changes: DayChanges) => void;
   onClose: () => void;
-}) {
+};
+
+const DayEditorModal = ({ date, activities, onSave, onClose }: DayEditorModalProps) => {
   const [drafts, setDrafts] = useState<DraftActivity[]>(activities.map(toDraft));
   const idPrefix = useId();
 
-  function updateDraft(id: string, patch: Partial<DraftActivity>) {
+  const updateDraft = (id: string, patch: Partial<DraftActivity>) =>
     setDrafts((prev) => prev.map((d) => (d.id === id ? { ...d, ...patch } : d)));
-  }
 
-  function removeDraft(id: string) {
-    setDrafts((prev) => prev.filter((d) => d.id !== id));
-  }
+  const removeDraft = (id: string) => setDrafts((prev) => prev.filter((d) => d.id !== id));
 
   const atDayLimit = drafts.length >= limits.maxActivitiesPerDay;
   const hasProblems = drafts.some((d) => draftProblem(d) !== null);
 
-  function handleSave() {
-    onSave(drafts.map((d) => fromDraft(d, date)));
-  }
+  const handleSave = () => onSave(dayChanges(activities, drafts.map((d) => fromDraft(d, date))));
 
   return (
     <Dialog title={formatLongDate(date)} onClose={onClose}>
@@ -291,4 +284,6 @@ export default function DayEditorModal({
       </div>
     </Dialog>
   );
-}
+};
+
+export default DayEditorModal;

@@ -1,7 +1,7 @@
 import { syncActual } from "./actuals";
 import { addDays } from "./dates";
 import { limits } from "./limits";
-import type { PlanSettingsFields } from "./plan-settings";
+import { applyPlanSettings, type PlanSettingsChoice } from "./plan-settings";
 import {
   activityKind,
   type Activity,
@@ -151,8 +151,47 @@ export function updateActivity(edits: PlanEdits, activityId: string, changes: Ac
   };
 }
 
-export function replaceDay(edits: PlanEdits, date: string, activities: Activity[]): PlanEdits {
-  return { ...edits, activities: [...edits.activities.filter((a) => a.date !== date), ...activities] };
+// What the day editor changed on one day: the activities added, those changed (as they are now) and the ids of
+// those removed. Sent rather than the day's new list, so an activity it didn't change is left as it is
+export type DayChanges = { added: Activity[]; changed: Activity[]; removed: string[] };
+
+// Objects with their keys in order, so an activity rebuilt from a form compares equal to the one it came from
+const sortedKeys = (_key: string, value: unknown) =>
+  value && typeof value === "object" && !Array.isArray(value)
+    ? Object.fromEntries(Object.entries(value).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)))
+    : value;
+const sameActivity = (a: Activity, b: Activity) => JSON.stringify(a, sortedKeys) === JSON.stringify(b, sortedKeys);
+
+export function dayChanges(before: Activity[], after: Activity[]): DayChanges {
+  const was = new Map(before.map((a) => [a.id, a]));
+  const kept = new Set(after.map((a) => a.id));
+  return {
+    added: after.filter((a) => !was.has(a.id)),
+    changed: after.filter((a) => {
+      const old = was.get(a.id);
+      return old !== undefined && !sameActivity(old, a);
+    }),
+    removed: before.filter((a) => !kept.has(a.id)).map((a) => a.id),
+  };
+}
+
+export function hasDayChanges(changes: DayChanges): boolean {
+  return changes.added.length > 0 || changes.changed.length > 0 || changes.removed.length > 0;
+}
+
+// Applies the day editor's changes. Changed activities stay in their place on the day and added ones go last;
+// one removed or deleted elsewhere is left alone, and an addition past the day's limit is dropped
+export function editDay(edits: PlanEdits, date: string, changes: DayChanges): PlanEdits {
+  if (!hasDayChanges(changes)) return edits;
+  const removed = new Set(changes.removed);
+  const changed = new Map(changes.changed.map((a) => [a.id, a]));
+  const activities = edits.activities
+    .filter((a) => a.date !== date || !removed.has(a.id))
+    .map((a) => {
+      const now = a.date === date ? changed.get(a.id) : undefined;
+      return now ? { ...now, date } : a;
+    });
+  return changes.added.reduce((plan, a) => addActivity(plan, { ...a, date }), { ...edits, activities });
 }
 
 export function replaceWeek(edits: PlanEdits, weekStart: string, activities: Activity[]): PlanEdits {
@@ -249,8 +288,11 @@ export function moveBlock(edits: PlanEdits, from: string, to: string): PlanEdits
   return { ...edits, blockStarts: edits.blockStarts.map((d) => (d === from ? to : d)).sort() };
 }
 
-export function applySettings(edits: PlanEdits, settings: PlanSettingsFields & Pick<Plan, "name">): PlanEdits {
-  return { ...edits, ...settings };
+// Applies what was chosen in Plan settings to the plan as it is: activities and blocks move with the start
+// date or stay on their dates, and those that end up outside the plan are removed (see applyPlanSettings)
+export function changeSettings(edits: PlanEdits, choice: PlanSettingsChoice): PlanEdits {
+  const { result } = applyPlanSettings(edits, choice.startDate, choice.weekCount, choice.moveActivities);
+  return { ...edits, ...result, name: choice.name };
 }
 
 export function setPriorWeeks(edits: PlanEdits, prior: PriorWeeks): PlanEdits {
