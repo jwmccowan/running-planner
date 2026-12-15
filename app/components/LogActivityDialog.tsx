@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
+import { firstProblem, ranDistancesSchema } from "@/lib/activity-schema";
 import { DISTANCE_UNIT, formatDay, formatDistance, formatNumber } from "@/lib/format";
 import { limits } from "@/lib/limits";
 import type { ActivityLog } from "@/lib/plan-edits";
@@ -16,14 +17,6 @@ export function comparedWithPlan(ran: number, planned: number): string {
   const difference = Math.round((ran - planned) * 10) / 10;
   if (difference === 0) return "As planned";
   return `${formatDistance(Math.abs(difference))} ${difference < 0 ? "under" : "over"} plan`;
-}
-
-function problem(ran: number, ranIntense: number): string | null {
-  if (ran < 0 || ran > limits.maxActivityDistanceKm) {
-    return `Distance run must be 0–${limits.maxActivityDistanceKm} ${DISTANCE_UNIT}`;
-  }
-  if (ranIntense < 0 || ranIntense > ran) return "Intense distance run can't be more than the distance run";
-  return null;
 }
 
 const FIELD = "w-24 rounded-lg border border-line-strong bg-paper px-2.5 py-1.5 text-base md:text-sm tabular-nums";
@@ -50,7 +43,10 @@ export default function LogActivityDialog({
   const [notes, setNotes] = useState(activity.notes ?? "");
   const done = status === "completed";
   const showIntense = run !== null && (run.intenseDistance > 0 || (run.actual?.intenseDistance ?? 0) > 0);
-  const fieldProblem = run && done ? problem(km(ran), showIntense ? km(ranIntense) : 0) : null;
+  const fieldProblem =
+    run && done
+      ? firstProblem(ranDistancesSchema, { distance: km(ran), intenseDistance: showIntense ? km(ranIntense) : 0 })
+      : null;
 
   function save(e: React.FormEvent) {
     e.preventDefault();
