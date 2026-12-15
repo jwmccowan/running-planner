@@ -1,4 +1,4 @@
-import { day, dialog, expect, openWeek, run, sheet, stat, waitForSave, test } from "./support/fixtures";
+import { day, dialog, expect, header, openWeek, run, sheet, stat, waitForSave, test } from "./support/fixtures";
 
 test("add an activity in the day editor and save it", async ({ page, signIn, seedPlan, dbPlan }) => {
   const me = await signIn();
@@ -15,6 +15,37 @@ test("add an activity in the day editor and save it", async ({ page, signIn, see
   await waitForSave(page);
   const saved = await dbPlan(plan.id, me);
   expect(saved.activities).toMatchObject([{ date: "2026-12-08", distance: 8, name: "Easy run", type: "run" }]);
+});
+
+test("saving the day editor changes only what was changed, and unchanged it's nothing to undo", async ({
+  page,
+  signIn,
+  seedPlan,
+  dbPlan,
+}) => {
+  const me = await signIn();
+  const plan = await seedPlan(me, { activities: [run("first", "2026-12-08", 5), run("second", "2026-12-08", 7)] });
+  await page.goto(`/plans/${plan.id}`);
+  const undo = header(page).getByRole("button", { name: "Undo" });
+
+  await day(page, "2026-12-08").click();
+  await dialog(page).getByRole("button", { name: "Save" }).click();
+  await expect(dialog(page)).toHaveCount(0);
+  await expect(undo).toBeDisabled();
+
+  await day(page, "2026-12-08").click();
+  await dialog(page).getByLabel("Distance (km)").last().fill("9");
+  await dialog(page).getByRole("button", { name: "Save" }).click();
+  await expect(undo).toBeEnabled();
+  await waitForSave(page);
+  const saved = await dbPlan(plan.id, me);
+  expect(saved.activities).toMatchObject([
+    { id: "first", distance: 5 },
+    { id: "second", distance: 9 },
+  ]);
+
+  await undo.click();
+  await expect(undo).toBeDisabled();
 });
 
 test("the day editor allows 3 activities and flags invalid values", async ({ page, signIn, seedPlan }) => {

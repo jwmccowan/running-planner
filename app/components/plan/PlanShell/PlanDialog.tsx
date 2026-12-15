@@ -1,12 +1,5 @@
-import {
-  applyGeneratedWeek,
-  applySettings,
-  loggedInWeek,
-  logActivity,
-  setActivityStatus,
-  setPriorWeeks,
-  type PlanEdits,
-} from "@/lib/plan-edits";
+import { loggedInWeek, type PlanEdits } from "@/lib/plan-edits";
+import type { PlanAction } from "@/lib/plan-actions";
 import { suggestedTargetForWeek } from "@/lib/generate-week";
 import type { Activity, WeekSummary } from "@/lib/types";
 import GenerateWeekModal from "../../GenerateWeekModal";
@@ -20,16 +13,16 @@ export type PlanDialogProps = {
   edits: PlanEdits;
   summaries: WeekSummary[];
   byWeek: Map<string, Activity[]>;
-  // Applies the dialog's change to the plan, as one undoable edit, and closes it
-  onEdit: (change: (prev: PlanEdits) => PlanEdits) => void;
+  // Applies what the dialog asked for, as one step to undo, and closes it
+  onAction: (action: PlanAction) => void;
   onClose: () => void;
   // Only for someone who can delete the plan
   onDelete?: () => void;
   deleting: boolean;
 };
 
-// The plan dialog that's open, each turning what it's given into an edit to the plan
-const PlanDialog = ({ dialog, edits, summaries, byWeek, onEdit, onClose, onDelete, deleting }: PlanDialogProps) => {
+// The plan dialog that's open, each turning what it's given into an action on the plan
+const PlanDialog = ({ dialog, edits, summaries, byWeek, onAction, onClose, onDelete, deleting }: PlanDialogProps) => {
   const { name, startDate, weekCount, activities, priorWeeklyDistances, priorLongestRun, blockStarts } = edits;
 
   switch (dialog.kind) {
@@ -42,8 +35,8 @@ const PlanDialog = ({ dialog, edits, summaries, byWeek, onEdit, onClose, onDelet
         <LogActivityDialog
           key={activityId}
           activity={activity}
-          onSave={(log) => onEdit((prev) => logActivity(prev, activityId, log))}
-          onUndoLog={() => onEdit((prev) => setActivityStatus(prev, activityId, undefined))}
+          onSave={(log) => onAction({ kind: "log", activityId, log })}
+          onUndoLog={() => onAction({ kind: "setStatus", activityId, status: undefined })}
           onClose={onClose}
         />
       );
@@ -57,7 +50,7 @@ const PlanDialog = ({ dialog, edits, summaries, byWeek, onEdit, onClose, onDelet
           chronicDistance={summaries.find((s) => s.startDate === weekStart)?.chronicDistance ?? null}
           existingCount={byWeek.get(weekStart)?.length ?? 0}
           doneOrMissedCount={loggedInWeek(edits, weekStart).length}
-          onSave={(generated) => onEdit((prev) => applyGeneratedWeek(prev, weekStart, generated))}
+          onSave={(generated) => onAction({ kind: "generateWeek", weekStart, generated })}
           onClose={onClose}
         />
       );
@@ -66,7 +59,7 @@ const PlanDialog = ({ dialog, edits, summaries, byWeek, onEdit, onClose, onDelet
       return (
         <PlanSettingsModal
           current={{ name, startDate, weekCount, activities, blockStarts }}
-          onSave={(updated) => onEdit((prev) => applySettings(prev, updated))}
+          onSave={(choice) => onAction({ kind: "settings", choice })}
           onClose={onClose}
           onDelete={onDelete}
           deleting={deleting}
@@ -78,7 +71,7 @@ const PlanDialog = ({ dialog, edits, summaries, byWeek, onEdit, onClose, onDelet
           planStartDate={startDate}
           priorWeeklyDistances={priorWeeklyDistances}
           priorLongestRun={priorLongestRun}
-          onSave={(updated) => onEdit((prev) => setPriorWeeks(prev, updated))}
+          onSave={(prior) => onAction({ kind: "priorWeeks", prior })}
           onClose={onClose}
         />
       );

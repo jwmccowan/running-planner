@@ -3,20 +3,21 @@ import {
   addActivity,
   addBlock,
   applyGeneratedWeek,
-  applySettings,
+  changeSettings,
   canMoveActivity,
   canPlaceBlock,
   changeActivity,
   changeProblem,
   dayProblem,
+  dayChanges,
   deleteActivity,
+  editDay,
   loggedInWeek,
   logActivity,
   moveActivity,
   moveProblem,
   moveBlock,
   removeBlock,
-  replaceDay,
   replaceWeek,
   setActivityStatus,
   setPriorWeeks,
@@ -50,15 +51,46 @@ const plan: PlanEdits = {
 const ids = (edits: PlanEdits) => edits.activities.map((a) => a.id);
 const dateOf = (edits: PlanEdits, id: string) => edits.activities.find((a) => a.id === id)?.date;
 
-describe("replaceDay", () => {
-  it("replaces that day's activities and leaves other days alone", () => {
-    const result = replaceDay(plan, "2026-12-08", [run("new", "2026-12-08", 10)]);
-    expect(ids(result)).toEqual(["wed", "fri-1", "fri-2", "fri-3", "new"]);
-    expect(plan.activities).toHaveLength(5);
+describe("dayChanges", () => {
+  const before = [run("a", "2026-12-08"), run("b", "2026-12-08"), run("c", "2026-12-08")];
+
+  it("lists what was added, changed and removed, and nothing for what wasn't touched", () => {
+    const after = [before[0], { ...before[1], distance: 8 }, run("new", "2026-12-08")];
+    expect(dayChanges(before, after)).toEqual({
+      added: [run("new", "2026-12-08")],
+      changed: [{ ...before[1], distance: 8 }],
+      removed: ["c"],
+    });
   });
 
-  it("clears the day when given no activities", () => {
-    expect(ids(replaceDay(plan, "2026-12-11", []))).toEqual(["tue", "wed"]);
+  it("doesn't count an activity rebuilt with its fields in another order as changed", () => {
+    const { runType, type, ...rest } = before[0];
+    expect(dayChanges(before, [{ runType, type, ...rest }, before[1], before[2]]).changed).toEqual([]);
+  });
+});
+
+describe("editDay", () => {
+  it("changes and removes only what it's given, keeps the day's order, and adds new activities last", () => {
+    const result = editDay(plan, "2026-12-11", {
+      added: [run("new", "2026-12-11", 3)],
+      changed: [run("fri-3", "2026-12-11", 9)],
+      removed: ["fri-1"],
+    });
+    expect(ids(result)).toEqual(["tue", "wed", "fri-2", "fri-3", "new"]);
+    expect(result.activities.find((a) => a.id === "fri-3")).toEqual(run("fri-3", "2026-12-11", 9));
+  });
+
+  it("leaves an activity alone that's no longer on the day, and keeps the day within its limit", () => {
+    const result = editDay(plan, "2026-12-11", {
+      added: [run("fourth", "2026-12-11")],
+      changed: [run("tue", "2026-12-11", 9)],
+      removed: ["wed"],
+    });
+    expect(result.activities).toEqual(plan.activities);
+  });
+
+  it("leaves the plan as it is when nothing changed", () => {
+    expect(editDay(plan, "2026-12-08", { added: [], changed: [], removed: [] })).toBe(plan);
   });
 });
 
@@ -291,16 +323,18 @@ describe("blocks", () => {
   });
 });
 
-describe("applySettings", () => {
-  it("replaces name, dates, activities and blocks, and keeps prior weeks", () => {
-    const settings = {
-      name: "Renamed",
-      startDate: "2026-12-14",
-      weekCount: 2,
-      activities: [run("only", "2026-12-15")],
-      blockStarts: [],
-    };
-    expect(applySettings(plan, settings)).toEqual({ ...settings, priorWeeklyDistances: [20, 25], priorLongestRun: 12 });
+describe("changeSettings", () => {
+  it("renames the plan, moves its activities and blocks with the start date, and keeps prior weeks", () => {
+    const result = changeSettings(plan, { name: "Renamed", startDate: "2026-12-14", weekCount: 4, moveActivities: true });
+    expect(result).toMatchObject({ name: "Renamed", startDate: "2026-12-14", weekCount: 4, blockStarts: ["2026-12-28"] });
+    expect(dateOf(result, "tue")).toBe("2026-12-15");
+    expect(result.priorWeeklyDistances).toEqual([20, 25]);
+  });
+
+  it("removes what falls outside the plan when activities stay on their dates", () => {
+    const result = changeSettings(plan, { name: plan.name, startDate: "2026-12-14", weekCount: 3, moveActivities: false });
+    expect(ids(result)).toEqual([]);
+    expect(result.blockStarts).toEqual(["2026-12-21"]);
   });
 });
 

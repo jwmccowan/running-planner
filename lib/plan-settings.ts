@@ -3,6 +3,12 @@ import type { Activity, Plan } from "./types";
 
 export type PlanSettingsFields = Pick<Plan, "startDate" | "weekCount" | "activities" | "blockStarts">;
 
+// What's chosen in Plan settings. The activities and blocks follow from it when it's applied
+export type PlanSettingsChoice = Pick<Plan, "name" | "startDate" | "weekCount"> & {
+  // Move the activities and blocks with a new start date, or leave them on their dates
+  moveActivities: boolean;
+};
+
 // The Monday of the plan week containing today, or null when today is outside the plan
 export function currentWeekStart(today: string, startDate: string, weekCount: number): string | null {
   if (today < startDate || today > planEndDate(startDate, weekCount)) return null;

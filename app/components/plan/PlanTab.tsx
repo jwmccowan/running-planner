@@ -5,7 +5,7 @@ import Link from "next/link";
 import { stepWords } from "@/lib/big-steps";
 import { WEEKDAYS, weekdayIndex } from "@/lib/dates";
 import { formatDistance, formatNumber, formatWeekRange } from "@/lib/format";
-import { addBlock, canPlaceBlock, moveBlock, removeBlock } from "@/lib/plan-edits";
+import { canPlaceBlock } from "@/lib/plan-edits";
 import type { Activity, WeekSummary } from "@/lib/types";
 import { AddBlockGap, BlockBar, BLOCK_MIME } from "../BlockBar";
 import DayCell from "../DayCell";
@@ -73,7 +73,7 @@ function RowSummary({ summary, current }: { summary: WeekSummary; current: boole
 }
 
 function useBlockDragging() {
-  const { edits, update } = usePlan();
+  const { edits, moveBlock } = usePlan();
   const [dragging, setDragging] = useState<string | null>(null);
   const [target, setTarget] = useState<string | null>(null);
   const canDrop = (weekStart: string) => dragging !== null && canPlaceBlock(edits, weekStart);
@@ -99,7 +99,7 @@ function useBlockDragging() {
         if (!dragging || !canDrop(weekStart)) return;
         e.preventDefault();
         const from = dragging;
-        update((prev) => moveBlock(prev, from, weekStart));
+        moveBlock(from, weekStart);
         setDragging(null);
         setTarget(null);
       },
@@ -109,7 +109,7 @@ function useBlockDragging() {
 
 // The block bar (or, in Edit blocks mode, the gap to add one) above a week
 function BlockAbove({ index, summary, drag }: { index: number; summary: WeekSummary; drag: ReturnType<typeof useBlockDragging> }) {
-  const { blocks, editingBlocks, update } = usePlan();
+  const { blocks, editingBlocks, addBlock, removeBlock } = usePlan();
   // Block 1 is only labelled once there's a second block to tell it apart from
   const block = blocks.length > 1 ? blocks.find((b) => b.startDate === summary.startDate) : undefined;
   if (block) {
@@ -119,11 +119,11 @@ function BlockAbove({ index, summary, drag }: { index: number; summary: WeekSumm
         editable={editingBlocks}
         onDragStart={() => drag.start(summary.startDate)}
         onDragEnd={drag.end}
-        onRemove={index > 0 ? () => update((prev) => removeBlock(prev, summary.startDate)) : undefined}
+        onRemove={index > 0 ? () => removeBlock(summary.startDate) : undefined}
       />
     );
   }
-  if (index > 0 && editingBlocks) return <AddBlockGap onAdd={() => update((prev) => addBlock(prev, summary.startDate))} />;
+  if (index > 0 && editingBlocks) return <AddBlockGap onAdd={() => addBlock(summary.startDate)} />;
   return null;
 }
 

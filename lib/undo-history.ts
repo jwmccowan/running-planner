@@ -18,6 +18,8 @@ export function push<T>(
     typeof value === "function"
       ? (value as (prev: T) => T)(history.present)
       : value;
+  // An edit that changed nothing (it was refused, or there was nothing to change) isn't a step to undo
+  if (newPresent === history.present) return history;
   const past = [...history.past, history.present];
   return {
     past: past.length > MAX_HISTORY ? past.slice(past.length - MAX_HISTORY) : past,

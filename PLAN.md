@@ -99,6 +99,7 @@ Goal: a coach and a runner can edit one plan at once and both keep their edits; 
 
 ### 9b Changes
 
+- [x] Groundwork in the browser: every edit is one action (`lib/plan-actions.ts`) through `usePlanEditing`, the one place the plan changes. Actions say what was asked for, not the plan that results: the day editor sends what was added, changed and removed, and Plan settings what was chosen. Each action becomes a batch
 - [ ] `plan_changes (plan_id, version, batch_id, label, changes, user_id, created_at)`, unique on `(plan_id, batch_id)`; `user_id` stays when an account is deleted, so the history isn't lost or blocking
 - [ ] `lib/plan-changes.ts`, shared by browser and server: the change types, applying a change, whether it still fits (`before` matches, then the plan's rules at the end of a batch), its inverse and its description
 - [ ] `applyChanges` in `lib/plan-store.ts` (lock, changes since the base `version`, role and fit checks, the tables updated row by row, history written) and its server action, replacing `savePlan`
