@@ -352,7 +352,7 @@ The React Compiler memoises components and hooks at build time, so code is writt
 - Optimise only a problem you've seen: profile first. Charts over many weeks are the likeliest place.
 - Follow the Rules of React (no mutating props or state, no reading refs during render, hooks called unconditionally). The compiler skips a component that breaks them, one that turns off a `react-hooks` lint rule, and code it can't handle yet (`try … finally`). A skipped component works as written, just without memoising.
 
-It's on: `reactCompiler: true` in `next.config.ts`, with the `babel-plugin-react-compiler` package. It skips `PlanTab` and `WeekChart` (each turns off `react-hooks/exhaustive-deps`) and `useAutosave` (`try … finally`). Bring them up to the rules when you touch them, before deleting their memo hooks. `useAutosave` is the case above: its effect's cleanup saves, so it depends on `useCallback`.
+It's on: `reactCompiler: true` in `next.config.ts`, with the `babel-plugin-react-compiler` package. It skips `useAutosave` (`try … finally`), which is the case above: its effect's cleanup saves, so it depends on `useCallback`. It goes when edits are sent as changes (PLAN.md, 9b).
 
 ## Types
 
