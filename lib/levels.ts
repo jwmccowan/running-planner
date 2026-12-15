@@ -24,6 +24,12 @@ export function acuteLevel(summary: WeekSummary): AcuteLevel | null {
   return "ok";
 }
 
+// Above the range: amber or red
+export function isBigStep(summary: WeekSummary): boolean {
+  const level = acuteLevel(summary);
+  return level === "warning" || level === "alert";
+}
+
 // The level in words. Above the range it says by how much, so the runner knows what to trim
 // and a week just over reads as the near-miss it is: "above your range by 0.4 km". Amber and red are a big step
 // and a much bigger step (DESIGN.md), so the words describe the change, not a danger

@@ -4,7 +4,7 @@ import { useEffect, useRef } from "react";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { config } from "@/lib/config";
-import { bigStepText, formatPercentOf, missedRunEffectText, plannedAcuteLevel, stepWords, type BigStep } from "@/lib/big-steps";
+import { asPlannedPercent, bigStepText, formatPercentOf, missedRunEffectText, plannedAcuteLevel, stepWords, type BigStep } from "@/lib/big-steps";
 import { WEEKDAY_LETTERS, WEEKDAYS, weekDates, weekdayIndex } from "@/lib/dates";
 import { changeOnLastWeek, formatDistance, formatWeekRange } from "@/lib/format";
 import { acuteLevel, acuteLevelWords, belowEasyTarget, easyLevel } from "@/lib/levels";
@@ -26,7 +26,7 @@ function WeekFigures({ summary, current }: { summary: WeekSummary; current: bool
   const level = acuteLevel(summary);
   const isFirst = summaries[0]?.startDate === summary.startDate;
   const ratio = summary.chronicDistance ? (summary.acuteDistance / summary.chronicDistance) * 100 : null;
-  const planned = summary.plannedChronicDistance ? (summary.acuteDistance / summary.plannedChronicDistance) * 100 : null;
+  const asPlanned = asPlannedPercent(summary);
   const check = summary.longestRunCheck;
   const longLevel = check && check.level !== "ok" ? check.level : null;
   const longShare =
@@ -75,7 +75,7 @@ function WeekFigures({ summary, current }: { summary: WeekSummary; current: bool
           summary.chronicDistance === null
             ? "no earlier weeks to compare with"
             : `of ${formatDistance(summary.chronicDistance)}, ${acuteLevelWords(summary)}${
-                planned !== null && ratio !== null && ratio - planned >= 5 ? ` · ${formatPercentOf(planned)} as planned` : ""
+                asPlanned !== null ? ` · ${formatPercentOf(asPlanned)} as planned` : ""
               }`
         }
       >

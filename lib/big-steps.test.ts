@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  asPlannedPercent,
   bigSteps,
   bigStepText,
   biggerThanPlanned,
@@ -105,5 +106,16 @@ describe("missed runs", () => {
     const activities = [...plan(true).slice(0, 5), run(MON[4], 30)];
     const summaries = computeWeekSummaries(activities, MON[0], 5, [30, 30, 30, 30]);
     expect(missedRunEffects(summaries, activities)).toEqual([]);
+  });
+});
+
+describe("asPlannedPercent", () => {
+  const week = (chronicDistance: number, plannedChronicDistance: number) =>
+    ({ acuteDistance: 30, chronicDistance, plannedChronicDistance }) as Parameters<typeof asPlannedPercent>[0];
+
+  it("gives the week as planned when lighter weeks before made it 5 points bigger or more", () => {
+    expect(asPlannedPercent(week(24, 25))).toBe(120);
+    expect(asPlannedPercent(week(24.5, 25))).toBeNull();
+    expect(asPlannedPercent(week(25, 24))).toBeNull();
   });
 });

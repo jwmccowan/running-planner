@@ -48,6 +48,28 @@ function percentOf(acute: number, chronic: number | null): number | null {
   return chronic === null || chronic <= 0 ? null : (acute / chronic) * 100;
 }
 
+// A week's distance as a percentage of its average: as run, and as it would be had earlier weeks gone to plan
+export function percentOfAverage(summary: WeekSummary): number | null {
+  return percentOf(summary.acuteDistance, summary.chronicDistance);
+}
+
+export function plannedPercentOfAverage(summary: WeekSummary): number | null {
+  return percentOf(summary.acuteDistance, summary.plannedChronicDistance);
+}
+
+// How many points lighter weeks before have to add before the week says what it was as planned, so a small
+// difference doesn't add a figure nobody plans by
+const AS_PLANNED_MIN_POINTS = 5;
+
+// The week's percentage of its average as planned, when lighter weeks before made it bigger by enough to say so
+// ("120% as planned"), or null
+export function asPlannedPercent(summary: WeekSummary): number | null {
+  const asRun = percentOfAverage(summary);
+  const planned = plannedPercentOfAverage(summary);
+  if (asRun === null || planned === null) return null;
+  return asRun - planned >= AS_PLANNED_MIN_POINTS ? planned : null;
+}
+
 // The longest run that stays inside the rules: up to 10% longer, or 1 km, whichever is more
 export function longRunFit(previousLongest: number): number {
   return roundDownHalf(

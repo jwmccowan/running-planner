@@ -2,25 +2,12 @@
 
 import { useState } from "react";
 import { formatPercentOf } from "@/lib/big-steps";
-import { formatDistance, formatNumber, formatWeekRange } from "@/lib/format";
-import { acuteLevel, acuteLevelWords } from "@/lib/levels";
+import { formatDistance, formatNumber, formatWeekRange, listWeeks } from "@/lib/format";
+import { acuteLevel, acuteLevelWords, isBigStep } from "@/lib/levels";
 import type { WeekSummary } from "@/lib/types";
+import { weekState } from "@/lib/week-state";
 import { usePlan } from "./plan-context";
-import { listWeeks } from "./text";
 import WeekChart, { ChartText, Triangle } from "./WeekChart";
-
-export type WeekState = "past" | "now" | "future";
-
-export function weekState(summary: WeekSummary, index: number, today: string | null, currentWeek: number | null): WeekState {
-  if (currentWeek === index) return "now";
-  if (today !== null && summary.endDate < today) return "past";
-  return "future";
-}
-
-export function isBigStep(summary: WeekSummary): boolean {
-  const level = acuteLevel(summary);
-  return level === "warning" || level === "alert";
-}
 
 // The answer above a chart: a label, a big figure and the rest in a line
 export function Headline({ label, figure, rest }: { label: string; figure: string; rest?: string }) {
