@@ -62,12 +62,12 @@ test("rename, and the weeks and name limits", async ({ page, signIn, seedPlan })
   const save = dialog(page).getByRole("button", { name: "Save" });
 
   await dialog(page).locator("input[type=number]").fill("53");
-  await expect(dialog(page)).toContainText("Weeks must be a whole number from 1 to 52.");
+  await expect(dialog(page)).toContainText("Weeks must be a whole number from 1 to 52");
   await expect(save).toBeDisabled();
   await dialog(page).locator("input[type=number]").fill("52");
 
   await dialog(page).locator("input:not([type])").fill("   ");
-  await expect(dialog(page)).toContainText("Name can't be empty.");
+  await expect(dialog(page)).toContainText("Name can't be empty");
   await expect(save).toBeDisabled();
   await expect(dialog(page).locator("input:not([type])")).toHaveAttribute("maxlength", "100");
 

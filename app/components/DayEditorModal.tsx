@@ -1,7 +1,8 @@
 "use client";
 
 import { useId, useState } from "react";
-import { firstProblem, plannedDistancesSchema, ranDistancesSchema } from "@/lib/activity-schema";
+import { plannedDistancesSchema, ranDistancesSchema } from "@/lib/activity-schema";
+import { firstProblem } from "@/lib/first-problem";
 import { DISTANCE_UNIT, formatLongDate } from "@/lib/format";
 import { limits } from "@/lib/limits";
 import { DEFAULT_NAMES, dayChanges, hasDefaultName, withKind, withNotes, type DayChanges } from "@/lib/plan-edits";

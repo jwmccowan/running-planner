@@ -1,7 +1,8 @@
 "use client";
 
 import { useId, useState } from "react";
-import { firstProblem, ranDistancesSchema } from "@/lib/activity-schema";
+import { ranDistancesSchema } from "@/lib/activity-schema";
+import { firstProblem } from "@/lib/first-problem";
 import { DISTANCE_UNIT, formatDay, formatDistance, formatNumber } from "@/lib/format";
 import { limits } from "@/lib/limits";
 import type { ActivityLog } from "@/lib/plan-edits";
