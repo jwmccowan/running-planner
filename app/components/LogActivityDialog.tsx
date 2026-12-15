@@ -9,7 +9,7 @@ import type { ActivityLog } from "@/lib/plan-edits";
 import type { Activity, ActivityStatus } from "@/lib/types";
 import Button from "./Button";
 import Dialog from "./Dialog";
-import { runName } from "./plan/bits";
+import { runName } from "@/lib/activity-labels";
 
 const km = (value: string) => parseFloat(value) || 0;
 

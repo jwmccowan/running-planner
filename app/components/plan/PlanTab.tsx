@@ -11,7 +11,11 @@ import { AddBlockGap, BlockBar, BLOCK_MIME } from "../BlockBar";
 import DayCell from "../DayCell";
 import LoadChart from "./LoadChart";
 import { usePlan } from "./plan-context";
-import { AddPriorWeeksPrompt, HereTag, RunChip, StepMark, WeekTotal } from "./bits";
+import AddPriorWeeksPrompt from "./AddPriorWeeksPrompt";
+import HereTag from "./HereTag";
+import StepMark from "./StepMark";
+import WeekTotal from "./WeekTotal";
+import RunChip from "../run/RunChip";
 
 const SHOWN_STEPS = 3;
 

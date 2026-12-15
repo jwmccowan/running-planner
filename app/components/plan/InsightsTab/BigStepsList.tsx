@@ -1,6 +1,6 @@
 import { bigStepText } from "@/lib/big-steps";
 import { bigStepsAnswer } from "@/lib/insights";
-import { StepMark } from "../bits";
+import StepMark from "../StepMark";
 import { usePlan } from "../plan-context";
 import ChartCard from "./ChartCard";
 

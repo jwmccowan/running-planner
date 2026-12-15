@@ -11,8 +11,8 @@ import { acuteLevelWords } from "@/lib/levels";
 import { planEndDate } from "@/lib/plan-settings";
 import { isRun, type Activity, type Run } from "@/lib/types";
 import { usePlan } from "./plan-context";
-import { RunChip, runName } from "./bits";
-import { distanceLabel } from "../DayCell";
+import { distanceLabel, runName } from "@/lib/activity-labels";
+import RunChip, { RunChipButton } from "../run/RunChip";
 
 // "Friday, Dec 4"
 function dayTitle(date: string): string {
@@ -69,12 +69,16 @@ function LogRow({ activity, primary }: { activity: Activity; primary: boolean })
   return (
     <div data-log-row={activity.id} className="flex items-center gap-3">
       <div className="min-w-0 flex-1">
-        <RunChip
-          activity={activity}
-          onClick={canEdit ? () => logActivity(activity.id) : undefined}
-          action={logged ? "Adjust" : "Log"}
-          showNotes
-        />
+        {canEdit ? (
+          <RunChipButton
+            activity={activity}
+            onClick={() => logActivity(activity.id)}
+            action={logged ? "Adjust" : "Log"}
+            showNotes
+          />
+        ) : (
+          <RunChip activity={activity} showNotes />
+        )}
       </div>
       <div className={`flex shrink-0 items-center justify-end gap-2 ${canEdit ? "min-w-[4.5rem]" : ""}`}>
         {activity.status === "completed" && <Check size={16} strokeWidth={3} aria-hidden data-logged-tick />}
