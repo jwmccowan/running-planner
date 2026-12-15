@@ -210,7 +210,7 @@ describe("activity edit tools", () => {
         [{ date: "2026-12-09", type: "easy" }, "A run needs a distance."],
         [
           { date: "2026-12-09", type: "workout", distance: 5, intenseDistance: 6 },
-          "Not saved: Activity on 2026-12-09: intense distance must be 0–5 km.",
+          "Not saved: Activity on 2026-12-09: intense distance can't be more than the distance.",
         ],
       ];
       for (const [args, message] of cases) {
@@ -331,7 +331,7 @@ describe("activity edit tools", () => {
       const cases: [object, string][] = [
         [{ activityId: "nope", distance: 5 }, "No activity with id nope in this plan. Use get_plan to see activity ids."],
         [{ activityId: "easy-1" }, "Nothing to change."],
-        [{ activityId: "easy-1", distance: 3 }, "Not saved: Activity on 2026-12-08: intense distance must be 0–3 km."],
+        [{ activityId: "easy-1", distance: 3 }, "Not saved: Activity on 2026-12-08: intense distance can't be more than the distance."],
       ];
       for (const [args, message] of cases) {
         const result = await edit("update_activity", { planId, ...args });

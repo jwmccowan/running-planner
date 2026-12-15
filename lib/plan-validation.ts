@@ -1,3 +1,10 @@
+import {
+  activityNameSchema,
+  activityNotesSchema,
+  firstProblem,
+  plannedDistancesSchema,
+  ranDistancesSchema,
+} from "./activity-schema";
 import { limits } from "./limits";
 import { addDays, isIsoDate, isMonday } from "./dates";
 import { DISTANCE_UNIT } from "./format";
@@ -26,34 +33,32 @@ export function planSettingsProblems(fields: Pick<Plan, "name" | "startDate" | "
   return problems;
 }
 
+// "Distance must be 0–300 km" → "Activity on 2026-12-08: distance must be 0–300 km"
+const about = (where: string, problem: string | null) =>
+  problem && `${where}: ${problem[0].toLowerCase()}${problem.slice(1)}`;
+
 function activityProblem(a: Activity, startDate: string, endExclusive: string): string | null {
   const where = `Activity on ${a.date}`;
   if (typeof a.id !== "string" || a.id === "" || a.id.length > limits.maxNameLength) return `${where} has an invalid id`;
-  const name = nameProblem(`${where}: name`, a.name);
+  const name = about(where, firstProblem(activityNameSchema, a.name));
   if (name) return name;
   if (!isIsoDate(a.date) || a.date < startDate || a.date >= endExclusive) return `${where} is outside the plan`;
   if (a.type !== "run" && a.type !== "gym") return `${where} has an unknown type`;
   if (a.status !== undefined && !ACTIVITY_STATUSES.includes(a.status)) return `${where} has an unknown status`;
-  if (a.notes !== undefined && (typeof a.notes !== "string" || a.notes.length > limits.maxNotesLength)) {
-    return `${where}: notes must be at most ${limits.maxNotesLength} characters`;
+  if (a.notes !== undefined) {
+    const notes = about(where, firstProblem(activityNotesSchema, a.notes));
+    if (notes) return notes;
   }
   if (a.type === "gym") {
     if ("distance" in a || "intenseDistance" in a || "actual" in a) return `${where}: gym sessions have no distance`;
     return null;
   }
   if (!RUN_TYPES.includes(a.runType)) return `${where} has an unknown run type`;
-  if (!isDistance(a.distance, limits.maxActivityDistanceKm)) {
-    return `${where}: distance must be 0–${limits.maxActivityDistanceKm} ${DISTANCE_UNIT}`;
-  }
-  if (!isDistance(a.intenseDistance, a.distance)) return `${where}: intense distance must be 0–${a.distance} ${DISTANCE_UNIT}`;
+  const planned = about(where, firstProblem(plannedDistancesSchema, a));
+  if (planned) return planned;
   if (a.actual !== undefined) {
     if (a.status !== "completed") return `${where}: only done runs have a distance run`;
-    if (!isDistance(a.actual.distance, limits.maxActivityDistanceKm)) {
-      return `${where}: distance run must be 0–${limits.maxActivityDistanceKm} ${DISTANCE_UNIT}`;
-    }
-    if (!isDistance(a.actual.intenseDistance, a.actual.distance)) {
-      return `${where}: intense distance run must be 0–${a.actual.distance} ${DISTANCE_UNIT}`;
-    }
+    return about(where, firstProblem(ranDistancesSchema, a.actual));
   }
   return null;
 }

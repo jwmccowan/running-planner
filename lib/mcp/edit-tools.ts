@@ -17,6 +17,7 @@ import {
   withNotes,
   type EditProblem,
 } from "../plan-edits";
+import { activityNameSchema, activityNotesSchema, kmSchema } from "../activity-schema";
 import { isoDate } from "../plan-schema";
 import { planEndDate } from "../plan-settings";
 import { loadPlan, PlanConflictError, PlanForbiddenError, PlanNotFoundError, savePlan } from "../plan-store";
@@ -111,10 +112,9 @@ export function registerEditTools(server: McpServer, db: Db, userId: string): vo
   const kind = z
     .enum(KINDS)
     .describe("easy, workout (has intense distance), long, race, or gym (no distance; doesn't count toward load)");
-  const name = z.string().trim().min(1).max(limits.maxNameLength);
-  const distance = z.number().min(0).max(limits.maxActivityDistanceKm);
+  const name = activityNameSchema;
   const status = z.enum(["planned", "completed", "missed"]);
-  const notes = z.string().trim().max(limits.maxNotesLength);
+  const notes = activityNotesSchema;
   const afterEdit = "Returns the changed week(s) with their updated stats.";
 
   server.registerTool(
@@ -128,8 +128,8 @@ export function registerEditTools(server: McpServer, db: Db, userId: string): vo
         planId,
         date: isoDate.describe("The day (YYYY-MM-DD), inside the plan"),
         type: kind,
-        distance: distance.optional().describe("Total distance in km. Required for runs; leave out for gym"),
-        intenseDistance: distance
+        distance: kmSchema("Distance").optional().describe("Total distance in km. Required for runs; leave out for gym"),
+        intenseDistance: kmSchema("Intense distance")
           .optional()
           .describe("How much of the distance is intense (e.g. the reps of a workout or a race), in km. Default 0"),
         name: name.optional().describe('Display name, e.g. "6x800m" or "Parkrun". Defaults to the type, e.g. "Easy run"'),
@@ -182,12 +182,16 @@ export function registerEditTools(server: McpServer, db: Db, userId: string): vo
         planId,
         activityId,
         type: kind.optional(),
-        distance: distance.optional().describe("Planned total distance in km, for runs. Required to turn gym into a run"),
-        intenseDistance: distance.optional().describe("How much of the planned distance is intense, in km, for runs"),
+        distance: kmSchema("Distance")
+          .optional()
+          .describe("Planned total distance in km, for runs. Required to turn gym into a run"),
+        intenseDistance: kmSchema("Intense distance")
+          .optional()
+          .describe("How much of the planned distance is intense, in km, for runs"),
         name: name.optional().describe("Display name. If it's still the default for its type, it follows a type change"),
         status: status.optional(),
-        actualDistance: distance.optional().describe("Distance actually run in km, for a completed run"),
-        actualIntenseDistance: distance
+        actualDistance: kmSchema("Distance run").optional().describe("Distance actually run in km, for a completed run"),
+        actualIntenseDistance: kmSchema("Intense distance run")
           .optional()
           .describe("How much of the distance actually run was intense, in km, for a completed run"),
         notes: notes

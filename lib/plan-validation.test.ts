@@ -79,7 +79,7 @@ describe("planProblems", () => {
       "Activity on 2026-12-08: distance run must be 0–300 km",
     ]);
     expect(planProblems(done({ distance: 5, intenseDistance: 6 }))).toEqual([
-      "Activity on 2026-12-08: intense distance run must be 0–5 km",
+      "Activity on 2026-12-08: intense distance run can't be more than the distance run",
     ]);
     expect(planProblems(done({ distance: 5, intenseDistance: 0 }, { status: "missed" }))).toEqual([
       "Activity on 2026-12-08: only done runs have a distance run",

@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
+import { firstProblem, plannedDistancesSchema, ranDistancesSchema } from "@/lib/activity-schema";
 import { DISTANCE_UNIT, formatLongDate } from "@/lib/format";
 import { limits } from "@/lib/limits";
 import { DEFAULT_NAMES, dayChanges, hasDefaultName, withKind, withNotes, type DayChanges } from "@/lib/plan-edits";
@@ -56,23 +57,15 @@ function fromDraft(d: DraftActivity, date: string): Activity {
   return withNotes(activity, d.notes);
 }
 
-function draftProblem(d: DraftActivity): string | null {
+const draftProblem = (d: DraftActivity): string | null => {
   if (d.type === "gym") return null;
-  const distance = km(d.distance);
-  const intense = km(d.intenseDistance);
-  if (distance < 0 || distance > limits.maxActivityDistanceKm) {
-    return `Distance must be 0–${limits.maxActivityDistanceKm} ${DISTANCE_UNIT}`;
-  }
-  if (intense < 0 || intense > distance) return "Intense distance can't be more than the distance";
-  if (!isDone(d)) return null;
-  const ran = km(d.actualDistance);
-  const ranIntense = km(d.actualIntenseDistance);
-  if (ran < 0 || ran > limits.maxActivityDistanceKm) {
-    return `Distance run must be 0–${limits.maxActivityDistanceKm} ${DISTANCE_UNIT}`;
-  }
-  if (ranIntense < 0 || ranIntense > ran) return "Intense distance run can't be more than the distance run";
-  return null;
-}
+  const planned = firstProblem(plannedDistancesSchema, { distance: km(d.distance), intenseDistance: km(d.intenseDistance) });
+  if (planned || !isDone(d)) return planned;
+  return firstProblem(ranDistancesSchema, {
+    distance: km(d.actualDistance),
+    intenseDistance: km(d.actualIntenseDistance),
+  });
+};
 
 function newDraft(): DraftActivity {
   return {
