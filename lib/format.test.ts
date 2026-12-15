@@ -9,6 +9,8 @@ import {
   formatDay,
   formatShortDate,
   formatWeekRange,
+  listWeeks,
+  plural,
 } from "./format";
 
 describe("numbers and distances", () => {
@@ -64,5 +66,14 @@ describe("times", () => {
     expect(ago(90 * 60 * 1000)).toBe("1 hour ago");
     expect(ago(30 * 60 * 60 * 1000)).toBe("yesterday");
     expect(ago(21 * 24 * 60 * 60 * 1000)).toBe("21 days ago");
+  });
+});
+
+describe("words", () => {
+  it("lists weeks and counts things in words", () => {
+    expect(listWeeks([3])).toBe("week 3");
+    expect(listWeeks([3, 4, 5])).toBe("weeks 3, 4 and 5");
+    expect(plural(1, "week")).toBe("1 week");
+    expect(plural(3, "week")).toBe("3 weeks");
   });
 });
