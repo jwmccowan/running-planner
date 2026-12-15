@@ -1,36 +1,23 @@
 import {
   activityNameSchema,
   activityNotesSchema,
-  firstProblem,
   plannedDistancesSchema,
   ranDistancesSchema,
 } from "./activity-schema";
+import { firstProblem } from "./first-problem";
+import { planSettingsDraftProblems } from "./plan-settings-schema";
 import { limits } from "./limits";
 import { addDays, isIsoDate, isMonday } from "./dates";
 import { DISTANCE_UNIT } from "./format";
 import { ACTIVITY_STATUSES, RUN_TYPES, type Activity, type Plan } from "./types";
-
-function nameProblem(label: string, name: unknown): string | null {
-  if (typeof name !== "string" || name.trim() === "") return `${label} can't be empty`;
-  if (name.length > limits.maxNameLength) return `${label} must be at most ${limits.maxNameLength} characters`;
-  return null;
-}
 
 function isDistance(value: unknown, max: number): boolean {
   return typeof value === "number" && Number.isFinite(value) && value >= 0 && value <= max;
 }
 
 export function planSettingsProblems(fields: Pick<Plan, "name" | "startDate" | "weekCount">): string[] {
-  const problems: string[] = [];
-  const name = nameProblem("Plan name", fields.name);
-  if (name) problems.push(name);
-  if (!isIsoDate(fields.startDate) || !isMonday(fields.startDate)) {
-    problems.push("Start date must be a Monday");
-  }
-  if (!Number.isInteger(fields.weekCount) || fields.weekCount < 1 || fields.weekCount > limits.maxWeeks) {
-    problems.push(`Weeks must be a whole number from 1 to ${limits.maxWeeks}`);
-  }
-  return problems;
+  const { name, startDate, weekCount } = planSettingsDraftProblems(fields);
+  return [name && `Plan ${name[0].toLowerCase()}${name.slice(1)}`, startDate, weekCount].filter((p) => p !== null);
 }
 
 // "Distance must be 0–300 km" → "Activity on 2026-12-08: distance must be 0–300 km"

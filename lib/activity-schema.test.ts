@@ -2,11 +2,11 @@ import { describe, expect, it } from "vitest";
 import {
   activityNameSchema,
   activityNotesSchema,
-  firstProblem,
   kmSchema,
   plannedDistancesSchema,
   ranDistancesSchema,
 } from "./activity-schema";
+import { firstProblem } from "./first-problem";
 
 describe("activity schemas", () => {
   it("takes a name of 1–100 characters once trimmed", () => {

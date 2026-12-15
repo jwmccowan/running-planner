@@ -3,11 +3,11 @@
 import { useState, useTransition } from "react";
 import { createPlanAction } from "@/app/actions";
 import { nextMonday, todayIso } from "@/lib/dates";
-import PlanSettingsModal from "./PlanSettingsModal";
+import NewPlanModal from "./planSettings/NewPlanModal";
 
-const DEFAULT_WEEKS = 16;
+export type NewPlanButtonProps = { label?: string };
 
-export default function NewPlanButton({ label = "+ New plan" }: { label?: string }) {
+const NewPlanButton = ({ label = "+ New plan" }: NewPlanButtonProps) => {
   const [open, setOpen] = useState(false);
   const [creating, startCreating] = useTransition();
 
@@ -21,22 +21,17 @@ export default function NewPlanButton({ label = "+ New plan" }: { label?: string
         {creating ? "Creating…" : label}
       </button>
       {open && (
-        <PlanSettingsModal
-          mode="create"
-          current={{
-            name: "",
-            startDate: nextMonday(todayIso()),
-            weekCount: DEFAULT_WEEKS,
-            activities: [],
-            blockStarts: [],
-          }}
-          onSave={({ name, startDate, weekCount }) => {
+        <NewPlanModal
+          startDate={nextMonday(todayIso())}
+          onCreate={(settings) => {
             setOpen(false);
-            startCreating(() => createPlanAction({ name, startDate, weekCount }));
+            startCreating(() => createPlanAction(settings));
           }}
           onClose={() => setOpen(false)}
         />
       )}
     </>
   );
-}
+};
+
+export default NewPlanButton;

@@ -9,16 +9,17 @@ import { limits } from "./limits";
 
 const kmRange = `0–${limits.maxActivityDistanceKm} ${DISTANCE_UNIT}`;
 
+// Lengths are checked as typed, then trimmed, so what's saved is never longer than the limit
 export const activityNameSchema = z
   .string()
-  .trim()
-  .min(1, "Name can't be empty")
-  .max(limits.maxNameLength, `Name must be at most ${limits.maxNameLength} characters`);
+  .max(limits.maxNameLength, `Name must be at most ${limits.maxNameLength} characters`)
+  .refine((name) => name.trim() !== "", "Name can't be empty")
+  .trim();
 
 export const activityNotesSchema = z
   .string()
-  .trim()
-  .max(limits.maxNotesLength, `Notes must be at most ${limits.maxNotesLength} characters`);
+  .max(limits.maxNotesLength, `Notes must be at most ${limits.maxNotesLength} characters`)
+  .trim();
 
 // A distance in km, e.g. kmSchema("Distance run")
 export const kmSchema = (label: string) => {
@@ -40,9 +41,3 @@ export const plannedDistancesSchema = distancesSchema("Distance", "Intense dista
 
 // What was run, on a done run
 export const ranDistancesSchema = distancesSchema("Distance run", "Intense distance run");
-
-// The first thing wrong with a value, worded for the person who typed it, or null when it's fine
-export const firstProblem = (schema: z.ZodType, value: unknown): string | null => {
-  const result = schema.safeParse(value);
-  return result.success ? null : result.error.issues[0].message;
-};

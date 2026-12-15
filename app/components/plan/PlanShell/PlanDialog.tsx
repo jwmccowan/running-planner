@@ -4,7 +4,7 @@ import { suggestedTargetForWeek } from "@/lib/generate-week";
 import type { Activity, WeekSummary } from "@/lib/types";
 import GenerateWeekModal from "../../GenerateWeekModal";
 import LogActivityDialog from "../../LogActivityDialog";
-import PlanSettingsModal from "../../PlanSettingsModal";
+import PlanSettingsModal from "../../planSettings/PlanSettingsModal";
 import PriorWeeksModal from "../../PriorWeeksModal";
 import type { OpenDialog } from "./openDialog";
 
