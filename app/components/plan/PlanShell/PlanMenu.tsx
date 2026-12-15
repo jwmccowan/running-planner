@@ -1,8 +1,7 @@
 "use client";
 
-import { useRef, useState } from "react";
 import { Ellipsis } from "lucide-react";
-import { useDismiss } from "@/app/hooks/useDismiss";
+import { useMenu } from "@/app/hooks/useMenu";
 
 export type PlanMenuProps = {
   canChangeSettings: boolean;
@@ -14,23 +13,12 @@ export type PlanMenuProps = {
 
 // The ⋯ menu, for actions used once per plan
 const PlanMenu = ({ canChangeSettings, editingBlocks, onSettings, onPriorWeeks, onToggleBlocks }: PlanMenuProps) => {
-  const [open, setOpen] = useState(false);
-  const menu = useRef<HTMLDivElement>(null);
-  const button = useRef<HTMLButtonElement>(null);
-  useDismiss(menu, { enabled: open, onDismiss: () => setOpen(false) });
-
-  // Focus goes back to the menu button first, so a dialog the item opens returns it there when it closes
-  const choose = (action: () => void) => () => {
-    button.current?.focus();
-    setOpen(false);
-    action();
-  };
-
+  const { open, menu, button, toggle, choose } = useMenu();
   return (
     <div ref={menu} className="relative">
       <button
         ref={button}
-        onClick={() => setOpen(!open)}
+        onClick={toggle}
         aria-label="More actions"
         title="More actions"
         aria-expanded={open}

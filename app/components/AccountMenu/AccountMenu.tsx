@@ -1,60 +1,40 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useMenu } from "@/app/hooks/useMenu";
 import { authClient } from "@/lib/auth-client";
-import AppearanceSwitch from "./AppearanceSwitch";
+import AppearanceSwitch from "../AppearanceSwitch";
+import { initials } from "./initials";
 
-export function initials(user: { email: string; name: string }): string {
-  const words = user.name.trim().split(/\s+/).filter(Boolean);
-  if (words.length === 0) return user.email.slice(0, 1).toUpperCase();
-  return (words[0][0] + (words.length > 1 ? words[words.length - 1][0] : "")).toUpperCase();
-}
-
-export default function AccountMenu({
-  user,
-  onLeave,
-}: {
+export type AccountMenuProps = {
   user: { email: string; name: string };
+  // Saves the page's edits before a link leaves it; it can prevent leaving
   onLeave?: (e: React.MouseEvent) => Promise<void> | void;
-}) {
+};
+
+// The signed-in account, with Account, Sign out and Appearance
+const AccountMenu = ({ user, onLeave }: AccountMenuProps) => {
   const { email } = user;
   const firstName = user.name.trim().split(/\s+/)[0] || email;
-  const [open, setOpen] = useState(false);
-  const menuRef = useRef<HTMLDivElement>(null);
+  const { open, menu, button, toggle, close } = useMenu();
   const router = useRouter();
 
-  useEffect(() => {
-    if (!open) return;
-    function closeOnOutsideClick(e: PointerEvent) {
-      if (!menuRef.current?.contains(e.target as Node)) setOpen(false);
-    }
-    function closeOnEscape(e: KeyboardEvent) {
-      if (e.key === "Escape") setOpen(false);
-    }
-    document.addEventListener("pointerdown", closeOnOutsideClick);
-    document.addEventListener("keydown", closeOnEscape);
-    return () => {
-      document.removeEventListener("pointerdown", closeOnOutsideClick);
-      document.removeEventListener("keydown", closeOnEscape);
-    };
-  }, [open]);
-
-  async function handleSignOut(e: React.MouseEvent) {
+  const handleSignOut = async (e: React.MouseEvent) => {
     const saving = onLeave?.(e);
     if (e.defaultPrevented) return;
-    setOpen(false);
+    close();
     // Save the page's last edits while still signed in
     await saving;
     await authClient.signOut();
     router.push("/sign-in");
-  }
+  };
 
   return (
-    <div ref={menuRef} className="relative">
+    <div ref={menu} className="relative">
       <button
-        onClick={() => setOpen((prev) => !prev)}
+        ref={button}
+        onClick={toggle}
         aria-expanded={open}
         aria-label={`Account: ${email}`}
         className="flex items-center gap-2 rounded-full py-1 pl-1 pr-2 hover:bg-surface max-md:p-2"
@@ -101,4 +81,6 @@ export default function AccountMenu({
       )}
     </div>
   );
-}
+};
+
+export default AccountMenu;
