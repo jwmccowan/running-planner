@@ -9,10 +9,12 @@ import {
   blocksAnswer,
   easyAnswer,
   isRaceWeek,
+  loadAnswer,
   longRunAnswer,
   longestRace,
   mixAnswer,
   peakLongRunWeek,
+  peakWeek,
   ranAnswer,
 } from "./insights";
 import type { Activity, RunType } from "./types";
@@ -142,6 +144,23 @@ describe("easyAnswer and mixAnswer", () => {
       label: "Long runs",
       figure: "50%",
       rest: "of all distance · easy runs 50%, workouts 0%",
+    });
+  });
+});
+
+describe("loadAnswer", () => {
+  const summaries = summariesOf(weekly([10, 10, 20, 10]));
+
+  it("gives the peak week and the big steps before and after the plan", () => {
+    expect(peakWeek(summaries)).toBe(2);
+    expect(loadAnswer(summaries, null)).toEqual({ label: "Peak week", figure: "30 km", rest: "week 3 · big steps in week 3" });
+  });
+
+  it("gives this week, its level and what's been run while the plan is under way", () => {
+    expect(loadAnswer(summaries, 0)).toEqual({
+      label: "This week",
+      figure: "20 km",
+      rest: "inside your range · 0 km run so far · peaks at 30 km in week 3 · big steps in week 3",
     });
   });
 });

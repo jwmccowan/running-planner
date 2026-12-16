@@ -2,93 +2,18 @@
 
 import { useState } from "react";
 import { Check, Circle, X } from "lucide-react";
-import { countedDistances, ranDifferently } from "@/lib/actuals";
-import { formatDistance, formatNumber } from "@/lib/format";
+import { countedDistances } from "@/lib/actuals";
+import { chipName, distanceLabel, nextStatus, showsDistance, STATUS_NAMES, statusLabel } from "@/lib/activity-labels";
 import { limits } from "@/lib/limits";
-import { hasDefaultName } from "@/lib/plan-edits";
-import { activityKind, type Activity, type ActivityKind, type ActivityStatus, type LongRunCheck, type Run } from "@/lib/types";
+import type { Activity, ActivityStatus, LongRunCheck } from "@/lib/types";
 import LongRunMarker from "./LongRunMarker";
+import ChipDistance from "./run/ChipDistance";
+import { chipColor } from "./run/runColors";
 
 const ACTIVITY_MIME = "application/x-activity-id";
 
-export function nextStatus(current: ActivityStatus | undefined): ActivityStatus | undefined {
-  if (current === undefined) return "completed";
-  if (current === "completed") return "missed";
-  return undefined;
-}
-
-// Each run type has its hue (DESIGN.md): a planned run is an outline with a coloured left edge, a done run is filled
-// with its tint. Missed runs and gym sessions (which don't count toward load) lose their colour behind a dashed outline.
-// The name and distance stay ink, since easy and long are too light to carry text
-const RUN_COLORS = {
-  easy: { planned: "border-line border-l-easy bg-paper", done: "border-easy-soft border-l-easy bg-easy-soft" },
-  long: { planned: "border-line border-l-long bg-paper", done: "border-long-soft border-l-long bg-long-soft" },
-  workout: { planned: "border-line border-l-workout bg-paper", done: "border-workout-soft border-l-workout bg-workout-soft" },
-  race: { planned: "border-line border-l-race bg-paper", done: "border-race-soft border-l-race bg-race-soft" },
-} as const;
-
-export function chipColor(activity: Activity): string {
-  if (activity.type === "gym") return "border border-dashed border-faint bg-paper text-muted";
-  if (activity.status === "missed") return "border border-dashed border-faint bg-paper text-muted";
-  const colors = RUN_COLORS[activity.runType];
-  return `border border-l-[3px] text-ink ${activity.status === "completed" ? colors.done : colors.planned}`;
-}
-
-// The run type's own colour, for swatches and marks
-export const RUN_TYPE_BG = { easy: "bg-easy", long: "bg-long", workout: "bg-workout", race: "bg-race" } as const;
-
-const SHORT_NAMES: Record<ActivityKind, string> = {
-  easy: "Easy",
-  workout: "Workout",
-  long: "Long",
-  race: "Race",
-  gym: "Gym",
-};
-
-// The name to show: a short type word while the name is still the type's default, so chips don't repeat "run"
-export function chipName(activity: Activity): string {
-  return hasDefaultName(activity) ? SHORT_NAMES[activityKind(activity)] : activity.name;
-}
-
-// "7 km", or "7 km, 8 km planned" for a done run whose distance differs from the plan
-export function distanceLabel(activity: Run): string {
-  const { distance } = countedDistances(activity);
-  return ranDifferently(activity)
-    ? `${formatDistance(distance)}, ${formatDistance(activity.distance)} planned`
-    : formatDistance(distance);
-}
-
-// Whether a chip shows a distance: runs with one, and done runs whose plan differs (e.g. none run)
-export function showsDistance(run: Run): boolean {
-  return countedDistances(run).distance > 0 || ranDifferently(run);
-}
-
-// The distance counted, then the plan when a done run differs from it: "7 / 8 km".
-// Screen readers hear "7 km, 8 km planned" instead
-export function ChipDistance({ activity }: { activity: Run }) {
-  if (!ranDifferently(activity)) return formatDistance(countedDistances(activity).distance);
-  return (
-    <>
-      <span aria-hidden="true" className="whitespace-nowrap">
-        {formatNumber(countedDistances(activity).distance)}
-        <span className="opacity-60"> / {formatNumber(activity.distance)}</span> km
-      </span>
-      <span className="sr-only">{distanceLabel(activity)}</span>
-    </>
-  );
-}
-
-export const STATUS_NAMES = { planned: "Planned", completed: "Done", missed: "Missed" } as const;
-const NEXT_ACTIONS = { planned: "mark done", completed: "mark missed", missed: "mark planned" } as const;
-
-// What the status button says it will do, e.g. "Planned: mark done"
-export function statusLabel(status: ActivityStatus | undefined): string {
-  const current = status ?? "planned";
-  return `${STATUS_NAMES[current]}: ${NEXT_ACTIONS[current]}`;
-}
-
 // ○ planned, a filled ✓ done, ✗ missed
-export function StatusIcon({ status }: { status: ActivityStatus | undefined }) {
+function StatusIcon({ status }: { status: ActivityStatus | undefined }) {
   if (status === "completed") {
     return (
       <span className="inline-flex size-4 items-center justify-center rounded-full bg-ink text-paper">
@@ -139,7 +64,7 @@ function ActivityChip({
         </span>{" "}
         {run && (
           <span className={`block font-semibold ${missed ? "line-through font-normal" : ""}`}>
-            <ChipDistance activity={run} />
+            <ChipDistance run={run} />
           </span>
         )}
       </div>

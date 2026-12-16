@@ -1,4 +1,4 @@
-import { accountMenuButton, dialog, expect, saveStatus, test, planAction } from "./support/fixtures";
+import { accountMenuButton, dialog, expect, header, saveStatus, test, planAction } from "./support/fixtures";
 
 test("the account menu closes with Escape or a click outside", async ({ page, signIn }) => {
   await signIn();
@@ -7,8 +7,12 @@ test("the account menu closes with Escape or a click outside", async ({ page, si
 
   await accountMenuButton(page).click();
   await expect(signOut).toBeVisible();
+  // Escape from an item puts focus back on the menu's button, rather than losing it with the menu
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("link", { name: "Account" })).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(signOut).toBeHidden();
+  await expect(accountMenuButton(page)).toBeFocused();
 
   await accountMenuButton(page).click();
   await expect(signOut).toBeVisible();
@@ -55,4 +59,18 @@ test("signing out with edits that couldn't be saved asks first", async ({ page, 
     "Your latest changes couldn't be saved. Leave without them?",
     "Your latest changes couldn't be saved. Leave without them?",
   ]);
+});
+
+test("the plan menu closes with Escape, back to its button", async ({ page, signIn, seedPlan }) => {
+  const me = await signIn();
+  const plan = await seedPlan(me);
+  await page.goto(`/plans/${plan.id}`);
+  const menuButton = header(page).getByRole("button", { name: "More actions" });
+
+  await menuButton.click();
+  await page.keyboard.press("Tab");
+  await expect(header(page).getByRole("button", { name: "Plan settings" })).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(header(page).getByRole("button", { name: "Plan settings" })).toBeHidden();
+  await expect(menuButton).toBeFocused();
 });

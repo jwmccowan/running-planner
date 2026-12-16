@@ -11,7 +11,12 @@ import { acuteLevel, acuteLevelWords, belowEasyTarget, easyLevel } from "@/lib/l
 import type { WeekSummary } from "@/lib/types";
 import { formatIncrease } from "../LongRunMarker";
 import { usePlan } from "./plan-context";
-import { AddPriorWeeksPrompt, Figure, HereTag, RunChip, StatusButton, StepMark } from "./bits";
+import AddPriorWeeksPrompt from "./AddPriorWeeksPrompt";
+import Figure from "./Figure";
+import HereTag from "./HereTag";
+import StepMark from "./StepMark";
+import RunChip, { RunChipButton } from "../run/RunChip";
+import StatusButton, { StatusMark } from "../run/StatusButton";
 import { useBackdropClose } from "@/app/hooks/useBackdropClose";
 
 // "Against the last four", or fewer early in a plan
@@ -251,8 +256,17 @@ export const WeekSheet = ({ index, onClose, children }: WeekSheetProps) => {
                 <span className={`text-xs ${isToday ? "font-bold text-ink" : "text-muted"}`}>
                   {isToday ? "Today" : WEEKDAYS[weekdayIndex(a.date)]}
                 </span>
-                <RunChip activity={a} onClick={canEdit ? () => editDay(a.date) : undefined} showNotes />
-                <StatusButton activity={a} onChange={canEdit ? setStatus : undefined} />
+                {canEdit ? (
+                  <>
+                    <RunChipButton activity={a} onClick={() => editDay(a.date)} action="Edit day" showNotes />
+                    <StatusButton activity={a} onChange={setStatus} />
+                  </>
+                ) : (
+                  <>
+                    <RunChip activity={a} showNotes />
+                    <StatusMark activity={a} />
+                  </>
+                )}
               </li>
             );
           })}

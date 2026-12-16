@@ -7,7 +7,7 @@ import { formatDistance, formatNumber } from "@/lib/format";
 import { acuteLevel } from "@/lib/levels";
 import type { PlanSummary, ThisWeek } from "@/lib/plan-summary";
 import type { Activity, WeekSummary } from "@/lib/types";
-import { chipName } from "./DayCell";
+import { chipName } from "@/lib/activity-labels";
 
 // "Easy 8 km", or "Gym"
 function activityText(activity: Activity): string {

@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import { createPlanAction } from "@/app/actions";
 import { nextMonday, todayIso } from "@/lib/dates";
-import NewPlanModal from "./planSettings/NewPlanModal";
+import NewPlanDialog from "./planSettings/NewPlanDialog";
 
 export type NewPlanButtonProps = { label?: string };
 
@@ -21,7 +21,7 @@ const NewPlanButton = ({ label = "+ New plan" }: NewPlanButtonProps) => {
         {creating ? "Creating…" : label}
       </button>
       {open && (
-        <NewPlanModal
+        <NewPlanDialog
           startDate={nextMonday(todayIso())}
           onCreate={(settings) => {
             setOpen(false);
