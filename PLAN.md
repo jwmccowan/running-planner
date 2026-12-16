@@ -29,12 +29,12 @@
 | 5k | Today: mark today and the current week, open at it (#60) | done | PR #81 |
 | 5l | Notes on activities       | done   | PR #82      |
 | 5m | Autosave (#69)            | done   | PR #82      |
-| 5n | Reload a plan changed elsewhere when you come back to it | in progress | PR #83 |
+| 5n | Reload a plan changed elsewhere when you come back to it | done | PR #83 |
 | 7  | Design language: bring the app in line with DESIGN.md | done | PR #95 |
-| 7b | Today, Plan and Insights tabs; the week sheet; run-type colours; big steps and missed runs | in progress | PR #107 |
-| 7a | Dark mode (#103)          | in progress | PR #108     |
-| 7c | Today: log runs with a Log… dialog, with the km and notes (#109) | in progress | PR #110 |
-| 7d | One week panel on every tab, with ‹ › and This week | in progress | PR #135 |
+| 7b | Today, Plan and Insights tabs; the week sheet; run-type colours; big steps and missed runs | done | PR #107 |
+| 7a | Dark mode (#103)          | done | PR #108     |
+| 7c | Today: log runs with a Log… dialog, with the km and notes (#109) | done | PR #110 |
+| 7d | One week panel on every tab, with ‹ › and This week | done | PR #135 |
 | 9a | Roles groundwork: permission table, read-only viewers, same-day order, plan cap (#114) | done | PR #123     |
 | 9b | Changes with history, part 1: edits sent as batches of changes, applied to the latest plan (#127) | planned | |
 | 9c | Changes with history, part 2: undo by inverse, who changed what, members' changes, live updates (#127) | planned | |
