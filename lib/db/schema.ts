@@ -11,7 +11,9 @@ import {
   primaryKey,
   text,
   timestamp,
+  uniqueIndex,
 } from "drizzle-orm/pg-core";
+import type { Change } from "../plan-changes";
 import { PLAN_ROLES } from "../roles";
 
 // Better Auth tables (field names must match Better Auth's core schema)
@@ -349,4 +351,22 @@ export const planMembers = pgTable(
     index("plan_members_user_id_idx").on(t.userId),
     check("plan_members_role", sql`${t.role} in ('owner', 'editor', 'viewer')`),
   ]
+);
+
+// Each batch of changes applied to a plan (lib/plan-changes.ts), at the plan version it made. user_id has no
+// foreign key, so deleting an account keeps its changes in the history of plans it was shared on
+export const planChanges = pgTable(
+  "plan_changes",
+  {
+    planId: text("plan_id")
+      .notNull()
+      .references(() => plans.id, { onDelete: "cascade" }),
+    version: integer("version").notNull(),
+    batchId: text("batch_id").notNull(),
+    label: text("label").notNull(),
+    changes: jsonb("changes").$type<Change[]>().notNull(),
+    userId: text("user_id").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.planId, t.batchId] }), uniqueIndex("plan_changes_plan_id_version_idx").on(t.planId, t.version)]
 );

@@ -36,7 +36,7 @@
 | 7c | Today: log runs with a Log… dialog, with the km and notes (#109) | done | PR #110 |
 | 7d | One week panel on every tab, with ‹ › and This week | done | PR #135 |
 | 9a | Roles groundwork: permission table, read-only viewers, same-day order, plan cap (#114) | done | PR #123     |
-| 9b | Changes with history, part 1: edits sent as batches of changes, applied to the latest plan (#127) | planned | |
+| 9b | Changes with history, part 1: edits sent as batches of changes, applied to the latest plan (#127) | in progress | PR #147 |
 | 9c | Changes with history, part 2: undo by inverse, who changed what, members' changes, live updates (#127) | planned | |
 | 9d | Share a plan with a coach: invite links, Share dialog, Shared with you (#61) | planned | |
 | 9e | Invites by email | planned | |
@@ -100,13 +100,15 @@ Goal: a coach and a runner can edit one plan at once and both keep their edits; 
 ### 9b Changes
 
 - [x] Groundwork in the browser: every edit is one action (`lib/plan-actions.ts`) through `usePlanEditing`, the one place the plan changes. Actions say what was asked for, not the plan that results: the day editor sends what was added, changed and removed, and Plan settings what was chosen. Each action becomes a batch
-- [ ] `plan_changes (plan_id, version, batch_id, label, changes, user_id, created_at)`, unique on `(plan_id, batch_id)`; `user_id` stays when an account is deleted, so the history isn't lost or blocking
-- [ ] `lib/plan-changes.ts`, shared by browser and server: the change types, applying a change, whether it still fits (`before` matches, then the plan's rules at the end of a batch), its inverse and its description
-- [ ] `applyChanges` in `lib/plan-store.ts` (lock, changes since the base `version`, role and fit checks, the tables updated row by row, history written) and its server action, replacing `savePlan`
-- [ ] Claude's edit tools first: each is already one edit, so each becomes one batch through `applyChanges`
+- [x] `plan_changes (plan_id, version, batch_id, label, changes, user_id, created_at)`, unique on `(plan_id, batch_id)`; `user_id` stays when an account is deleted, so the history isn't lost or blocking
+- [x] `lib/plan-changes.ts`, shared by browser and server: the change types, applying a change, whether it still fits (`before` matches, then the plan's rules at the end of a batch), and `diffPlans`, the changes between two plans. Its inverse and description wait for 9c
+- [x] `applyChanges` in `lib/plan-store.ts` (lock, changes since the base `version`, role and fit checks, the tables updated row by row, history written)
+- [ ] Its server action, replacing `savePlan`
+- [x] Claude's edit tools first: each is already one edit, so each becomes one batch through `applyChanges`
 - [ ] `PlanShell`: confirmed plan plus pending batches; sending a second after the last edit or on leaving; a notice for each rejected batch saying why; others' changes applied under yours when you come back to the tab
 - [ ] Every edit as a batch: status, logging, moves, blocks, prior weeks, settings, Generate week (removals and additions, with the activities it expects), and the day editor's per-change save
-- [ ] Decide: same-day order (`position`) now that saves don't renumber every activity; block bars as their own changes or as the whole list
+- [x] Decided: an added or moved activity goes last on its day (no reordering within a day, so no fractional positions); block bars are the whole list in one change to the plan, since two people editing bars at once is rare and a clash is rejected, not lost
+- [ ] Generate week says which activities it expects in the week, so one added since is rejected
 - [ ] Store tests; browser tests for two tabs editing one plan
 
 ### 9c History and undo

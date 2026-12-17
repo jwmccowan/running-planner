@@ -1,8 +1,9 @@
-import { and, asc, count, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, asc, count, eq, gt, inArray, isNull, or, sql } from "drizzle-orm";
 import { syncActual } from "./actuals";
 import type { Db } from "./db";
-import { activities, planMembers, plans, user } from "./db/schema";
+import { activities, planChanges, planMembers, plans, user } from "./db/schema";
 import { maxPlansPerUser } from "./env";
+import { applyBatch, type Batch, type Change } from "./plan-changes";
 import { can, type PlanRole } from "./roles";
 import type { Activity, Plan } from "./types";
 
@@ -237,6 +238,117 @@ export async function savePlan(db: Db, plan: Plan, userId: string): Promise<numb
       await tx.insert(activities).values(plan.activities.map((a, i) => toActivityRow(plan.id, a, i)));
     }
     return updated[0].version;
+  });
+}
+
+// A batch from the plan's history, with the version it made and who sent it
+export type AppliedBatch = Batch & { version: number; userId: string };
+
+export type ApplyChangesResult = {
+  version: number;
+  // Batches applied since the sender's base version by anyone else (or another tab), oldest first
+  others: AppliedBatch[];
+  rejected: { batchId: string; reason: string }[];
+};
+
+type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
+
+// The last place on a day, so an added or moved activity goes after the ones already there
+const lastPositionOn = (planId: string, date: string, exceptId: string) =>
+  sql`(select coalesce(max(${activities.position}) + 1, 0) from ${activities}
+       where ${activities.planId} = ${planId} and ${activities.date} = ${date} and ${activities.id} <> ${exceptId})`;
+
+// Writes one change's rows. after is the plan once the whole batch is applied, so a row is written as it ends up
+async function writeChange(tx: Tx, planId: string, after: Plan, change: Change): Promise<void> {
+  if (change.kind === "plan.update") return;
+  if (change.kind === "activity.remove") {
+    await tx.delete(activities).where(and(eq(activities.planId, planId), eq(activities.id, change.activity.id)));
+    return;
+  }
+  const id = change.kind === "activity.add" ? change.activity.id : change.id;
+  const activity = after.activities.find((a) => a.id === id);
+  if (!activity) return;
+  const row = { ...toActivityRow(planId, activity, 0), position: lastPositionOn(planId, activity.date, id) };
+  if (change.kind === "activity.add") {
+    await tx.insert(activities).values(row);
+    return;
+  }
+  const { position, ...fields } = row;
+  await tx
+    .update(activities)
+    .set({ ...fields, ...("date" in change.after && { position }) })
+    .where(and(eq(activities.planId, planId), eq(activities.id, id)));
+}
+
+// Applies batches of changes (lib/plan-changes.ts) to the latest plan, in one transaction with the plan's row locked,
+// and writes each to the plan's history. Each batch is all or nothing. One that no longer fits is rejected with the
+// reason, and so are the batches after it, which were made on top of it. A batch already applied (a retried save)
+// is skipped. Throws PlanNotFoundError for non-members and PlanForbiddenError for members who can't edit.
+export async function applyChanges(
+  db: Db,
+  planId: string,
+  userId: string,
+  baseVersion: number,
+  batches: Batch[]
+): Promise<ApplyChangesResult> {
+  return db.transaction(async (tx) => {
+    // Locks the plan's row, so batches are applied one at a time, and a role change waits for them
+    const [row] = await tx.select().from(plans).where(eq(plans.id, planId)).for("update");
+    const role = row ? await roleIn(tx, planId, userId) : null;
+    if (!role) throw new PlanNotFoundError(planId);
+    if (!can(role, "edit")) throw new PlanForbiddenError(planId);
+
+    const batchIds = batches.map((b) => b.batchId);
+    const history = await tx
+      .select()
+      .from(planChanges)
+      .where(
+        and(
+          eq(planChanges.planId, planId),
+          or(gt(planChanges.version, baseVersion), batchIds.length > 0 ? inArray(planChanges.batchId, batchIds) : undefined)
+        )
+      )
+      .orderBy(asc(planChanges.version));
+    const alreadyApplied = new Set(history.map((h) => h.batchId));
+    const others = history
+      .filter((h) => h.version > baseVersion && !batchIds.includes(h.batchId))
+      .map(({ batchId, label, changes, version, userId }) => ({ batchId, label, changes, version, userId }));
+
+    let plan = toPlan(row, (await activitiesByPlan(tx, [planId])).get(planId) ?? []);
+    const rejected: ApplyChangesResult["rejected"] = [];
+    for (const batch of batches) {
+      if (alreadyApplied.has(batch.batchId)) continue;
+      if (rejected.length > 0) {
+        rejected.push({ batchId: batch.batchId, reason: "an earlier change wasn't saved" });
+        continue;
+      }
+      const result = applyBatch(plan, batch);
+      if ("problem" in result) {
+        rejected.push({ batchId: batch.batchId, reason: result.problem });
+        continue;
+      }
+      const version = plan.version + 1;
+      for (const change of batch.changes) await writeChange(tx, planId, result.plan, change);
+      await tx.insert(planChanges).values({ planId, version, userId, ...batch });
+      plan = { ...result.plan, version };
+    }
+
+    if (plan.version !== row.version) {
+      await tx
+        .update(plans)
+        .set({
+          name: plan.name,
+          startDate: plan.startDate,
+          weekCount: plan.weekCount,
+          priorWeeklyDistances: plan.priorWeeklyDistances,
+          priorLongestRun: plan.priorLongestRun,
+          blockStarts: plan.blockStarts,
+          version: plan.version,
+          updatedAt: sql`now()`,
+        })
+        .where(eq(plans.id, planId));
+    }
+    return { version: plan.version, others, rejected };
   });
 }
 

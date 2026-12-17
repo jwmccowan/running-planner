@@ -9,6 +9,7 @@ import { planSettingsDraftProblems } from "./plan-settings-schema";
 import { limits } from "./limits";
 import { addDays, isIsoDate, isMonday } from "./dates";
 import { DISTANCE_UNIT } from "./format";
+import type { PlanEdits } from "./plan-edits";
 import { ACTIVITY_STATUSES, RUN_TYPES, type Activity, type Plan } from "./types";
 
 function isDistance(value: unknown, max: number): boolean {
@@ -50,7 +51,7 @@ function activityProblem(a: Activity, startDate: string, endExclusive: string): 
   return null;
 }
 
-export function planProblems(plan: Plan): string[] {
+export function planProblems(plan: PlanEdits): string[] {
   const problems = planSettingsProblems(plan);
   if (problems.length > 0) return problems;
 

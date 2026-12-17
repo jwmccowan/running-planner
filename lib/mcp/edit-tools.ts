@@ -20,15 +20,16 @@ import {
 import { activityNameSchema, activityNotesSchema, kmSchema } from "../activity-schema";
 import { isoDate } from "../plan-schema";
 import { planEndDate } from "../plan-settings";
-import { loadPlan, PlanConflictError, PlanForbiddenError, PlanNotFoundError, savePlan } from "../plan-store";
+import { diffPlans } from "../plan-changes";
+import { applyChanges, loadPlan, PlanForbiddenError, PlanNotFoundError } from "../plan-store";
 import { planProblems } from "../plan-validation";
 import { can } from "../roles";
 import { RUN_TYPES, type Activity, type ActivityKind, type Plan } from "../types";
 import { formatWeeksContaining } from "./plan-text";
 
 // Tools that change one activity. Each loads the plan, applies the same edit as the app (plan-edits), checks it
-// like the app does (planProblems) and saves it with the version check, straight away and outside the browser's
-// undo history. What's here is turning Claude's input into an edit, and the edit's result into text for Claude.
+// like the app does (planProblems) and sends what changed as one batch (applyChanges), straight away and outside
+// the browser's undo history. What's here is turning Claude's input into an edit, and the edit's result into text for Claude.
 
 const KINDS = [...RUN_TYPES, "gym"] as const satisfies readonly ActivityKind[];
 
@@ -91,15 +92,15 @@ async function applyEdit(db: Db, userId: string, planId: string, edit: (plan: Pl
   const problems = planProblems(result.plan);
   if (problems.length > 0) return text(`Not saved: ${problems.join("; ")}.`, true);
 
+  const batch = { batchId: crypto.randomUUID(), label: result.message, changes: diffPlans(plan, result.plan) };
   try {
-    await savePlan(db, result.plan, userId);
+    const { rejected } = await applyChanges(db, planId, userId, plan.version, [batch]);
+    // Someone changed the same activity between loading the plan and saving
+    if (rejected.length > 0) return text(`Not saved: ${rejected[0].reason}. Get the plan again and retry.`, true);
   } catch (error) {
     // The user's role changed, or they left the plan, since it was loaded
     if (error instanceof PlanForbiddenError) return text(VIEW_ONLY, true);
     if (error instanceof PlanNotFoundError) return text(`No plan with id ${planId}. Use list_plans to see the user's plans.`, true);
-    if (error instanceof PlanConflictError) {
-      return text("Not saved: the plan changed while saving. Get the plan again and retry.", true);
-    }
     throw error;
   }
   const weeks = formatWeeksContaining(result.plan, result.dates);
