@@ -5,7 +5,9 @@ import { migrate } from "drizzle-orm/pglite/migrator";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type { Db } from "./db";
 import * as schema from "./db/schema";
+import type { Batch, Change } from "./plan-changes";
 import {
+  applyChanges,
   claimUnownedPlans,
   countOwnedPlans,
   createPlan,
@@ -202,6 +204,132 @@ describe("savePlan", () => {
     await expect(savePlan(db, { ...created, version: v2, name: "Bad", activities: [invalid] }, ALICE)).rejects.toThrow();
     const loaded = await planOf(created.id, ALICE);
     expect(loaded).toMatchObject({ name: "Spring build", version: 2, activities: [run("a", "2026-12-08", 6)] });
+  });
+});
+
+describe("applyChanges", () => {
+  const batch = (batchId: string, ...changes: Change[]): Batch => ({ batchId, label: `Batch ${batchId}`, changes });
+  const add = (activity: Activity): Change => ({ kind: "activity.add", activity });
+  const setDistance = (id: string, from: number, to: number): Change => ({
+    kind: "activity.update",
+    id,
+    before: { distance: from },
+    after: { distance: to },
+  });
+
+  // A plan with runs a (Tue) and b (Thu), at version 2
+  const seeded = async () => {
+    const created = await createPlan(db, fields, ALICE);
+    await savePlan(db, { ...created, activities: [run("a", "2026-12-08", 6), run("b", "2026-12-10", 8)] }, ALICE);
+    await db.insert(schema.planMembers).values({ planId: created.id, userId: BOB, role: "editor" });
+    return created.id;
+  };
+
+  const historyOf = (planId: string) =>
+    db
+      .select({ version: schema.planChanges.version, batchId: schema.planChanges.batchId, label: schema.planChanges.label, userId: schema.planChanges.userId })
+      .from(schema.planChanges)
+      .where(eq(schema.planChanges.planId, planId))
+      .orderBy(schema.planChanges.version);
+
+  it("applies a batch, bumps the version and writes it to the history", async () => {
+    const id = await seeded();
+    const result = await applyChanges(db, id, ALICE, 2, [batch("b1", setDistance("a", 6, 7), add(gym("g", "2026-12-09")))]);
+    expect(result).toEqual({ version: 3, others: [], rejected: [] });
+    const plan = await planOf(id, ALICE);
+    expect(plan?.version).toBe(3);
+    expect(plan?.activities).toEqual([run("a", "2026-12-08", 7), gym("g", "2026-12-09"), run("b", "2026-12-10", 8)]);
+    expect(await historyOf(id)).toEqual([{ version: 3, batchId: "b1", label: "Batch b1", userId: ALICE }]);
+  });
+
+  it("keeps both people's edits to different things, and tells the later sender about the other's", async () => {
+    const id = await seeded();
+    await applyChanges(db, id, ALICE, 2, [batch("alice", setDistance("a", 6, 7))]);
+    const result = await applyChanges(db, id, BOB, 2, [batch("bob", setDistance("b", 8, 9))]);
+    expect(result.version).toBe(4);
+    expect(result.rejected).toEqual([]);
+    expect(result.others).toEqual([
+      { batchId: "alice", label: "Batch alice", changes: [setDistance("a", 6, 7)], version: 3, userId: ALICE },
+    ]);
+    expect((await planOf(id, ALICE))?.activities.map((a) => a.type === "run" && a.distance)).toEqual([7, 9]);
+  });
+
+  it("rejects a batch that no longer fits, and the batches after it, but keeps the ones before", async () => {
+    const id = await seeded();
+    await applyChanges(db, id, ALICE, 2, [batch("alice", setDistance("a", 6, 7))]);
+    const result = await applyChanges(db, id, BOB, 2, [
+      batch("first", setDistance("b", 8, 9)),
+      batch("clash", setDistance("a", 6, 10)),
+      batch("after", add(gym("g", "2026-12-09"))),
+    ]);
+    expect(result.version).toBe(4);
+    expect(result.rejected).toEqual([
+      { batchId: "clash", reason: "the activity was changed elsewhere" },
+      { batchId: "after", reason: "an earlier change wasn't saved" },
+    ]);
+    expect((await planOf(id, ALICE))?.activities).toEqual([run("a", "2026-12-08", 7), run("b", "2026-12-10", 9)]);
+    expect((await historyOf(id)).map((h) => h.batchId)).toEqual(["alice", "first"]);
+  });
+
+  it("doesn't apply a retried batch twice", async () => {
+    const id = await seeded();
+    const b = batch("once", add(gym("g", "2026-12-09")));
+    await applyChanges(db, id, ALICE, 2, [b]);
+    const retried = await applyChanges(db, id, ALICE, 2, [b]);
+    expect(retried).toEqual({ version: 3, others: [], rejected: [] });
+    expect(await historyOf(id)).toHaveLength(1);
+  });
+
+  it("puts added and moved activities last on their day", async () => {
+    const id = await seeded();
+    await applyChanges(db, id, ALICE, 2, [
+      batch("add", add(run("c", "2026-12-08", 5))),
+      batch("move", { kind: "activity.update", id: "b", before: { date: "2026-12-10" }, after: { date: "2026-12-08" } }),
+    ]);
+    expect((await planOf(id, ALICE))?.activities.map((a) => a.id)).toEqual(["a", "c", "b"]);
+  });
+
+  it("changes the plan's own fields and removes activities", async () => {
+    const id = await seeded();
+    await applyChanges(db, id, ALICE, 2, [
+      batch(
+        "b1",
+        { kind: "activity.remove", activity: run("b", "2026-12-10", 8) },
+        { kind: "plan.update", before: { name: "Spring build", blockStarts: [] }, after: { name: "Renamed", blockStarts: ["2026-12-21"] } }
+      ),
+    ]);
+    expect(await planOf(id, ALICE)).toMatchObject({ name: "Renamed", blockStarts: ["2026-12-21"], activities: [run("a", "2026-12-08", 6)] });
+  });
+
+  it("records a run marked done as run to plan", async () => {
+    const id = await seeded();
+    await applyChanges(db, id, ALICE, 2, [
+      batch("done", { kind: "activity.update", id: "a", before: { status: null }, after: { status: "completed" } }),
+    ]);
+    expect((await planOf(id, ALICE))?.activities[0]).toEqual(
+      run("a", "2026-12-08", 6, { status: "completed", actual: { distance: 6, intenseDistance: 0 } })
+    );
+  });
+
+  it("rejects a batch that breaks the plan's rules", async () => {
+    const id = await seeded();
+    const result = await applyChanges(db, id, ALICE, 2, [batch("far", add(run("c", "2027-06-01", 5)))]);
+    expect(result).toMatchObject({ version: 2, rejected: [{ batchId: "far", reason: "Activity on 2027-06-01 is outside the plan" }] });
+  });
+
+  it("refuses viewers as forbidden, and non-members as not found", async () => {
+    const id = await seeded();
+    await db.update(schema.planMembers).set({ role: "viewer" }).where(sql`user_id = ${BOB}`);
+    await expect(applyChanges(db, id, BOB, 2, [batch("b1", setDistance("a", 6, 7))])).rejects.toThrow(PlanForbiddenError);
+    await expect(applyChanges(db, id, "stranger", 2, [batch("b1", setDistance("a", 6, 7))])).rejects.toThrow(PlanNotFoundError);
+    expect((await planOf(id, ALICE))?.version).toBe(2);
+  });
+
+  it("keeps a deleted user's changes in the history of a plan they were on", async () => {
+    const id = await seeded();
+    await applyChanges(db, id, BOB, 2, [batch("bob", setDistance("a", 6, 7))]);
+    await db.delete(schema.user).where(sql`id = ${BOB}`);
+    expect(await historyOf(id)).toEqual([{ version: 3, batchId: "bob", label: "Batch bob", userId: BOB }]);
   });
 });
 
